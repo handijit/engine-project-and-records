@@ -19,6 +19,8 @@ import {
   openContract,
   openEstimate,
   openMeasurement,
+  openPayment,
+  openUnpaid,
   settings,
 } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
@@ -67,8 +69,7 @@ const ROUTES = [
   {
     name: "Önceki hakedişler",
     open: async (page: QaPage) => {
-      await openContract(asPage(page));
-      await asPage(page).getByRole("tab", { name: "Hakedişler" }).click();
+      await openUnpaid(asPage(page));
       await asPage(page)
         .getByRole("button", { name: "Önceki hakedişleri gir" })
         .click();
@@ -86,6 +87,38 @@ const ROUTES = [
     name: `Ataşman: ${name}`,
     open: async (page: QaPage) => {
       await openMeasurement(asPage(page));
+      await asPage(page).getByRole("tab", { name }).click();
+    },
+  })),
+  { name: "Hakedişler", open: { menu: "Hakedişler" } },
+  {
+    name: "Hakedişler: Kurallar",
+    open: async (page: QaPage) => {
+      await menu(asPage(page), "Hakedişler");
+      await asPage(page).getByRole("tab", { name: "Kurallar" }).click();
+    },
+  },
+  {
+    name: "Yeni hakediş",
+    open: async (page: QaPage) => {
+      await menu(asPage(page), "Hakedişler");
+      await asPage(page)
+        .getByRole("button", { name: "Yeni hakediş" })
+        .first()
+        .click();
+    },
+  },
+  ...[
+    "Özet",
+    "Yapılan işler",
+    "Fiyat farkı",
+    "Kesintiler",
+    "İtirazlar",
+    "Belgeler",
+  ].map((name) => ({
+    name: `Hakediş: ${name}`,
+    open: async (page: QaPage) => {
+      await openPayment(asPage(page));
       await asPage(page).getByRole("tab", { name }).click();
     },
   })),

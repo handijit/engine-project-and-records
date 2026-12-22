@@ -50,6 +50,12 @@ const ENGINE_TERMS = createTerms({
   measurement: "Ataşman",
   "measurement.plural": "Ataşmanlar",
   "measurement.acc": "ataşmanı",
+  payment: "Hakediş",
+  "payment.plural": "Hakedişler",
+  "payment.acc": "hakedişi",
+  objection: "Hakediş itirazı",
+  "objection.plural": "Hakediş itirazları",
+  "objection.acc": "hakediş itirazını",
 });
 
 export { ENGINE_TERMS };

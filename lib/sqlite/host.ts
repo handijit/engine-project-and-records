@@ -17,6 +17,7 @@ import { estimateModule } from "./modules/estimate";
 import { ledgerModule } from "./modules/ledger";
 import { measurementModule } from "./modules/measurement";
 import { partyModule } from "./modules/party";
+import { paymentModule } from "./modules/payment";
 import { pricebookModule } from "./modules/pricebook";
 import { quantityModule } from "./modules/quantity";
 import { sampleModule } from "./modules/sample";
@@ -25,7 +26,7 @@ import { transferModule } from "./modules/transfer";
 import { ENGINE } from "./schema";
 import { createWorld } from "./world";
 import type { ConstructionWorld } from "./world";
-import { createWriteLock, ROW_LOCKS } from "./write-lock";
+import { createWriteLock } from "./write-lock";
 import type { RowLocks } from "./write-lock";
 
 type ConstructionDataHostOptions = {
@@ -60,7 +61,7 @@ const createConstructionDataHost = ({
     records: RECORDS,
     isModuleOn: program.isModuleOn,
     text: program.text,
-    beforeWrite: () => createWriteLock({ ...ROW_LOCKS, ...sector.locks }),
+    beforeWrite: (db) => createWriteLock(db, sector.locks ?? {}),
     ...(now === undefined ? {} : { now }),
     ...(sector.modules === undefined
       ? {}
@@ -79,6 +80,7 @@ const createConstructionDataHost = ({
         ...attachmentsModule(world),
         ...measurementModule(world),
         ...ledgerModule(world),
+        ...paymentModule(world),
         ...transferModule(world),
         ...sampleModule(world, sector.sample ?? NO_SAMPLE),
         ...sector.operations?.(world),

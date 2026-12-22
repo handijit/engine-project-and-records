@@ -1,6 +1,6 @@
 import { sum } from "@handijitcom/decimal";
 
-import { isShared } from "./contract";
+import { doneAmount, isShared } from "./contract";
 import type { ContractLine, ContractValue } from "./contract";
 
 /** An approved measurement as the green ledger lists it under its line. */
@@ -44,5 +44,37 @@ const progressOf = (
   return { prev, period: cum - prev, cum };
 };
 
+/**
+ * The work of a period (kuruş) over its months, by the days it was measured on; what was measured
+ * before the period is its first month's. The months come to `work` exactly.
+ */
+const workByMonth = (
+  contract: ContractValue,
+  lines: readonly LedgerLine[],
+  months: readonly string[],
+  work: number
+): readonly number[] => {
+  const works = months.map(() => 0);
+  const add = (month: string, amount: number): void => {
+    const index = Math.max(0, months.indexOf(month));
+    works[index] = (works[index] as number) + amount;
+  };
+  for (const line of lines) {
+    let made = line.prev;
+    for (const { is_paid, measured_on, qty } of line.measurements) {
+      if (is_paid) continue;
+      const next = isShared(contract, line) ? Math.max(made, qty) : made + qty;
+      add(
+        measured_on.slice(0, 7),
+        doneAmount(contract, line, next) - doneAmount(contract, line, made)
+      );
+      made = next;
+    }
+  }
+  // An opening's printed total may differ from its lines by their roundings.
+  add(months.at(-1) as string, work - sum(works));
+  return works;
+};
+
 export type { LedgerEntry, LedgerLine, Progress };
-export { progressOf };
+export { progressOf, workByMonth };

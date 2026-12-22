@@ -6,6 +6,8 @@ import {
   sum,
 } from "@handijitcom/decimal";
 
+import { timesShares } from "./shares";
+
 const WHOLE = 1_000_000;
 
 type LineValue = {
@@ -48,12 +50,7 @@ const doneAmount = (
   done: number
 ): number =>
   isShared(contract, line)
-    ? // The product of three is past a number's whole range: a share's kuruş is rounded once.
-      Number(
-        (2n * BigInt(contract.amount) * BigInt(line.weight) * BigInt(done) +
-          10n ** 12n) /
-          (2n * 10n ** 12n)
-      )
+    ? timesShares(contract.amount, line.weight, done)
     : lineAmount(asQty4(done), asPrice4(line.unit_price));
 
 /** What a line comes to when all of it is made. */

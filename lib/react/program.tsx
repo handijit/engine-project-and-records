@@ -32,6 +32,8 @@ import { ItemsPage } from "./pages/ItemsPage";
 import { MeasurementPage } from "./pages/MeasurementPage";
 import { MeasurementsPage } from "./pages/MeasurementsPage";
 import { OpeningPage } from "./pages/OpeningPage";
+import { PaymentPage } from "./pages/PaymentPage";
+import { PaymentsPage } from "./pages/PaymentsPage";
 import { PriceImportPage } from "./pages/PriceImportPage";
 import { ReportDetailScreen, ReportsScreen } from "./pages/ReportsScreen";
 import { SettingsScreen } from "./pages/SettingsScreen";
@@ -161,6 +163,20 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
       case "measurement":
         return (
           <MeasurementPage
+            key={route.id}
+            id={route.id}
+            {...(route.tab === undefined ? {} : { tab: route.tab })}
+          />
+        );
+      case "payments":
+        return (
+          <PaymentsPage
+            {...(route.tab === undefined ? {} : { tab: route.tab })}
+          />
+        );
+      case "payment":
+        return (
+          <PaymentPage
             key={route.id}
             id={route.id}
             {...(route.tab === undefined ? {} : { tab: route.tab })}

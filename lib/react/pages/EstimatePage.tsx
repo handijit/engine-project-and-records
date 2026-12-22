@@ -22,14 +22,11 @@ import type {
 } from "@handijitcom/engine-project-and-records";
 import {
   Alert,
-  Button,
   ConfirmDialog,
   DataTable,
   Field,
   Select,
   toast,
-  UISize,
-  UIVariant,
 } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
@@ -44,6 +41,8 @@ import {
   useLanding,
 } from "../kit";
 import type { Page } from "../kit";
+import { Papers } from "../parts/papers";
+import type { Paper } from "../parts/papers";
 import type { EstimateTab, Route } from "../routes";
 import { estimateBadge } from "./EstimatesPage";
 import type { Estimate } from "./EstimatesPage";
@@ -367,14 +366,6 @@ const RevisionsTab = ({
   );
 };
 
-type Paper = {
-  readonly key: string;
-  readonly name: string;
-  readonly about: string;
-  readonly output: string;
-  readonly params?: Readonly<Record<string, unknown>>;
-  readonly hasExcel?: boolean;
-};
 const PAPERS: readonly Paper[] = [
   {
     key: "summary",
@@ -404,67 +395,6 @@ const PAPERS: readonly Paper[] = [
     params: { isPriced: true },
   },
 ];
-
-/** Belgeler: the estimate's papers. */
-const PapersTab = ({
-  estimate,
-}: {
-  readonly estimate: string;
-}): ReactElement => {
-  const { excel, print } = useEngine();
-  return (
-    <TableCard>
-      <DataTable<Paper>
-        label="Belgeler"
-        rows={[...PAPERS]}
-        getRowKey={(row) => row.key}
-        columns={[
-          {
-            key: "name",
-            label: "Belge",
-            isAlwaysVisible: true,
-            render: (row) => row.name,
-          },
-          { key: "about", label: "İçinde", render: (row) => row.about },
-          {
-            key: "actions",
-            srLabel: "İşlemler",
-            isAlwaysVisible: true,
-            render: ({ hasExcel, name, output, params }) => (
-              <span className="construction-row-actions">
-                {hasExcel === true && (
-                  <Button
-                    type="button"
-                    variant={UIVariant.SECONDARY}
-                    size={UISize.XSMALL}
-                    onClick={() => void excel({ output, record: estimate })}
-                  >
-                    Excel’e aktar
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant={UIVariant.SECONDARY}
-                  size={UISize.XSMALL}
-                  aria-label={`${name}: yazdır`}
-                  onClick={() =>
-                    void print({
-                      output,
-                      record: estimate,
-                      ...(params === undefined ? {} : { params }),
-                    })
-                  }
-                >
-                  Yazdır
-                </Button>
-              </span>
-            ),
-          },
-        ]}
-      />
-    </TableCard>
-  );
-};
 
 /** An estimate: its works with their quantities, its revisions, its materials and its papers. */
 const EstimatePage = ({
@@ -687,7 +617,7 @@ const EstimatePage = ({
             id: "papers",
             label: "Belgeler",
             frame: "cards",
-            content: <PapersTab estimate={id} />,
+            content: <Papers papers={PAPERS} record={id} />,
           },
         ]}
       />

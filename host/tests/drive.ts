@@ -45,3 +45,22 @@ export const openMeasurement = async (page: Page): Promise<void> => {
   await page.getByText("13,5 cm tuğla duvar").first().click();
   await page.getByRole("tab", { name: "Ölçüler" }).waitFor();
 };
+
+/** Opens the sample's payment that waits for its approval. */
+export const openPayment = async (page: Page): Promise<void> => {
+  await menu(page, "Hakedişler");
+  await page.getByRole("tab", { name: /Hesaplandı/ }).click();
+  await page.getByText("24 derslikli okul binası").first().click();
+  await page.getByRole("tab", { name: "Yapılan işler" }).waitFor();
+};
+
+/** Opens the sample's electric subcontract, which has no payment yet. */
+export const openUnpaid = async (page: Page): Promise<void> => {
+  await menu(page, "Sözleşmeler");
+  await page
+    .getByText(/elektrik/i)
+    .first()
+    .click();
+  await page.getByRole("tab", { name: "Hakedişler" }).click();
+  await page.getByRole("button", { name: "Önceki hakedişleri gir" }).waitFor();
+};

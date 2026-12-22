@@ -40,6 +40,7 @@ import {
   recountLines,
 } from "../contract-lines";
 import { readOpening, removeOpening, writeOpening } from "../opening";
+import { advanceTaken } from "../payment";
 import { CONSTRUCTION_TABLE } from "../schema";
 import { isTaken } from "../words";
 import type { ConstructionWorld } from "../world";
@@ -195,7 +196,7 @@ const contractRecord = (world: ConstructionWorld): RecordService => {
             "Onaylı hakedişi olan götürü sözleşmenin bedeli değişmez; artışı iş artışı kalemi olarak yazın.",
             "amount"
           );
-        const taken = readOpening(world, previous.id)?.advance ?? 0;
+        const taken = advanceTaken(world, previous.id);
         if ((value("advance_amount") as number) < taken)
           throw constructionError(
             "CONFLICT",
@@ -395,6 +396,12 @@ const deductionRecord = (world: ConstructionWorld): RecordService => {
           "CONFLICT",
           "Bu sözleşmede bu adla bir kesinti var.",
           "label"
+        );
+      if (value("kind") === "refund")
+        throw constructionError(
+          "INVALID",
+          "Kesinti iadesi sözleşmede değil, yapıldığı hakedişte yazılır.",
+          "kind"
         );
       const next = {
         kind: value("kind"),

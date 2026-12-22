@@ -184,6 +184,78 @@ const HELP: readonly HelpArticle<Route>[] = [
     route: { view: "contracts" },
   },
   {
+    id: "payment",
+    title: "Hakediş nasıl hesaplanır",
+    summary: "Dönemi seç, hesapla, kontrol listesine bak, onayla, bas.",
+    body: (
+      <>
+        <p>
+          Hakedişler ekranında “Yeni hakediş” deyip dönemin son gününü seçin.
+          Yapılan iş, o güne kadar onaylanan ataşmanların toplamıdır. Buna fiyat
+          farkı eklenir, önceki hakedişler düşülür; kalan bu hakedişin
+          tutarıdır. Üstüne KDV konur, kesintiler ve avans mahsubu çıkarılır.
+        </p>
+        <p>
+          Kontrol listesinde “Düzeltin” yazan satır varken hakediş onaylanmaz;
+          “Uyarı” yazanlara bakıp devam edebilirsiniz. Onaylanan hakediş
+          değiştirilemez, onayı geri alınamaz.
+        </p>
+      </>
+    ),
+    keywords: ["hakediş", "kdv", "ödenecek", "tahakkuk", "onay", "avans"],
+    screens: ["payments"],
+    route: { view: "payments" },
+  },
+  {
+    id: "escalation",
+    title: "Fiyat farkı ve yayımlanmamış endeks",
+    summary: "Endeksi yazın ya da ayın farkını sonraya bırakın.",
+    body: (
+      <p>
+        Hakedişin Fiyat farkı sekmesinde her ayın işi, Pn’i ve farkı ayrı
+        satırdır. Endeks yazılmadıysa “Endeksleri yaz” deyin. Henüz
+        yayımlanmadıysa ayı açıp “Fiyat farkını sonraya bırak”ı seçin; endeks
+        yazılınca fark, sonraki hakedişe ayrı satır olarak girer. Basılmış
+        hakediş değişmez.
+      </p>
+    ),
+    keywords: ["fiyat farkı", "endeks", "pn", "tüik"],
+    screens: ["payments"],
+    route: { view: "payments" },
+  },
+  {
+    id: "refund",
+    title: "Kesileni iade etmek, bir kez kesinti yapmak",
+    summary: "Hakedişin Kesintiler sekmesi: iade et ya da kesinti ekle.",
+    body: (
+      <p>
+        “Kesileni iade et” ile önceki hakedişlerde kesilen tutarı nedenini
+        yazarak geri verirsiniz; bugüne kadar kesilenden fazlası iade edilemez.
+        “Kesinti ekle” yalnız bu hakedişten keser. Her hakedişten kesilecekse
+        kesintiyi sözleşmeye ekleyin.
+      </p>
+    ),
+    keywords: ["iade", "ceza", "sgk", "teminat"],
+    screens: ["payments"],
+    route: { view: "payments" },
+  },
+  {
+    id: "objection",
+    title: "Hakedişe itiraz etmek",
+    summary: "Hakedişin İtirazlar sekmesinde yazın, dilekçeyi basın.",
+    body: (
+      <p>
+        İtirazlar sekmesinde itiraz ettiğiniz kalemi, olması gereken tutarı ve
+        gerekçesini yazın. “Dilekçeyi yazdır” dilekçeyi hazırlar; hakediş
+        raporuna ihtirazi kayıt cümlesi basılır. Sonuç gelince itirazı açıp
+        sonuçlandığı günü yazın.
+      </p>
+    ),
+    keywords: ["itiraz", "dilekçe", "ihtirazi kayıt"],
+    screens: ["payments"],
+    route: { view: "payments" },
+  },
+  {
     id: "backup",
     title: "Yedek almak ve geri yüklemek",
     summary: "Ayarlar > Yedekleme: otomatik yedek, şimdi yedek al, geri yükle.",

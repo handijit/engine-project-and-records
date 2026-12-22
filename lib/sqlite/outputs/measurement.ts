@@ -4,32 +4,14 @@ import {
   isShared,
   MEASUREMENT_STATES,
   MEASUREMENT_TARGET,
-  OUTPUT_NAMES,
 } from "@handijitcom/engine-project-and-records";
 import type { LedgerLine } from "@handijitcom/engine-project-and-records";
 
 import { needContract } from "../contract";
-import type { Contract } from "../contract";
 import { ledgerOf } from "../ledger";
 import type { ConstructionWorld } from "../world";
+import { headOf, nameOf, signsOf } from "./signs";
 import { GREEN_BOOK, MEASUREMENT_SHEET } from "./templates-measurement";
-
-const nameOf = (code: string): string => OUTPUT_NAMES[code] as string;
-const headOf = (code: string) => ({
-  title: nameOf(code).toLocaleUpperCase("tr-TR"),
-  subtitle: "",
-});
-
-/** Who signs a contract's site papers. */
-const signsOf = (contract: Contract) =>
-  [
-    ["Düzenleyen", "prepared_by"],
-    ["Kontrol eden", "checked_by"],
-    ["Onaylayan", "approved_by"],
-  ].map(([title, field]) => ({
-    title,
-    name: (contract as RecordServiceRow)[field as string],
-  }));
 
 /** A record's photo as main hands it in (`params.images`), read where the files are. */
 type PrintedImage = { readonly title: string; readonly image: string };

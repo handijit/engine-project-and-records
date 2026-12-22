@@ -30,13 +30,13 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
       rows: expect.any(Number) as number,
     });
     expect(site.list("pricebook.item").total).toBe(62);
-    expect(site.list("pricebook.index-value").total).toBe(24);
+    expect(site.list("pricebook.index-value").total).toBe(36);
     // 510,30 + 88,50 + 281,25 + 98,28 = 978,33; %25 is 244,58.
     expect(site.list("pricebook.new-price").rows).toMatchObject([
       { code: "YBF-01", unit_price: four(1_222.91) },
       { code: "YBF-02", unit_price: four(1_840) },
     ]);
-    // The six months before the day it is loaded.
+    // From the tender month to the last month over before the day it is loaded.
     expect(site.list("pricebook.index-value", { limit: 1 }).rows).toMatchObject(
       [{ month: "11.2026" }]
     );
@@ -115,6 +115,32 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
     expect(madeOf(rows[1], "ÖR.03.001")).toBe(four(1_047.96));
     // The furthest percent counts.
     expect(madeOf(rows[0], "1")).toBe(four(85));
+  });
+
+  it("has the contracts' payments, the last of the school's waiting for its approval", () => {
+    const site = open();
+    site.call("sample.load");
+    const { rows } = site.list("contract.contract");
+    const statesOf = (contract: Row | undefined): unknown[] =>
+      site
+        .list("payment.payment", { filters: { contract: [contract?.id] } })
+        .rows.map(({ no, status }) => [no, status]);
+    expect(statesOf(rows[2])).toEqual([
+      [4, "calculated"],
+      [3, "approved"],
+      [2, "approved"],
+      [1, "approved"],
+    ]);
+    expect(statesOf(rows[1])).toEqual([[1, "approved"]]);
+    expect(statesOf(rows[0])).toEqual([]);
+    const [last] = site.list("payment.payment", {
+      filters: { status: ["calculated"] },
+    }).rows;
+    const { checks } = site.call<{ checks: { level: string }[] }>(
+      "payment.sheet",
+      { id: last?.id }
+    );
+    expect(checks.filter(({ level }) => level === "error")).toEqual([]);
   });
 
   it("leaves the file as it was before it", () => {

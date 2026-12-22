@@ -1,0 +1,223 @@
+import { formatDay } from "@handijitcom/app-kit";
+import {
+  useSettingsForm,
+  type SettingsSectionState,
+} from "@handijitcom/app-kit/program-react";
+import { RulesPanel, useNavigation } from "@handijitcom/app-kit/react";
+import {
+  PAYMENT_FORMS,
+  PAYMENT_STATE_TONES,
+  PAYMENT_STATES,
+} from "@handijitcom/engine-project-and-records";
+import type {
+  PaymentRow,
+  PaymentState,
+} from "@handijitcom/engine-project-and-records";
+import {
+  Field,
+  FormGrid,
+  FormGridItem,
+  Select,
+  StatusBadge,
+} from "@handijitcom/ui";
+import type { DataTableColumn } from "@handijitcom/ui";
+import type { ReactElement } from "react";
+import { useState } from "react";
+
+import { labelIn, moneyText } from "../kit";
+import { TabbedList } from "../parts/list";
+import { PaymentDialog } from "../parts/payment-dialog";
+import type { PaymentsTab, Route } from "../routes";
+
+const paymentBadge = (status: PaymentState): ReactElement => (
+  <StatusBadge tone={PAYMENT_STATE_TONES[status]}>
+    {labelIn(PAYMENT_STATES, status)}
+  </StatusBadge>
+);
+
+/** Which of a contract's payments it is. */
+const paymentName = ({
+  is_opening,
+  kind,
+  no,
+}: Pick<PaymentRow, "is_opening" | "kind" | "no">): string =>
+  is_opening
+    ? `${String(no)} (programdan önce)`
+    : kind === "final"
+      ? `${String(no)} (kesin)`
+      : String(no);
+const periodText = ({
+  period_end,
+  period_start,
+}: Pick<PaymentRow, "period_end" | "period_start">): string =>
+  `${formatDay(period_start)} – ${formatDay(period_end)}`;
+
+/** Where a payment is opened: what was paid before the program stands on its contract. */
+const paymentRoute = ({
+  contract,
+  id,
+  is_opening,
+}: Pick<PaymentRow, "contract" | "id" | "is_opening">): Route =>
+  is_opening
+    ? { view: "contract", id: contract, tab: "payments" }
+    : { view: "payment", id };
+
+/** What a list of payments says of each. */
+const PAYMENT_COLUMNS: readonly DataTableColumn<PaymentRow>[] = [
+  {
+    key: "no",
+    label: "Hakediş no",
+    isAlwaysVisible: true,
+    render: paymentName,
+  },
+  { key: "period", label: "Dönem", render: periodText },
+  {
+    key: "status",
+    label: "Durum",
+    render: (row) => paymentBadge(row.status),
+  },
+  {
+    key: "e",
+    label: "Hakediş tutarı",
+    isMoney: true,
+    render: (row) => (row.status === "draft" ? "" : moneyText(row.e)),
+  },
+  {
+    key: "payable",
+    label: "Ödenecek",
+    isMoney: true,
+    isAlwaysVisible: true,
+    render: (row) =>
+      row.status === "draft" || row.is_opening ? "" : moneyText(row.payable),
+  },
+];
+
+const FORM_KEYS = {
+  main: "payment.form.main",
+  subcontract: "payment.form.subcontract",
+} as const;
+
+/** Whose form a payment's report is printed in, by the contract's role. */
+const useFormSettings = (): SettingsSectionState => {
+  const settings = useSettingsForm<Readonly<Record<string, string>>>({
+    keys: Object.values(FORM_KEYS),
+    read: (values) =>
+      Object.fromEntries(
+        Object.values(FORM_KEYS).map((key) => [key, String(values[key] ?? "")])
+      ),
+    write: (form) => form,
+  });
+  const { form } = settings;
+  const choice = (key: string, label: string, hint: string): ReactElement => (
+    <FormGridItem span={6}>
+      <Field label={label} hint={hint}>
+        {(control) => (
+          <Select
+            {...control}
+            label={label}
+            value={form?.[key] ?? ""}
+            onChange={(value) => settings.setForm({ ...form, [key]: value })}
+            options={[...PAYMENT_FORMS]}
+          />
+        )}
+      </Field>
+    </FormGridItem>
+  );
+  return {
+    isDirty: settings.isDirty,
+    isSaving: settings.isSaving,
+    onSave: settings.save,
+    content: (
+      <FormGrid>
+        {choice(
+          FORM_KEYS.main,
+          "Ana sözleşmenin hakediş raporu",
+          "İdareye ya da işverene verdiğiniz hakediş."
+        )}
+        {choice(
+          FORM_KEYS.subcontract,
+          "Taşeronun hakediş raporu",
+          "Taşeronla imzaladığınız hakediş."
+        )}
+      </FormGrid>
+    ),
+  };
+};
+const PaymentRules = (): ReactElement => {
+  const form = useFormSettings();
+  return (
+    <RulesPanel sections={[{ id: "form", label: "Belge biçimi", ...form }]} />
+  );
+};
+
+const TABS: readonly {
+  readonly id: PaymentsTab;
+  readonly label: string;
+  readonly none: string;
+}[] = [
+  { id: "draft", label: "Taslak", none: "Taslak hakediş yok." },
+  {
+    id: "calculated",
+    label: "Hesaplandı",
+    none: "Onay bekleyen hakediş yok.",
+  },
+  { id: "approved", label: "Onaylı", none: "Onaylı hakediş yok." },
+  { id: "all", label: "Tümü", none: "Henüz hakediş yok." },
+];
+
+/** Hakedişler: what is paid of every contract period by period, and whose form it is printed in. */
+const PaymentsPage = ({
+  tab,
+}: {
+  readonly tab?: PaymentsTab;
+}): ReactElement => {
+  const navigation = useNavigation<Route>();
+  const [isAdding, setAdding] = useState(false);
+  const add = { label: "Yeni hakediş", onClick: () => setAdding(true) };
+  return (
+    <>
+      <TabbedList<PaymentRow>
+        title="Hakedişler"
+        channel="payment.payment"
+        tab={tab}
+        onTab={(id) =>
+          navigation.replace({ view: "payments", tab: id as PaymentsTab })
+        }
+        primaryAction={add}
+        tabs={TABS.map(({ id, label, none }) => ({
+          id,
+          label,
+          ...(id === "all" ? {} : { filters: { status: [id] } }),
+          empty: {
+            title: none,
+            description:
+              "Sözleşmeyi ve dönemin son gününü seçersiniz; tutarlar onaylı ataşmanlardan hesaplanır.",
+            ...(id === "draft" || id === "all" ? { action: add } : {}),
+          },
+        }))}
+        panels={[{ id: "rules", label: "Kurallar", content: <PaymentRules /> }]}
+        noun="hakediş"
+        placeholder="İşin adı ya da sözleşme no"
+        onOpen={(row) => navigation.navigate(paymentRoute(row))}
+        columns={[
+          {
+            key: "contract",
+            label: "Sözleşme",
+            isAlwaysVisible: true,
+            render: (row) => row.contract_name,
+          },
+          ...PAYMENT_COLUMNS,
+        ]}
+        testId="payments"
+      />
+      {isAdding && (
+        <PaymentDialog
+          onClose={() => setAdding(false)}
+          onSaved={(id) => navigation.navigate({ view: "payment", id })}
+        />
+      )}
+    </>
+  );
+};
+
+export { FORM_KEYS, PAYMENT_COLUMNS, paymentRoute, PaymentsPage, periodText };

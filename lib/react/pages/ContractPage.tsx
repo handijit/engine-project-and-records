@@ -24,7 +24,6 @@ import {
   ConfirmDialog,
   DataTable,
   DateField,
-  EmptyState,
   Field,
   Select,
   toast,
@@ -50,6 +49,8 @@ import { LedgerTab, MeasurementsTab } from "./ContractLedger";
 import { ContractSheet } from "./ContractSheet";
 import { contractBadge, contractState, shareText } from "./ContractsPage";
 import type { Contract } from "./ContractsPage";
+import { PaymentsTab } from "./ContractPayments";
+import type { Opening } from "./ContractPayments";
 import { CoefficientsCard, DeductionsCard, ScheduleTab } from "./ContractTerms";
 import type { Terms } from "./ContractTerms";
 
@@ -101,15 +102,6 @@ const PARTS = {
   },
 } as const;
 type Part = keyof typeof PARTS;
-
-/** What was paid before the program, as `contract.opening` answers it. */
-type Opening = {
-  readonly no: number;
-  readonly periodEnd: string;
-  readonly a: number;
-  readonly b: number;
-  readonly advance: number;
-};
 
 const StatusDialog = ({
   contract,
@@ -279,93 +271,6 @@ const TermPanel = ({
           })}
     >
       <Facts items={facts} />
-    </Panel>
-  );
-};
-
-/** Hakedişler: until the program's own first payment, what was paid before it. */
-const PaymentsTab = ({
-  contract,
-  opening,
-  isReadOnly,
-  onRemoved,
-}: {
-  readonly contract: Contract;
-  readonly opening: Opening | null;
-  readonly isReadOnly: boolean;
-  readonly onRemoved: () => void;
-}): ReactElement => {
-  const { call } = useEngine();
-  const navigation = useNavigation<Route>();
-  const [isAsking, setAsking] = useState(false);
-  if (opening === null)
-    return (
-      <EmptyState
-        title="Bu sözleşmede henüz hakediş yok."
-        description="İşin önceki hakedişleri program dışında yapıldıysa son hakedişin tutarlarını ve kümülatiflerini girin; sonraki hakediş oradan devam eder."
-        {...(isReadOnly || contract.line_count === 0
-          ? {}
-          : {
-              action: (
-                <WriteButton
-                  type="button"
-                  variant={UIVariant.PRIMARY}
-                  onClick={() =>
-                    navigation.navigate({
-                      view: "contract-opening",
-                      id: contract.id,
-                    })
-                  }
-                >
-                  Önceki hakedişleri gir
-                </WriteButton>
-              ),
-            })}
-      />
-    );
-  return (
-    <Panel
-      title="Programdan önceki hakedişler"
-      {...(isReadOnly
-        ? {}
-        : {
-            actions: (
-              <WriteButton
-                type="button"
-                variant={UIVariant.SECONDARY}
-                onClick={() => setAsking(true)}
-              >
-                Sil ve yeniden gir
-              </WriteButton>
-            ),
-          })}
-    >
-      <Facts
-        items={[
-          ["Son hakediş", `${String(opening.no)} no.lu`],
-          ["Dönem sonu", formatDay(opening.periodEnd)],
-          ["Yapılan iş (A)", moneyText(opening.a)],
-          ["Fiyat farkı (B)", moneyText(opening.b)],
-          ["Mahsup edilen avans", moneyText(opening.advance)],
-        ]}
-      />
-      {isAsking && (
-        <ConfirmDialog
-          isOpen
-          variant="destructive"
-          title="Önceki hakedişler silinsin mi?"
-          description="Girdiğiniz kümülatifler silinir; yeniden girebilirsiniz."
-          confirmLabel="Sil"
-          onClose={() => setAsking(false)}
-          onConfirm={() =>
-            act(async () => {
-              await call("contract.removeOpening", { contract: contract.id });
-              toast.success("Önceki hakedişler silindi.");
-              onRemoved();
-            })
-          }
-        />
-      )}
     </Panel>
   );
 };
@@ -671,7 +576,7 @@ const ContractPage = ({
                 contract={data.contract}
                 opening={data.opening}
                 isReadOnly={!isOpen}
-                onRemoved={reload}
+                onChanged={reload}
               />
             ),
           },

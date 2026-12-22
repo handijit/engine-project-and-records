@@ -28,6 +28,13 @@ All notable changes to this package are documented here. The format follows
 - Measurements (Ataşmanlar): what was done of a contract line, by its measures or as a percent of a
   lump sum, with its sketches and photos; checked, approved or returned with a note; a correction is
   a measurement of its own. The green ledger (Yeşil defter) by line, and both printouts.
+- Payments (Hakedişler): the period's work out of the green ledger, the price difference month by
+  month, VAT, the deductions, the advance taken back and what is paid; a checklist that says what
+  stops the approval and where it is put right; an index not published yet puts its month's
+  difference off to a later payment; deductions of one payment alone and refunds with their reason;
+  an approved payment and its papers never change. The report in two forms, the works done, the
+  summary, the price difference sheet, the analysis of a new unit price, and objections with their
+  petition.
 - Needs domain-attachment ^1.12.0.
 - Needs decimal ^1.1.0 and formula ^1.0.0.
 - Requires @handijitcom/engine-kit ^2.18.0 and @handijitcom/app-kit ^8.9.0.

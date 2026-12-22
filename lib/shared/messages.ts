@@ -20,6 +20,9 @@ const SETTING_DEFAULTS: Readonly<Record<string, JsonValue>> = Object.freeze({
   "pricebook.ready": false,
   /** The same of the deduction templates. */
   "contract.ready": false,
+  /** Whose form the papers of a contract's payments are in, by the contract's role. */
+  "payment.form.main": "payment-report",
+  "payment.form.subcontract": "sub-payment",
 });
 
 export type { MessageText };

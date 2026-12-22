@@ -24,6 +24,10 @@ type ContractTab =
 
 type MeasurementsTab =
   "entered" | "in_review" | "returned" | "approved" | "all";
+type PaymentsTab = "draft" | "calculated" | "approved" | "all" | "rules";
+type PaymentTab =
+  "summary" | "lines" | "escalation" | "deductions" | "objections" | "papers";
+
 type MeasurementTab = "measures" | "files";
 
 /** Every screen of the program: one route per screen, a record's page carries its id. */
@@ -89,6 +93,12 @@ type Route =
       readonly id: string;
       readonly tab?: MeasurementTab;
     }
+  | { readonly view: "payments"; readonly tab?: PaymentsTab }
+  | {
+      readonly view: "payment";
+      readonly id: string;
+      readonly tab?: PaymentTab;
+    }
   | { readonly view: "reports" }
   | { readonly view: "report"; readonly id: string }
   | { readonly view: "import" }
@@ -102,5 +112,7 @@ export type {
   ItemsTab,
   MeasurementsTab,
   MeasurementTab,
+  PaymentsTab,
+  PaymentTab,
   Route,
 };

@@ -9,6 +9,7 @@ const MENU_ITEMS = Object.freeze([
   "today",
   "contracts",
   "measurements",
+  "payments",
   "estimates",
   "items",
   "reports",

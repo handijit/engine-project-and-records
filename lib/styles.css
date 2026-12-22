@@ -43,3 +43,19 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* The checklist: how grave it is, what it is, where it is put right. */
+.construction-checks {
+  display: grid;
+  gap: var(--hd-space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.construction-checks li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--hd-space-3);
+  align-items: center;
+}

@@ -1,3 +1,6 @@
+import type { TableDefinition } from "@handijitcom/data";
+import { createStore } from "@handijitcom/data/sqlite";
+import { CONSTRUCTION_TABLES } from "@handijitcom/engine-project-and-records/sqlite";
 import type { ConstructionWorld } from "@handijitcom/engine-project-and-records/sqlite";
 import { createTestWorld } from "@handijitcom/engine-project-and-records/testing";
 import type { TestWorldOptions } from "@handijitcom/engine-project-and-records/testing";
@@ -75,6 +78,12 @@ const openSite = (options: TestWorldOptions = {}) => {
         id: row.id,
         version: get(channel, row.id).version,
       }),
+    /** Removes a row of a table past every service, as an undo would. */
+    touch: (table: string, id: string, version: number): void => {
+      const { data } = engine as ConstructionWorld;
+      const of = CONSTRUCTION_TABLES.find(({ name }) => name === table);
+      createStore(data, of as TableDefinition).remove(id, version);
+    },
     /** The open file's services. */
     engine: () => engine as ConstructionWorld,
     priceList: (more: Values = {}): Row =>

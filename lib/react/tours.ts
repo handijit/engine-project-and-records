@@ -43,6 +43,15 @@ const TOURS: readonly GuidedTour<Route>[] = [
         route: { view: "measurements" },
       },
       {
+        id: "payments",
+        target: menu("Hakedişler"),
+        title: "Hakedişler",
+        content:
+          "Dönemin son gününü seçersiniz; tutar, fiyat farkı ve kesintiler hesaplanır, onaylayıp basarsınız.",
+        placement: "right",
+        route: { view: "payments" },
+      },
+      {
         id: "estimates",
         target: menu("Keşifler"),
         title: "Keşifler",

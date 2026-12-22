@@ -4,6 +4,7 @@ import {
   BarChart,
   Briefcase,
   Calculator,
+  CashStack,
   Gear,
   House,
   Rulers,
@@ -39,6 +40,12 @@ const MENU: Readonly<Record<MenuItemId, MenuItem>> = {
     route: { view: "measurements" },
     matches: ["measurement"],
     icon: <Rulers />,
+  },
+  payments: {
+    label: "Hakedişler",
+    route: { view: "payments" },
+    matches: ["payment"],
+    icon: <CashStack />,
   },
   estimates: {
     label: "Keşifler",

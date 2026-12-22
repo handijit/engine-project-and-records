@@ -325,9 +325,13 @@ const TABLES = {
       deduction_def_id: optionalRef("construction_deduction_def"),
       kind: choice(DEDUCTION_KIND_IDS),
       label: required,
+      // What the user wrote for a deduction whose base is not the payment's own.
+      entered_amount: optionalScaled("kurus"),
       base_amount: optionalSigned("kurus"),
       rate: optionalScaled("ratio6"),
       amount: signed("kurus"),
+      // The deduction a refund gives back, by its name.
+      refund_of: text,
       note: text,
       sort_order: whole(),
     },
@@ -343,13 +347,26 @@ const TABLES = {
       advance_amount: scaled("kurus"),
       pn: optionalScaled("ratio6"),
       amount: optionalSigned("kurus"),
-      status: choice(["calculated", "deferred", "settled"]),
+      status: choice(["calculated", "deferred"]),
       // The row put off earlier that this one pays.
       settles_id: optionalRef("construction_payment_escalation"),
     },
     unique: [["payment_id", "work_month", "IFNULL(settles_id, '')"]],
     index: [["settles_id"]],
     checks: ["length(work_month) = 7", "length(index_month) = 7"],
+  },
+  objection: {
+    columns: {
+      payment_id: ref("construction_payment"),
+      petition_on: day,
+      subject: required,
+      claimed_amount: optionalScaled("kurus"),
+      reason: required,
+      closed_on: optionalDay,
+      result: text,
+    },
+    search: ["subject"],
+    index: [["payment_id"]],
   },
   // measurement
   measurement: {

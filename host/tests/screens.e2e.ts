@@ -11,6 +11,8 @@ import {
   openContract,
   openEstimate,
   openMeasurement,
+  openPayment,
+  openUnpaid,
 } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 
@@ -95,7 +97,8 @@ test("the screens open over the sample", async () => {
   await page.waitForTimeout(1_500);
   await seen("green-book", page.getByRole("dialog"));
   await page.keyboard.press("Escape");
-  await page.getByRole("tab", { name: "Hakedişler" }).click();
+  await openUnpaid(page);
+  await seen("contract-unpaid", page.getByRole("tabpanel"));
   await page.getByRole("button", { name: "Önceki hakedişleri gir" }).click();
   await seen(
     "contract-opening",
@@ -121,6 +124,54 @@ test("the screens open over the sample", async () => {
   await page.getByRole("button", { name: "Föyü yazdır" }).click();
   await page.waitForTimeout(1_500);
   await seen("measurement-sheet", page.getByRole("dialog"));
+  await page.keyboard.press("Escape");
+  await menu(page, "Hakedişler");
+  await page.getByRole("tab", { name: /Tümü/ }).click();
+  await seen("payments", page.getByRole("table", { name: "Hakedişler" }));
+  await page.getByRole("tab", { name: "Kurallar" }).click();
+  await seen("payment-rules", page.getByText("Taşeronun hakediş raporu"));
+  await page.getByRole("tab", { name: /Taslak/ }).click();
+  await page.getByRole("button", { name: "Yeni hakediş" }).first().click();
+  await seen("payment-new", page.getByRole("dialog"));
+  await page.keyboard.press("Escape");
+  await openPayment(page);
+  await seen("payment", page.getByText("Kontrol listesi"));
+  for (const [file, tab] of [
+    ["payment-lines", "Yapılan işler"],
+    ["payment-escalation", "Fiyat farkı"],
+    ["payment-deductions", "Kesintiler"],
+    ["payment-objections", "İtirazlar"],
+    ["payment-papers", "Belgeler"],
+  ] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    await seen(file, page.getByRole("tabpanel"));
+  }
+  await openPayment(page);
+  await page.getByRole("tab", { name: "Kesintiler" }).click();
+  await page.getByRole("button", { name: "Kesileni iade et" }).click();
+  await seen("payment-refund", page.getByRole("dialog"));
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Onayla", exact: true }).click();
+  await seen("payment-approve", page.getByText(/onayı geri alınamaz/));
+  await page
+    .getByRole("button", { name: "Onayla", exact: true })
+    .last()
+    .click();
+  await page.getByRole("button", { name: "Raporu yazdır" }).click();
+  await page.waitForTimeout(1_500);
+  await seen("payment-report", page.getByRole("dialog"));
+  await page.keyboard.press("Escape");
+  for (const [file, name] of [
+    ["paper-work-done", "Yapılan işler listesi"],
+    ["paper-summary", "Hakediş icmali"],
+    ["paper-escalation", "Fiyat farkı hesap cetveli"],
+  ] as const) {
+    await page.getByRole("tab", { name: "Belgeler" }).click();
+    await page.getByRole("button", { name: `${name}: yazdır` }).click();
+    await page.waitForTimeout(1_500);
+    await seen(file, page.getByRole("dialog"));
+    await page.keyboard.press("Escape");
+  }
   await app.close();
   expect(errors).toEqual([]);
 });

@@ -32,6 +32,11 @@ const sampleModule = (
         ["construction_escalation_coef", "contract_id"],
         ["construction_schedule", "contract_id"],
         ["construction_measurement", "contract_id"],
+        ["construction_payment", "contract_id"],
+        ["construction_payment_line", "payment_id"],
+        ["construction_payment_deduction", "payment_id"],
+        ["construction_payment_escalation", "payment_id"],
+        ["construction_objection", "payment_id"],
       ],
     },
   });

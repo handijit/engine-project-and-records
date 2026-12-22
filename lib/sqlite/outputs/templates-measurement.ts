@@ -1,6 +1,7 @@
 import type { TemplateDefinition } from "@handijitcom/doc-template";
 
 import { field, FULL } from "./fields";
+import { SIGNS } from "./signs";
 
 const MEASUREMENT_SHEET: TemplateDefinition = {
   key: "construction.measurement-sheet",
@@ -38,11 +39,7 @@ ${field("{{qtyLabel}}", "<strong>{{qty | quantity:4:unit}}</strong>", FULL)}
 {{/each}}
 </div>
 {{/if}}
-<div class="hd-signs">
-{{#each signs as sign}}
-<div><div class="hd-sign__title">{{sign.title}}</div><div class="hd-sign__caption">{{sign.name | default:"Ad ve imza"}}</div></div>
-{{/each}}
-</div>
+${SIGNS}
 {{> footer}}`,
 };
 
@@ -68,11 +65,7 @@ ${field("Şu tarihe kadar", "{{until | day}}")}
 {{/each}}
 </tbody>
 </table>
-<div class="hd-signs">
-{{#each signs as sign}}
-<div><div class="hd-sign__title">{{sign.title}}</div><div class="hd-sign__caption">{{sign.name | default:"Ad ve imza"}}</div></div>
-{{/each}}
-</div>
+${SIGNS}
 {{> footer}}`,
 };
 

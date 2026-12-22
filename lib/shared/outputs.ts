@@ -5,6 +5,13 @@ const OUTPUT_NAMES: Readonly<Record<string, string>> = Object.freeze({
   "bid-schedule": "Birim fiyat teklif cetveli",
   "measurement-sheet": "Krokili ataşman föyü",
   "green-book": "Yeşil defter (metraj icmali)",
+  "payment-report": "Hakediş raporu",
+  "sub-payment": "Taşeron hakediş raporu",
+  "work-done-list": "Yapılan işler listesi",
+  summary: "Hakediş icmali",
+  escalation: "Fiyat farkı hesap cetveli",
+  objection: "Hakedişe itiraz dilekçesi",
+  analysis: "Birim fiyat analiz föyü",
 });
 
 export { OUTPUT_NAMES };

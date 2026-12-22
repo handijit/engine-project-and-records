@@ -15,7 +15,14 @@ import {
   ITEM_KINDS,
   ITEM_SOURCES,
 } from "@handijitcom/engine-project-and-records";
-import { DataTable, Select, toast, UISize, UIVariant } from "@handijitcom/ui";
+import {
+  Button,
+  DataTable,
+  Select,
+  toast,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
 import type { ReactElement, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
@@ -155,8 +162,31 @@ const PriceLists = (): ReactElement => {
   );
 };
 
+const PrintAnalysis = ({
+  price,
+}: {
+  readonly price: NewPrice;
+}): ReactElement => {
+  const { print } = useEngine();
+  return (
+    <Button
+      type="button"
+      variant={UIVariant.SECONDARY}
+      size={UISize.XSMALL}
+      aria-label={`${price.code}: analizi yazdır`}
+      onClick={(event) => {
+        event.stopPropagation();
+        void print({ output: "analysis", record: price.id });
+      }}
+    >
+      Analizi yazdır
+    </Button>
+  );
+};
+
 const NewPrices = (): ReactElement => (
   <SmallList<NewPrice>
+    rowActions={(row) => <PrintAnalysis price={row} />}
     record="new_price"
     channel="pricebook.new-price"
     nameOf={(row) => row.code}

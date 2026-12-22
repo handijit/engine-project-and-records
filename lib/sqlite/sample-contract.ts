@@ -188,6 +188,22 @@ const sampleContracts: (
     walls: { id: walls, codes: WALL_WORKS.map(([code]) => code) },
     electric,
   });
+  // The electric works have none yet: their first payment is the user's to make.
+  const endOf = (ago: number): string =>
+    dayAfter(monthStart(today, 1 - ago), -1);
+  for (const [contract, ends] of [
+    [main, [5, 3, 2]],
+    [walls, [2]],
+  ] as const)
+    for (const ago of ends) {
+      const id = saved("payment.payment", { contract, period_end: endOf(ago) });
+      call("payment.calculate", { id });
+      call("payment.approve", { id });
+    }
+  // The last month's, worked out and waiting for the user's look.
+  call("payment.calculate", {
+    id: saved("payment.payment", { contract: main, period_end: endOf(1) }),
+  });
 };
 
 export { sampleContracts };

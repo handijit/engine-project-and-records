@@ -18,6 +18,9 @@ const INDICES = [
   ["Örnek akaryakıt endeksi", 5_102.77, 1.017],
 ] as const;
 
+/** The months the indices are known for: from the tender's to the last one. */
+const MONTHS = 9;
+
 /** The month `back` months before a day's, as it is typed. */
 const monthBefore = (today: string, back: number): string => {
   const count = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 1;
@@ -81,8 +84,8 @@ const sampleRevision = (
 
 /**
  * The sample (engine document section 10): a price list of a school's works with its rates, two
- * new unit prices, six months of indices, the school's estimate with its revision, its contract
- * and its two subcontracts. Every price, index and firm in it is made up.
+ * new unit prices, nine months of indices, the school's estimate with its revision, its contract
+ * and its two subcontracts with their measurements and payments. Every price, index and firm in it is made up.
  */
 const CONSTRUCTION_SAMPLE: SampleScript = (call, { today }) => {
   const save = (record: string, values: object): string =>
@@ -133,11 +136,11 @@ const CONSTRUCTION_SAMPLE: SampleScript = (call, { today }) => {
     unit_price: price4(1_840),
   });
   for (const [index_name, first, growth] of INDICES)
-    for (let back = 6; back >= 1; back -= 1)
+    for (let back = MONTHS; back >= 1; back -= 1)
       save("index-value", {
         index_name,
         month: monthBefore(today, back),
-        value: Math.round(first * growth ** (6 - back) * 1_000_000),
+        value: Math.round(first * growth ** (MONTHS - back) * 1_000_000),
       });
   const estimate = sampleEstimate(call, list);
   sampleContracts(call, {
