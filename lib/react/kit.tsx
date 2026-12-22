@@ -1,8 +1,15 @@
-import { totalText } from "@handijitcom/app-kit";
+import { formatMoney, totalText } from "@handijitcom/app-kit";
+import { useNavigation, useOnScreen } from "@handijitcom/app-kit/react";
 import type { FieldRenderer } from "@handijitcom/app-kit/records";
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
-import { Select } from "@handijitcom/ui";
+import {
+  sayError,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
+import { Select, toast } from "@handijitcom/ui";
 import type { ReactElement } from "react";
+
+import type { Route } from "./routes";
 
 /** A record list's page as `<record>:list` answers it. */
 type Page<Row> = {
@@ -37,6 +44,37 @@ const ratioText = (ratio6: number): string =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 6,
   });
+
+/** An amount in kuruş. */
+const moneyText = (kurus: number): string => formatMoney(kurus as never);
+/** A quantity with as many decimals as it has. */
+const qtyText = (qty4: number | null): string =>
+  qty4 === null
+    ? ""
+    : (qty4 / 10_000).toLocaleString("tr", { maximumFractionDigits: 4 });
+
+const labelIn = (
+  options: readonly { readonly value: string; readonly label: string }[],
+  value: string
+): string => options.find((option) => option.value === value)?.label ?? "";
+
+/** An act outside a form: what it is refused for is said in a message. */
+const act = async (work: () => Promise<unknown>): Promise<void> => {
+  try {
+    await work();
+  } catch (cause) {
+    toast.error(sayError(cause));
+  }
+};
+
+/** Where a screen goes once a save is answered: whoever opened another page meanwhile stays there. */
+const useLanding = (): ((route: Route) => void) => {
+  const navigation = useNavigation<Route>();
+  const isHere = useOnScreen();
+  return (route) => {
+    if (isHere()) navigation.navigate(route);
+  };
+};
 
 /** A choice out of a small list; a word the list no longer has stays the record's. */
 const NameSelect = ({
@@ -91,10 +129,15 @@ const SOURCE_EDITOR = { source: nameField("pricebook.source") };
 
 export type { Named, Page };
 export {
+  act,
   countText,
+  labelIn,
   LIST_LIMIT,
+  moneyText,
   priceText,
+  qtyText,
   ratioText,
   SOURCE_EDITOR,
   UNIT_EDITOR,
+  useLanding,
 };

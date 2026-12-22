@@ -10,7 +10,6 @@ import {
   ITEM,
   monthText,
   NEW_PRICE,
-  plainWord,
   PRICE_LIST,
   PRICE_SOURCE,
   readMonth,
@@ -20,23 +19,8 @@ import {
 import type { ListKind } from "@handijitcom/engine-project-and-records";
 
 import { CONSTRUCTION_TABLE } from "../schema";
+import { isTaken, listWord, wordKey } from "../words";
 import type { ConstructionWorld } from "../world";
-
-const wordKey = (text: string): string => uniqueKey(plainWord(text));
-
-/** Whether a live row of the table has these values, `id` left out. */
-const isTaken = (
-  { db }: Pick<DataContext, "db">,
-  table: string,
-  where: string,
-  params: readonly (string | null)[],
-  id: string | undefined
-): boolean =>
-  db
-    .prepare(
-      `SELECT 1 FROM ${table} WHERE ${where} AND id <> ? AND deleted_at IS NULL`
-    )
-    .get(...params, id ?? "") !== undefined;
 
 const nameList = (data: DataContext, kind: ListKind): RecordService => {
   const service = tableRecord(data, {
@@ -73,20 +57,19 @@ const nameList = (data: DataContext, kind: ListKind): RecordService => {
   };
 };
 
-/** A unit as the list writes it (`m2` is `m²`); one the list lacks stays as it came. */
-const unitName = ({ db }: DataContext, unit: string): string =>
-  (
-    db
-      .prepare(
-        "SELECT name FROM construction_list_value WHERE kind = 'unit' AND name_key = ? AND deleted_at IS NULL"
-      )
-      .get(wordKey(unit)) as { name: string } | undefined
-  )?.name ?? unit;
-
 /** The analyses built of an item (`l.component_item_id`), a removed price's left out. */
 const USED = `FROM construction_analysis_line l
   JOIN construction_item p ON p.id = l.item_id AND p.deleted_at IS NULL
   WHERE l.deleted_at IS NULL`;
+
+/** The estimates' lines of an item (`l.item_id`), a removed estimate's left out. */
+const ESTIMATED = `FROM construction_estimate_line l
+  JOIN construction_estimate e ON e.id = l.estimate_id AND e.deleted_at IS NULL
+  WHERE l.deleted_at IS NULL`;
+const ESTIMATED_TEXT = "Bu poz bir keşifte kullanılıyor; silinemez.";
+const isEstimated = ({ db }: DataContext, item: string): boolean =>
+  db.prepare(`SELECT 1 ${ESTIMATED} AND l.item_id = ? LIMIT 1`).get(item) !==
+  undefined;
 
 const priceListRecord = (data: DataContext): RecordService =>
   tableRecord(data, {
@@ -152,6 +135,19 @@ const priceListRecord = (data: DataContext): RecordService =>
           "CONFLICT",
           "Bu listenin pozları bir analizde kullanılıyor; liste silinemez."
         );
+      if (
+        data.db
+          .prepare(
+            `SELECT 1 FROM construction_estimate WHERE price_list_id = ? AND deleted_at IS NULL
+              UNION ALL SELECT 1 ${ESTIMATED} AND l.item_id IN
+                (SELECT id FROM construction_item WHERE price_list_id = ?) LIMIT 1`
+          )
+          .get(id, id) !== undefined
+      )
+        throw constructionError(
+          "CONFLICT",
+          "Bu liste bir keşifte kullanılıyor; silinemez."
+        );
     },
   });
 
@@ -203,7 +199,7 @@ const itemRecord = (world: ConstructionWorld): RecordService => {
         code,
         code_key,
         description: value("description"),
-        unit: unitName(data, value("unit") as string),
+        unit: listWord(data, "unit", value("unit") as string),
         unit_price: value("unit_price"),
         kind: value("kind"),
         overhead_rate: null,
@@ -237,6 +233,8 @@ const itemRecord = (world: ConstructionWorld): RecordService => {
           "CONFLICT",
           "Bu poz bir analizde kullanılıyor; silinemez."
         );
+      if (isEstimated(data, id))
+        throw constructionError("CONFLICT", ESTIMATED_TEXT);
     },
   });
 };
@@ -316,7 +314,7 @@ const newPriceRecord = (world: ConstructionWorld): RecordService => {
         code,
         code_key,
         description: value("description"),
-        unit: unitName(data, value("unit") as string),
+        unit: listWord(data, "unit", value("unit") as string),
         unit_price,
         kind: "item",
         overhead_rate,
@@ -336,6 +334,10 @@ const newPriceRecord = (world: ConstructionWorld): RecordService => {
           })
         )
       );
+    },
+    canRemove: ({ id }) => {
+      if (isEstimated(data, id))
+        throw constructionError("CONFLICT", ESTIMATED_TEXT);
     },
   });
 };

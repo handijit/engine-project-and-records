@@ -11,7 +11,9 @@ import type {
 import { CONSTRUCTION_MIGRATION_CHAIN } from "./chain";
 import { coreModule } from "./modules/core";
 import { dashboardModule } from "./modules/dashboard";
+import { estimateModule } from "./modules/estimate";
 import { pricebookModule } from "./modules/pricebook";
+import { quantityModule } from "./modules/quantity";
 import { sampleModule } from "./modules/sample";
 import { shellModule } from "./modules/shell";
 import { transferModule } from "./modules/transfer";
@@ -65,6 +67,8 @@ const createConstructionDataHost = ({
         ...shellModule(world),
         ...dashboardModule(world),
         ...pricebookModule(world),
+        ...quantityModule(world),
+        ...estimateModule(world),
         ...transferModule(world),
         ...sampleModule(world, sector.sample ?? NO_SAMPLE),
         ...sector.operations?.(world),

@@ -42,6 +42,24 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
     );
   });
 
+  it("has an estimate with a revision, its quantities out of its measures", () => {
+    const site = open();
+    site.call("sample.load");
+    const { rows } = site.list("estimate.estimate");
+    expect(rows).toMatchObject([
+      { revision: 2, status: "draft", line_count: 41 },
+      { revision: 1, status: "final", line_count: 40 },
+    ]);
+    const { lines } = site.call<{ lines: { code: string; qty: number }[] }>(
+      "estimate.sheet",
+      { estimate: rows[0]?.id }
+    );
+    // 453,60 + 26,112 + 49,152 + 340,20 − 8,64 = 860,424
+    expect(lines.find(({ code }) => code === "ÖR.02.002")?.qty).toBe(
+      four(860.424)
+    );
+  });
+
   it("leaves the file as it was before it", () => {
     const site = open();
     site.call("shell.day.start");
@@ -83,5 +101,42 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
       "KENDİ-1",
       "ÖR.İ.02",
     ]);
+  });
+
+  it("keeps an estimate of the business that uses the sample's items", () => {
+    const site = open();
+    site.call("sample.load");
+    const [list] = site.list("pricebook.price-list").rows;
+    const own = site.add("estimate.estimate", {
+      name: "Kendi keşfim",
+      price_list: list?.id,
+    });
+    const line = site.add("estimate.line", {
+      estimate: own.id,
+      group_name: "Duvar",
+      code: "ÖR.02.002",
+    });
+    site.call("quantity.save", {
+      owner: { type: "construction.estimate_line", id: line.id },
+      lines: [{ count: four(2), length: four(3) }],
+    });
+    expect(
+      auditSampleRemoval({
+        data: site.engine().data,
+        registry: moduleTables(CONSTRUCTION_MIGRATION_CHAIN),
+        clear: () => site.call("sample.clear"),
+        holders: ["construction_price_list"],
+        // An item the business used stays without the sample's own estimates.
+        apart: ["construction_estimate_line.item_id"],
+      })
+    ).toEqual([]);
+    expect(site.list("estimate.estimate").rows).toMatchObject([
+      { id: own.id, line_count: 1 },
+    ]);
+    expect(site.get("estimate.line", line.id)).toMatchObject({
+      code: "ÖR.02.002",
+      qty: four(6),
+      measure_count: 1,
+    });
   });
 });

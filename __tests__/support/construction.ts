@@ -6,6 +6,16 @@ import { onTestFinished } from "vitest";
 type Values = Readonly<Record<string, unknown>>;
 type Row = Values & { readonly id: string; readonly version: number };
 
+/** A refusal as a screen gets it. */
+type Problem = {
+  readonly code: string;
+  readonly message: string;
+  readonly fields: readonly {
+    readonly field: string;
+    readonly message: string;
+  }[];
+};
+
 /** A unit price, a quantity: ten-thousandths. */
 const four = (value: number): number => Math.round(value * 10_000);
 
@@ -35,9 +45,21 @@ const openSite = (options: TestWorldOptions = {}) => {
     version: get(channel, id).version,
     ...values,
   });
+  /** What an operation is refused with; undefined when it is not. */
+  const problem = (channel: string, input: Values): Problem | undefined => {
+    const given = world.answer<(Problem & { ok?: boolean }) | null>(
+      channel,
+      input
+    );
+    return given?.ok === false ? given : undefined;
+  };
   return {
     ...world,
     clock,
+    problem,
+    /** The same for a change of a record. */
+    changeProblem: (channel: string, row: Row, values: Values) =>
+      problem(`${channel}:save`, changing(channel, row, values)),
     add,
     get,
     change: (channel: string, row: Row, values: Values): Row =>

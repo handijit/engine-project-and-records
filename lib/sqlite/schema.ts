@@ -4,8 +4,16 @@ import type { SchemaTable } from "@handijitcom/engine-kit/sqlite";
 /** The engine's catalog short name and its tables' prefix (engine document section 1). */
 const ENGINE = Object.freeze({ name: "construction", prefix: "construction_" });
 
+/** What a quantity take-off can belong to. */
+const QUANTITY_OWNERS = [
+  "construction.estimate_line",
+  "construction.measurement",
+] as const;
+
 const {
+  anyId,
   choice,
+  flag,
   key,
   optionalDay,
   optionalRef,
@@ -84,6 +92,56 @@ const TABLES = {
     unique: [["name_key", "month"]],
     checks: ["length(month) = 7"],
   },
+  // estimate
+  estimate: {
+    columns: {
+      code: required,
+      code_key: key("code"),
+      name: required,
+      revision: whole("$ >= 1"),
+      // The revision this one was made from.
+      parent_id: optionalRef("construction_estimate"),
+      price_list_id: optionalRef("construction_price_list"),
+      status: choice(["draft", "final", "transferred"]),
+    },
+    search: ["code", "name"],
+    unique: [["code_key", "revision"]],
+  },
+  estimate_line: {
+    columns: {
+      estimate_id: ref("construction_estimate"),
+      group_name: required,
+      item_id: ref("construction_item"),
+      // The item's price on the day it was written here.
+      unit_price: scaled("price4"),
+      qty: scaled("qty4"),
+      amount: scaled("kurus"),
+      sort_order: whole(),
+    },
+    unique: [["estimate_id", "group_name", "item_id"]],
+    index: [["item_id"]],
+  },
+  // quantity
+  quantity_line: {
+    columns: {
+      owner_type: choice(QUANTITY_OWNERS),
+      owner_id: anyId,
+      sort_order: whole(),
+      description: text,
+      sheet: text,
+      floor: text,
+      axis: text,
+      count: optionalScaled("qty4"),
+      length: optionalScaled("qty4"),
+      width: optionalScaled("qty4"),
+      height: optionalScaled("qty4"),
+      formula: text,
+      is_deduction: flag(),
+      // What the measures come to, without the deduction's sign.
+      qty: scaled("qty4"),
+    },
+    index: [["owner_type", "owner_id", "sort_order"]],
+  },
 } satisfies Readonly<Record<string, SchemaTable>>;
 
 /**
@@ -103,5 +161,6 @@ export {
   CONSTRUCTION_TABLE,
   CONSTRUCTION_TABLES,
   ENGINE,
+  QUANTITY_OWNERS,
   SETTING_TABLE,
 };

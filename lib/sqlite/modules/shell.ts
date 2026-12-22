@@ -7,6 +7,7 @@ import {
 } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
+  ESTIMATE,
   INDEX_VALUE,
   ITEM,
   NEW_PRICE,
@@ -23,6 +24,7 @@ const OWN_RECORDS: readonly RecordDefinition[] = [
   PRICE_LIST,
   NEW_PRICE,
   INDEX_VALUE,
+  ESTIMATE,
 ];
 
 /** `shell`: the first start, the opening of a day and the search in the top bar. */
@@ -71,6 +73,16 @@ const shellModule = (world: ConstructionWorld): OperationTable => {
               id: row.id,
               title: row["code"] as string,
               subtitle: row["description"] as string,
+            })),
+        },
+        {
+          module: ESTIMATE.module,
+          find: (text, limit) =>
+            rows(ESTIMATE, text, limit).map((row) => ({
+              kind: ESTIMATE.id,
+              id: row.id,
+              title: row["reference"] as string,
+              subtitle: row["name"] as string,
             })),
         },
       ],

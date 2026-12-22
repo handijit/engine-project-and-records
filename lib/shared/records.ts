@@ -1,5 +1,6 @@
 import type { RecordDefinition } from "@handijitcom/engine-kit";
 
+import { ESTIMATE, ESTIMATE_LINE } from "./records/estimate";
 import { PRICE_SOURCE, UNIT, WORK_GROUP } from "./records/lists";
 import { INDEX_VALUE, ITEM, NEW_PRICE, PRICE_LIST } from "./records/pricebook";
 
@@ -15,6 +16,8 @@ const SERVICE_RECORDS: readonly RecordDefinition[] = Object.freeze([
   ITEM,
   NEW_PRICE,
   INDEX_VALUE,
+  ESTIMATE,
+  ESTIMATE_LINE,
 ]);
 
 /** Every record, in the order the export and the import list them. */

@@ -18,5 +18,8 @@ All notable changes to this package are documented here. The format follows
   list it is opened for, new unit prices with their analysis, the indices of price escalation, and
   the small lists of units, work groups and institutions, ready on the first day.
 - A sample price book with made-up prices; the day's opening (`shell.day.start`).
-- Needs decimal ^1.1.0.
+- Estimates (Keşifler): works by group with their quantities and prices, a quantity take-off with
+  measures, formulas and deductions, revisions and their difference, repricing with another list,
+  the material they need, and their three printouts.
+- Needs decimal ^1.1.0 and formula ^1.0.0.
 - Requires @handijitcom/engine-kit ^2.18.0 and @handijitcom/app-kit ^8.9.0.

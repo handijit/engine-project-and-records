@@ -14,4 +14,10 @@ const constructionError = (
     details,
   });
 
-export { constructionError };
+/** A refusal about several fields, each with its own reason. */
+const fieldErrors = (
+  fields: readonly { readonly field: string; readonly message: string }[]
+): EngineError =>
+  new EngineError("İşaretli alanları düzeltin.", "INVALID", { fields });
+
+export { constructionError, fieldErrors };

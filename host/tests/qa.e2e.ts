@@ -14,7 +14,7 @@ import { test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { PROGRAM } from "../program";
-import { menu, settings } from "./drive";
+import { menu, openEstimate, settings } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
 /** qa hands its structural page; the program's page is Playwright's. */
@@ -28,6 +28,28 @@ const section = (name: string) => ({
 /** Every screen of the engine, with its tabs and dialogs. */
 const ROUTES = [
   { name: "Bugün", open: { menu: "Bugün" } },
+  { name: "Keşifler", open: { menu: "Keşifler" } },
+  {
+    name: "Keşif",
+    open: (page: QaPage) => openEstimate(asPage(page)),
+  },
+  ...["Malzeme ihtiyacı", "Revizyonlar", "Belgeler"].map((name) => ({
+    name: `Keşif: ${name}`,
+    open: async (page: QaPage) => {
+      await openEstimate(asPage(page));
+      await asPage(page).getByRole("tab", { name }).click();
+    },
+  })),
+  {
+    name: "Metraj",
+    open: async (page: QaPage) => {
+      await openEstimate(asPage(page));
+      await asPage(page)
+        .getByRole("button", { name: /^Metraj \(/ })
+        .first()
+        .click();
+    },
+  },
   { name: "Poz ve fiyatlar", open: { menu: "Poz ve fiyatlar" } },
   ...[
     "Fiyat listeleri",

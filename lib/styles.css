@@ -12,3 +12,16 @@
   gap: var(--hd-space-2);
   justify-content: flex-end;
 }
+
+/* Under a sheet: what adds a row, and how the keyboard goes through it. */
+.construction-sheet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-3);
+  align-items: center;
+  padding: var(--hd-space-3) var(--hd-space-4);
+}
+
+.construction-note {
+  color: var(--hd-text-2);
+}

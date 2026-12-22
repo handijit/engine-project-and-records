@@ -26,6 +26,12 @@ const ENGINE_TERMS = createTerms({
   index_value: "Endeks değeri",
   "index_value.plural": "Endeksler",
   "index_value.acc": "endeks değerini",
+  estimate: "Keşif",
+  "estimate.plural": "Keşifler",
+  "estimate.acc": "keşfi",
+  estimate_line: "Keşif pozu",
+  "estimate_line.plural": "Keşif pozları",
+  "estimate_line.acc": "keşif pozunu",
 });
 
 export { ENGINE_TERMS };

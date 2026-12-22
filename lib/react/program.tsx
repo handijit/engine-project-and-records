@@ -16,10 +16,14 @@ import type { FC, ReactNode } from "react";
 
 import { HELP } from "./help";
 import { MENU, SETTINGS_ITEM } from "./menu";
+import { EstimateImportPage } from "./pages/EstimateImportPage";
+import { EstimatePage } from "./pages/EstimatePage";
+import { EstimatesPage } from "./pages/EstimatesPage";
 import { ItemsPage } from "./pages/ItemsPage";
 import { PriceImportPage } from "./pages/PriceImportPage";
 import { ReportDetailScreen, ReportsScreen } from "./pages/ReportsScreen";
 import { SettingsScreen } from "./pages/SettingsScreen";
+import { TakeOffPage } from "./pages/TakeOffPage";
 import { TodayPage } from "./pages/TodayPage";
 import type { Route } from "./routes";
 import { TOURS } from "./tours";
@@ -67,6 +71,31 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
             onDone={() => setImports((count) => count + 1)}
           />
         );
+      case "estimates":
+        return (
+          <EstimatesPage
+            key={imports}
+            {...(route.tab === undefined ? {} : { tab: route.tab })}
+          />
+        );
+      case "estimate":
+        return (
+          <EstimatePage
+            key={`${route.id}-${String(imports)}`}
+            id={route.id}
+            {...(route.tab === undefined ? {} : { tab: route.tab })}
+            {...(route.missing === undefined ? {} : { missing: route.missing })}
+          />
+        );
+      case "estimate-import":
+        return (
+          <EstimateImportPage
+            id={route.id}
+            onDone={() => setImports((count) => count + 1)}
+          />
+        );
+      case "take-off":
+        return <TakeOffPage key={route.line} line={route.line} />;
       case "reports":
         return <ReportsScreen />;
       case "report":
@@ -93,11 +122,13 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
       settings={SETTINGS_ITEM}
       search={
         <ProgramSearch<Route>
-          placeholder="Poz no ya da tanım ara"
+          placeholder="Poz, tanım ya da keşif ara"
           routeOf={({ id, kind }) =>
-            kind === "item" ? { view: "items", item: String(id) } : null
+            kind === "item"
+              ? { view: "items", item: String(id) }
+              : { view: "estimate", id: String(id) }
           }
-          kindLabels={{ item: "Poz" }}
+          kindLabels={{ item: "Poz", estimate: "Keşif" }}
         />
       }
       help={HELP}
@@ -107,7 +138,7 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
         <FirstStart
           name={program.name}
           glyph={glyph}
-          objects="pozlar ve fiyatlar"
+          objects="pozlar, fiyatlar ve bir keşif"
           done={done}
         />
       )}

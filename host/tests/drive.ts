@@ -23,3 +23,10 @@ export const settings = async (page: Page, section: string): Promise<void> => {
     .getByRole("button", { name: section, exact: true })
     .click();
 };
+
+/** Opens the sample's estimate being worked on. */
+export const openEstimate = async (page: Page): Promise<void> => {
+  await menu(page, "Keşifler");
+  await page.getByText("KŞF-000001").first().click();
+  await page.getByRole("tab", { name: /Revizyonlar/ }).waitFor();
+};

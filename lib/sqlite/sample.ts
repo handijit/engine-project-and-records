@@ -1,10 +1,13 @@
 import type { SampleScript } from "@handijitcom/engine-kit/sqlite";
 
+import { SAMPLE_ESTIMATE } from "./sample-estimate";
 import { SAMPLE_ITEMS, SAMPLE_RATES } from "./sample-items";
 
 /** A price in lira, in ten-thousandths. */
 const price4 = (lira: number): number => Math.round(lira * 10_000);
 const qty4 = price4;
+const size = (value: number | null): number | null =>
+  value === null ? null : qty4(value);
 
 /** The four indices of the sample's price escalation, each with its first value and its growth. */
 const INDICES = [
@@ -21,9 +24,55 @@ const monthBefore = (today: string, back: number): string => {
   return `${String((month % 12) + 1).padStart(2, "0")}.${String(Math.floor(month / 12))}`;
 };
 
+/** The school's estimate, and a revision of it with a longer enclosing wall. */
+const sampleEstimate = (
+  call: Parameters<SampleScript>[0],
+  price_list: string
+): void => {
+  const saved = (channel: string, values: object) =>
+    (call(channel, values) as { row: { id: string; version: number } }).row;
+  const estimate = saved("estimate.estimate:save", {
+    name: "24 derslikli okul binası yapım işi",
+    price_list,
+  }).id;
+  for (const [group_name, code, amount] of SAMPLE_ESTIMATE) {
+    const isMeasured = typeof amount !== "number";
+    const { id } = saved("estimate.line:save", {
+      estimate,
+      group_name,
+      code,
+      qty: isMeasured ? 0 : qty4(amount),
+    });
+    if (isMeasured)
+      call("quantity.save", {
+        owner: { type: "construction.estimate_line", id },
+        lines: amount.map(
+          ([description, floor, count, length, width, height, off]) => ({
+            description,
+            floor,
+            count: size(count),
+            length: size(length),
+            width: size(width),
+            height: size(height),
+            is_deduction: off === true,
+          })
+        ),
+      });
+  }
+  const { id: revision } = call("estimate.revise", { estimate }) as {
+    id: string;
+  };
+  saved("estimate.line:save", {
+    estimate: revision,
+    group_name: "Çevre düzenleme işleri",
+    code: "ÖR.11.003",
+    qty: qty4(212),
+  });
+};
+
 /**
  * The sample (engine document section 10): a price list of a school's works with its rates, two
- * new unit prices and six months of indices. Every price and every index in it is made up.
+ * new unit prices, six months of indices and the school's estimate with its revision. Every price and every index in it is made up.
  */
 const CONSTRUCTION_SAMPLE: SampleScript = (call, { today }) => {
   const save = (record: string, values: object): string =>
@@ -80,6 +129,7 @@ const CONSTRUCTION_SAMPLE: SampleScript = (call, { today }) => {
         month: monthBefore(today, back),
         value: Math.round(first * growth ** (6 - back) * 1_000_000),
       });
+  sampleEstimate(call, list);
 };
 
 export { CONSTRUCTION_SAMPLE };

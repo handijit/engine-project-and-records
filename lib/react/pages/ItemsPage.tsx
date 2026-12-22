@@ -21,6 +21,7 @@ import { useEffect, useState } from "react";
 
 import {
   countText,
+  labelIn,
   LIST_LIMIT,
   priceText,
   ratioText,
@@ -70,11 +71,6 @@ const TABS: readonly { readonly id: ItemsTab; readonly label: string }[] = [
   { id: "units", label: "Birimler" },
   { id: "sources", label: "Kurumlar" },
 ];
-
-const labelIn = (
-  options: readonly { readonly value: string; readonly label: string }[],
-  value: string
-): string => options.find((option) => option.value === value)?.label ?? "";
 
 /** A small list of names. */
 const NameList = ({

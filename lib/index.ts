@@ -3,7 +3,7 @@ export {
   CONSTRUCTION_OPERATIONS,
   CONSTRUCTION_OUTPUT_CHANNELS,
 } from "./shared/channels";
-export { constructionError } from "./shared/errors";
+export { constructionError, fieldErrors } from "./shared/errors";
 export { MESSAGE_TEXTS, SETTING_DEFAULTS } from "./shared/messages";
 export { MODULE_LIST, MODULE_NEEDS } from "./shared/modules";
 export type { ConstructionModule } from "./shared/modules";
@@ -17,6 +17,13 @@ export type {
 } from "./shared/program";
 export type { ListKind } from "./shared/ready-lists";
 export { plainWord, READY_LISTS } from "./shared/ready-lists";
+export {
+  ESTIMATE,
+  ESTIMATE_LINE,
+  ESTIMATE_STATE_TONES,
+  ESTIMATE_STATES,
+} from "./shared/records/estimate";
+export type { EstimateState } from "./shared/records/estimate";
 export { PRICE_SOURCE, UNIT, WORK_GROUP } from "./shared/records/lists";
 export {
   INDEX_VALUE,
@@ -29,6 +36,16 @@ export {
 } from "./shared/records/pricebook";
 export { analysisPrice } from "./shared/rules/analysis";
 export type { AnalysisLine, AnalysisPrice } from "./shared/rules/analysis";
+export { compareEstimates } from "./shared/rules/estimate";
+export type {
+  ComparedLine,
+  ComparedSide,
+  EstimateSheet,
+  ItemDifference,
+  SheetLine,
+} from "./shared/rules/estimate";
+export { FORMULA_NAMES, measuredQty, totalQty } from "./shared/rules/quantity";
+export type { Measure, MeasuredQty } from "./shared/rules/quantity";
 export { monthText, readMonth } from "./shared/rules/month";
 export {
   ALL_RECORDS,

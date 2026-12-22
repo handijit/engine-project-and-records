@@ -36,6 +36,46 @@ const HELP: readonly HelpArticle<Route>[] = [
     route: { view: "items", tab: "new" },
   },
   {
+    id: "estimate",
+    title: "Keşif ve metraj yapmak",
+    summary: "Pozu yazın, metrajını açıp ölçüleri girin; tutar hesaplanır.",
+    body: (
+      <>
+        <p>
+          Keşifler ekranında yeni bir keşif açıp fiyat listesini seçin. Izgarada
+          iş grubunu ve poz numarasını yazın; tanım, birim ve fiyat listeden
+          gelir. Miktarı doğrudan yazabilir ya da “Metraj” ile ölçü ölçü
+          girebilirsiniz.
+        </p>
+        <p>
+          Metrajda boş bıraktığınız ölçü hesaba girmez. Kendi formülünüzü ADET,
+          BOY, EN ve YÜKSEKLİK adlarıyla yazabilirsiniz: ADET * (BOY + EN) *
+          YÜKSEKLİK. Kapı ve pencere gibi boşlukları düşüm yapın. Ctrl+D üst
+          satırdaki değeri kopyalar.
+        </p>
+      </>
+    ),
+    keywords: ["keşif", "metraj", "formül", "düşüm", "yaklaşık maliyet"],
+    screens: ["estimates"],
+    route: { view: "estimates" },
+  },
+  {
+    id: "revision",
+    title: "Keşfi revize etmek ve yeniden fiyatlamak",
+    summary: "Revizyon aç: eskisi saklanır. Yeniden fiyatla: yeni listeyle.",
+    body: (
+      <p>
+        Keşfin “Diğer işlemler” menüsünde “Revizyon aç” keşfin bir kopyasını
+        açar, öncekini değişmeden saklar. “Yeniden fiyatla” aynı işi seçtiğiniz
+        listenin fiyatlarıyla yapar ve o listede olmayan pozları söyler. İki
+        revizyonun farkı Revizyonlar sekmesindedir.
+      </p>
+    ),
+    keywords: ["revizyon", "fark", "fiyat güncelleme"],
+    screens: ["estimates"],
+    route: { view: "estimates" },
+  },
+  {
     id: "backup",
     title: "Yedek almak ve geri yüklemek",
     summary: "Ayarlar > Yedekleme: otomatik yedek, şimdi yedek al, geri yükle.",

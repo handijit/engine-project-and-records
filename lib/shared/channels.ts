@@ -18,6 +18,14 @@ const CONSTRUCTION_OUTPUT_CHANNELS = Object.freeze([
 const CONSTRUCTION_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
   Object.freeze({
     "shell.day.start": "write",
+    "quantity.get": "read",
+    "quantity.save": "write",
+    "estimate.sheet": "read",
+    "estimate.revisions": "read",
+    "estimate.compare": "read",
+    "estimate.materials": "read",
+    "estimate.revise": "write",
+    "estimate.reprice": "write",
     "dashboard.report.list": "read",
     "dashboard.report.get": "read",
     "dashboard.report.page": "read",

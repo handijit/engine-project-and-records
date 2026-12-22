@@ -45,7 +45,11 @@ describe.each(IMPORT_FILES)("a file of $label", (file) => {
   const bring = (row: Cells): void => {
     const site = openSite();
     site.call("shell.day.start");
-    site.priceList({ kind: "official" });
+    const list = site.priceList({ kind: "official" });
+    if (file.channel === "estimate.line") {
+      site.item(list, "D.1", 100);
+      site.add("estimate.estimate", { name: "Okul", price_list: list.id });
+    }
     const request = requestOf(file, [row]);
     expect(
       site.answer(`${file.channel}:import-preview`, request)

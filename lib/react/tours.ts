@@ -25,6 +25,15 @@ const TOURS: readonly GuidedTour<Route>[] = [
         route: { view: "today" },
       },
       {
+        id: "estimates",
+        target: menu("Keşifler"),
+        title: "Keşifler",
+        content:
+          "İşin pozlarını ve metrajını burada yazarsınız; yaklaşık maliyet kendiliğinden hesaplanır.",
+        placement: "right",
+        route: { view: "estimates" },
+      },
+      {
         id: "items",
         target: menu("Poz ve fiyatlar"),
         title: "Poz ve fiyatlar",

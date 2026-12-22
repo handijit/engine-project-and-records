@@ -22,8 +22,13 @@ const sampleModule = (
     registry: moduleTables(CONSTRUCTION_MIGRATION_CHAIN),
     clock,
     undo,
-    // A new unit price stays with its analysis.
-    keep: { parts: [["construction_analysis_line", "item_id"]] },
+    keep: {
+      parts: [
+        ["construction_analysis_line", "item_id"],
+        ["construction_estimate_line", "estimate_id"],
+        ["construction_quantity_line", "owner_id"],
+      ],
+    },
   });
   const load = sample[SAMPLE_CHANNELS.load] as OperationTable[string];
   return {

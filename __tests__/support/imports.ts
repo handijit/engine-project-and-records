@@ -52,6 +52,18 @@ const IMPORT_FILES: readonly ImportFile[] = [
     ],
     kept: { month: "11.2026", value: 4_215_180_000 },
   },
+  {
+    label: "Keşif pozları",
+    channel: "estimate.line",
+    headers: ["Keşif No", "İş Grubu", "Poz No", "Miktarı"],
+    row: [
+      word("KŞF-000001"),
+      word("duvar işleri"),
+      word("D.1"),
+      amount(1234.5),
+    ],
+    kept: { group_name: "Duvar işleri", code: "D.1", qty: 12_345_000 },
+  },
 ];
 
 export type { ImportFile };

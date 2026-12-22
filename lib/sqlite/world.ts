@@ -27,6 +27,8 @@ import type {
 } from "@handijitcom/engine-kit/sqlite";
 
 import { createParty } from "./party";
+import { createQuantities } from "./quantity";
+import type { Quantities } from "./quantity";
 import { SETTING_TABLE } from "./schema";
 
 /** What a world is made with. */
@@ -46,6 +48,8 @@ type ConstructionWorld = EngineWorld & {
   readonly outputs: Outputs;
   /** The cards, their accounts and the ledger. */
   readonly party: PartyStore;
+  /** The take-offs of the records measured line by line. */
+  readonly quantities: Quantities;
   /**
    * A record's channels over the service that keeps it, known from then on to the records that
    * refer to it.
@@ -91,6 +95,7 @@ const createWorld = (
       stylesheet,
     }),
     party: createParty(data, context.events),
+    quantities: createQuantities(data),
     bridge: (definition, service) => {
       records.set(definition.id, service);
       return serviceRecordOps(definition, service, {
