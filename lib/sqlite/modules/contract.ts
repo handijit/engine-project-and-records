@@ -148,9 +148,11 @@ const contractRecord = (world: ConstructionWorld): RecordService => {
       (SELECT MAX(p.no) ${PAID}) AS last_payment,
       (SELECT MAX(p.period_end) ${PAID}) AS paid_until,
       EXISTS (SELECT 1 ${PAID} AND (p.status <> 'approved' OR p.kind = 'final')) AS has_no_next,
-      (SELECT MIN(m.measured_on) FROM construction_measurement m WHERE m.deleted_at IS NULL
-        AND ((m.contract_id = t.id AND m.payment_id IS NULL)
-          OR (m.subcontract_id = t.id AND m.sub_payment_id IS NULL))) AS unpaid_from`,
+      (SELECT MIN(day) FROM (SELECT MIN(m.measured_on) AS day FROM construction_measurement m
+          WHERE m.contract_id = t.id AND m.payment_id IS NULL AND m.deleted_at IS NULL
+        UNION ALL SELECT MIN(m.measured_on) FROM construction_measurement m
+          WHERE m.subcontract_id = t.id AND m.sub_payment_id IS NULL AND m.deleted_at IS NULL
+      )) AS unpaid_from`,
     booleans: ["is_public", "price_escalation"],
     read: ({
       base_index_month,

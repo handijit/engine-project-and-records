@@ -1,10 +1,8 @@
 // Starts the built host as every end-to-end test does: Turkish and Istanbul's time on every
 // computer (qa 3.9), a data folder of its own, the system's keychain left alone.
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { QA_LAUNCH_ARGS, qaLaunchEnv } from "@handijitcom/qa";
+import { QA_LAUNCH_ARGS, qaFolder, qaLaunchEnv } from "@handijitcom/qa";
 import { _electron } from "@playwright/test";
 import type { ElectronApplication, Page } from "@playwright/test";
 
@@ -12,11 +10,14 @@ const HOST = join(import.meta.dirname, "..");
 
 /** Starts it on a new data folder, or again on `folder` with other switches. */
 export const launchHost = async ({
-  folder = mkdtempSync(join(tmpdir(), "qa-")),
+  folder = qaFolder("qa-"),
   switches = [],
+  isOffline = false,
 }: {
   readonly folder?: string;
   readonly switches?: readonly string[];
+  /** The computer has no internet (S12): every request of the program fails. */
+  readonly isOffline?: boolean;
 } = {}): Promise<{
   app: ElectronApplication;
   page: Page;
@@ -34,6 +35,10 @@ export const launchHost = async ({
     // A host that throws at load never opens a window: say so soon.
     timeout: 30_000,
   });
+  if (isOffline)
+    await app.evaluate(({ session }) => {
+      session.defaultSession.enableNetworkEmulation({ offline: true });
+    });
   return { app, page: await app.firstWindow(), folder };
 };
 
@@ -68,5 +73,7 @@ export const passFirstStart = async (
   await page.getByRole("button", { name: /Bitir|Başla/ }).click();
   // The general tour is offered once (TASARIM section 11); the QA gates run every tour.
   await page.getByRole("button", { name: "Sonra", exact: true }).click();
+  // The keys do nothing while a dialog is open, and it takes a moment to close.
+  await page.getByRole("dialog").waitFor({ state: "detached" });
   await page.getByRole("heading", { name: "Bugün" }).first().waitFor();
 };

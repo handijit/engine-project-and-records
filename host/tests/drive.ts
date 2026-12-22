@@ -1,5 +1,6 @@
 // What every host test does: go to a menu item or a settings section, answer the file dialogs.
-import type { ElectronApplication, Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
 
 /** Answers the system's file dialogs, which no test can click. */
 export const answerDialogs = (
@@ -64,3 +65,101 @@ export const openUnpaid = async (page: Page): Promise<void> => {
   await page.getByRole("tab", { name: "Hakedişler" }).click();
   await page.getByRole("button", { name: "Önceki hakedişleri gir" }).waitFor();
 };
+
+export const button = (page: Page | Locator, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: typeof name === "string" }).first();
+export const dialog = (page: Page) => page.getByRole("dialog").last();
+export const tab = (page: Page, name: string | RegExp) =>
+  page.getByRole("tab", { name }).first().click();
+export const more = async (page: Page, name: string): Promise<void> => {
+  await button(page, "Diğer işlemler").click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+};
+/** Opens the record of the row with `text`, by its first cell. */
+export const openRow = (page: Page, text: string | RegExp): Promise<void> =>
+  page
+    .getByRole("row", { name: text })
+    .first()
+    .getByRole("cell")
+    .first()
+    .click();
+export const said = (page: Page, text: string | RegExp) =>
+  expect(page.getByText(text).first()).toBeVisible();
+export const closed = (page: Page) =>
+  expect(page.getByRole("dialog")).toHaveCount(0);
+
+/** A field by its label, a required one's star left out. */
+export const field = (scope: Page | Locator, name: string) =>
+  scope
+    .getByLabel(
+      new RegExp(
+        `^${name.replace(/[()?.%/]/g, "\\$&")}\\s*\\*?\\s*(\\(zorunlu\\))?$`
+      )
+    )
+    .first();
+
+/** Takes an option of a searched choice from the keyboard. */
+export const choose = async (
+  page: Page,
+  scope: Page | Locator,
+  label: string,
+  text: string
+): Promise<void> => {
+  const choice = scope.getByRole("combobox", { name: new RegExp(`^${label}`) });
+  await choice.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type(text);
+  await expect(page.getByRole("option").first()).toContainText(text);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(choice).toContainText(text);
+};
+
+type Answer = {
+  readonly ok?: boolean;
+  readonly value?: unknown;
+  readonly row?: unknown;
+};
+
+/**
+ * Asks for an operation over the page's own bridge, as a screen does: the records a task needs
+ * before its own steps. A refusal fails the test.
+ */
+export const ask = async <T>(
+  page: Page,
+  channel: string,
+  input: object = {}
+): Promise<T> => {
+  const sent = (await page.evaluate(
+    (message) =>
+      (
+        globalThis as unknown as {
+          desktop: { invoke: Record<string, (message: unknown) => unknown> };
+        }
+      ).desktop.invoke["program:invoke"]?.(message),
+    { channel, input }
+  )) as Answer;
+  // The bridge's own envelope holds the operation's answer.
+  const answer = (sent.value ?? sent) as Answer;
+  if (sent.ok === false || answer.ok === false)
+    throw new Error(`${channel}: ${JSON.stringify(sent)}`);
+  return (answer.ok === true ? (answer.row ?? answer.value) : answer) as T;
+};
+
+export type Kept = {
+  readonly id: string;
+  readonly version: number;
+  readonly [field: string]: unknown;
+};
+/** The records of a list, as a screen reads them. */
+export const listed = async (
+  page: Page,
+  channel: string,
+  query: object = {}
+): Promise<readonly Kept[]> =>
+  (
+    await ask<{ rows: readonly Kept[] }>(page, `${channel}:list`, {
+      limit: 200,
+      ...query,
+    })
+  ).rows;

@@ -44,6 +44,8 @@ const shellModule = (world: ConstructionWorld): OperationTable => {
       sort: list.defaultSort,
       offset: 0,
       limit,
+      // Nobody asks how many more there are.
+      countLimit: limit,
     }).rows;
   return {
     ...firstRunOps(operations, {

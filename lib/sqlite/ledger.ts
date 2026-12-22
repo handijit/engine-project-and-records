@@ -24,6 +24,8 @@ const ENTRIES = `SELECT m.id AS id, m.code AS code, m.measured_on AS measured_on
     AND p.id = CASE WHEN m.contract_id = ?1 THEN m.payment_id ELSE m.sub_payment_id END
   WHERE ?1 IN (m.contract_id, m.subcontract_id) AND m.status = 'approved'
     AND m.measured_on <= ?2 AND m.deleted_at IS NULL
+    AND (?3 IS NULL OR m.contract_line_id IN (?3,
+      (SELECT o.parent_line_id FROM construction_contract_line o WHERE o.id = ?3)))
   ORDER BY m.measured_on, m.code_key`;
 
 /** What every line had come to in the last approved payment. */
@@ -46,11 +48,15 @@ type EntryRow = Omit<LedgerEntry, "is_paid"> & {
   readonly is_paid: number;
 };
 
-/** The green ledger: every line of a contract with what was made of it until a day. */
+/**
+ * The green ledger: every line of a contract with what was made of it until a day. `only` asks one
+ * line of it, as each of a thousand approvals does.
+ */
 const ledgerOf = (
   world: World,
   id: string,
-  until: string
+  until: string,
+  only: string | null = null
 ): readonly LedgerLine[] => {
   const { db } = world.data;
   const contract = needContract(world, id);
@@ -67,13 +73,13 @@ const ledgerOf = (
   const entries = new Map<string | undefined, LedgerEntry[]>();
   for (const { is_own, is_paid, line, ...entry } of db
     .prepare(ENTRIES)
-    .all(id, until) as EntryRow[]) {
+    .all(id, until, only) as EntryRow[]) {
     const key = is_own === 1 ? line : own.get(line);
     const known = entries.get(key) ?? [];
     known.push({ ...entry, is_paid: is_paid === 1 });
     entries.set(key, known);
   }
-  return contractLines(world, id).map((line) => {
+  return contractLines(world, id, only).map((line) => {
     const measurements = entries.get(line.id) ?? [];
     return {
       ...line,

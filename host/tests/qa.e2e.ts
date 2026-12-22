@@ -15,13 +15,15 @@ import type { Page } from "@playwright/test";
 
 import { PROGRAM } from "../program";
 import {
-  menu,
+  menu as press,
   openContract,
   openEstimate,
   openMeasurement,
   openPayment,
+  openRow,
   openUnpaid,
   settings,
+  tab,
 } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
@@ -30,137 +32,223 @@ const asPage = (page: QaPage): Page => page as unknown as Page;
 
 const section = (name: string) => ({
   name: `Ayarlar: ${name}`,
-  open: (page: QaPage) => settings(asPage(page), name),
+  open: async (page: QaPage) => {
+    await menu(asPage(page), "Ayarlar");
+    await settings(asPage(page), name);
+  },
 });
+
+/** Leaves a half-filled screen; it names no screen itself, as "Aç" does not. */
+const LEAVE = "Kaydetmeden devam et";
+
+/** A menu item; a screen left with something entered on it asks first. */
+const menu = async (page: Page, item: string): Promise<void> => {
+  await press(page, item);
+  // The question is drawn with the next frame.
+  await page.waitForTimeout(50);
+  const leave = page.getByRole("button", { name: LEAVE });
+  if (await leave.isVisible()) await leave.click();
+};
+const click = (page: Page, name: string | RegExp) =>
+  page
+    .getByRole("button", { name, exact: typeof name === "string" })
+    .first()
+    .click();
+const dialog = (name: string, ...steps: readonly string[]) => ({
+  name,
+  open: async (qaPage: QaPage): Promise<void> => {
+    const page = asPage(qaPage);
+    const [first = name, item] = steps;
+    await click(page, first);
+    if (item !== undefined)
+      await page.getByRole("menuitem", { name: item, exact: true }).click();
+  },
+});
+/** A dialog under the record's "Diğer işlemler". */
+const more = (name: string) => dialog(name, "Diğer işlemler", name);
+/** A record's page on one of its tabs. */
+const on =
+  (open: (page: Page) => Promise<void>, name: string) =>
+  async (page: QaPage): Promise<void> => {
+    await open(asPage(page));
+    await tab(asPage(page), name);
+  };
+/** A screen a button of a page opens. */
+const through =
+  (open: (page: Page) => Promise<void>, ...names: readonly string[]) =>
+  async (page: QaPage): Promise<void> => {
+    await open(asPage(page));
+    for (const name of names) await click(asPage(page), name);
+  };
+const list = (item: string) => (page: Page) => menu(page, item);
+
+const REPORTS = [
+  "Hakediş özeti",
+  "Poz bazında gerçekleşme",
+  "Kesinti dökümü",
+  "Sözleşmelerin genel özeti",
+  "Ana sözleşme ve taşeron karşılaştırması",
+  "İş programı sapması",
+  "Onaylanmamış ataşmanlar",
+  "Keşif revizyon farkı",
+  "Malzeme ihtiyacı",
+];
 
 /** Every screen of the engine, with its tabs and dialogs. */
 const ROUTES = [
-  { name: "Bugün", open: { menu: "Bugün" } },
-  { name: "Sözleşmeler", open: { menu: "Sözleşmeler" } },
-  ...["Geçici kabul", "Firmalar", "Kesinti şablonları"].map((name) => ({
-    name: `Sözleşmeler: ${name}`,
-    open: async (page: QaPage) => {
-      await menu(asPage(page), "Sözleşmeler");
-      await asPage(page).getByRole("tab", { name }).click();
-    },
-  })),
+  { name: "Bugün", open: { menu: "Bugün" }, dialogs: [dialog("Ataşman gir")] },
+  {
+    name: "Sözleşmeler",
+    open: { menu: "Sözleşmeler" },
+    tabs: ["Devam eden", "Geçici kabul", "Kesin kabul", "Tümü"],
+  },
+  {
+    name: "Firmalar",
+    open: on(list("Sözleşmeler"), "Firmalar"),
+    dialogs: [dialog("Yeni firma")],
+  },
+  {
+    name: "Kesinti şablonları",
+    open: on(list("Sözleşmeler"), "Kesinti şablonları"),
+  },
   {
     name: "Yeni sözleşme",
+    open: through(list("Sözleşmeler"), "Yeni sözleşme"),
+    dialogs: [dialog("Yeni firma")],
+  },
+  {
+    name: "Sözleşme",
+    open: (page: QaPage) => openContract(asPage(page)),
+    tabs: [
+      "Özet",
+      "Kalemler",
+      "Ataşmanlar",
+      "Yeşil defter",
+      "Hakedişler",
+      "İş programı",
+      "Taşeronlar",
+    ],
+    dialogs: [
+      dialog("Şablonu uygula"),
+      dialog("Kesinti ekle"),
+      more("Durumu değiştir"),
+      more("Sil"),
+    ],
+  },
+  {
+    name: "Yeni taşeron sözleşmesi",
     open: async (page: QaPage) => {
-      await menu(asPage(page), "Sözleşmeler");
-      await asPage(page).getByRole("button", { name: "Yeni sözleşme" }).click();
+      await on(openContract, "Taşeronlar")(page);
+      await click(asPage(page), "Taşeron sözleşmesi aç");
     },
   },
-  ...[
-    "Özet",
-    "Kalemler",
-    "Ataşmanlar",
-    "Yeşil defter",
-    "Hakedişler",
-    "İş programı",
-    "Taşeronlar",
-  ].map((name) => ({
-    name: `Sözleşme: ${name}`,
-    open: async (page: QaPage) => {
-      await openContract(asPage(page));
-      await asPage(page).getByRole("tab", { name }).click();
-    },
-  })),
   {
-    name: "Önceki hakedişler",
-    open: async (page: QaPage) => {
-      await openUnpaid(asPage(page));
-      await asPage(page)
-        .getByRole("button", { name: "Önceki hakedişleri gir" })
-        .click();
-    },
+    name: "Yeşil defterin kalemi",
+    open: on(openContract, "Yeşil defter"),
+    dialogs: [
+      {
+        name: "Kalemin ataşmanları",
+        open: (page: QaPage) => openRow(asPage(page), /ÖR\.01\.002/),
+      },
+    ],
   },
-  { name: "Ataşmanlar", open: { menu: "Ataşmanlar" } },
   {
-    name: "Ataşman gir",
+    name: "Teklif cetvelini içe al",
     open: async (page: QaPage) => {
-      await menu(asPage(page), "Ataşmanlar");
-      await asPage(page).getByRole("button", { name: "Ataşman gir" }).click();
-    },
-  },
-  ...["Ölçüler", "Kroki ve fotoğraflar"].map((name) => ({
-    name: `Ataşman: ${name}`,
-    open: async (page: QaPage) => {
-      await openMeasurement(asPage(page));
-      await asPage(page).getByRole("tab", { name }).click();
-    },
-  })),
-  { name: "Hakedişler", open: { menu: "Hakedişler" } },
-  {
-    name: "Hakedişler: Kurallar",
-    open: async (page: QaPage) => {
-      await menu(asPage(page), "Hakedişler");
-      await asPage(page).getByRole("tab", { name: "Kurallar" }).click();
+      await on(openUnpaid, "Kalemler")(page);
+      await click(asPage(page), "Teklif cetvelini içe al");
     },
   },
   {
-    name: "Yeni hakediş",
-    open: async (page: QaPage) => {
-      await menu(asPage(page), "Hakedişler");
-      await asPage(page)
-        .getByRole("button", { name: "Yeni hakediş" })
-        .first()
-        .click();
-    },
+    name: "Önceki hakedişler",
+    open: through(openUnpaid, "Önceki hakedişleri gir"),
   },
-  ...[
-    "Özet",
-    "Yapılan işler",
-    "Fiyat farkı",
-    "Kesintiler",
-    "İtirazlar",
-    "Belgeler",
-  ].map((name) => ({
-    name: `Hakediş: ${name}`,
-    open: async (page: QaPage) => {
-      await openPayment(asPage(page));
-      await asPage(page).getByRole("tab", { name }).click();
-    },
-  })),
-  { name: "Keşifler", open: { menu: "Keşifler" } },
+  {
+    name: "Ataşmanlar",
+    open: { menu: "Ataşmanlar" },
+    tabs: ["Girildi", "Kontrolde", "İade edildi", "Onaylı", "Tümü"],
+    dialogs: [dialog("Ataşman gir")],
+  },
+  {
+    name: "Ataşman",
+    open: (page: QaPage) => openMeasurement(asPage(page)),
+    tabs: ["Ölçüler", "Kroki ve fotoğraflar"],
+    dialogs: [dialog("İade et"), more("Bilgileri düzenle"), more("Sil")],
+  },
+  {
+    name: "Hakedişler",
+    open: { menu: "Hakedişler" },
+    tabs: ["Taslak", "Hesaplandı", "Onaylı", "Tümü", "Kurallar"],
+    dialogs: [dialog("Yeni hakediş")],
+  },
+  {
+    name: "Hakediş",
+    open: (page: QaPage) => openPayment(asPage(page)),
+    tabs: [
+      "Özet",
+      "Yapılan işler",
+      "Fiyat farkı",
+      "Kesintiler",
+      "İtirazlar",
+      "Belgeler",
+    ],
+    dialogs: [dialog("Onayla"), more("Dönemi değiştir"), more("Sil")],
+  },
+  {
+    name: "Hakediş: Kesintiler",
+    open: on(openPayment, "Kesintiler"),
+    dialogs: [dialog("Kesileni iade et")],
+  },
+  {
+    name: "Keşifler",
+    open: { menu: "Keşifler" },
+    tabs: ["Taslak", "Sözleşmeye aktarıldı", "Önceki revizyonlar", "Tümü"],
+    dialogs: [dialog("Yeni keşif")],
+  },
   {
     name: "Keşif",
     open: (page: QaPage) => openEstimate(asPage(page)),
+    tabs: ["Pozlar", "Malzeme ihtiyacı", "Revizyonlar", "Belgeler"],
+    dialogs: [more("Düzenle"), more("Yeniden fiyatla"), more("Sil")],
   },
-  ...["Malzeme ihtiyacı", "Revizyonlar", "Belgeler"].map((name) => ({
-    name: `Keşif: ${name}`,
-    open: async (page: QaPage) => {
-      await openEstimate(asPage(page));
-      await asPage(page).getByRole("tab", { name }).click();
-    },
-  })),
   {
     name: "Metraj",
     open: async (page: QaPage) => {
       await openEstimate(asPage(page));
-      await asPage(page)
-        .getByRole("button", { name: /^Metraj \(/ })
-        .first()
-        .click();
+      await click(asPage(page), /^Metraj \(/);
     },
   },
-  { name: "Poz ve fiyatlar", open: { menu: "Poz ve fiyatlar" } },
-  ...[
-    "Fiyat listeleri",
-    "Yeni birim fiyatlar",
-    "Endeksler",
-    "İş grupları",
-    "Birimler",
-    "Kurumlar",
-  ].map((name) => ({
-    name: `Poz ve fiyatlar: ${name}`,
+  {
+    name: "Pozları dosyadan al",
     open: async (page: QaPage) => {
-      await menu(asPage(page), "Poz ve fiyatlar");
-      await asPage(page).getByRole("tab", { name }).click();
+      await openEstimate(asPage(page));
+      await more("Pozları dosyadan al").open(page);
+    },
+  },
+  {
+    name: "Poz ve fiyatlar",
+    open: { menu: "Poz ve fiyatlar" },
+    tabs: [
+      "Pozlar",
+      "Fiyat listeleri",
+      "Yeni birim fiyatlar",
+      "Endeksler",
+      "İş grupları",
+      "Birimler",
+      "Kurumlar",
+    ],
+  },
+  { name: "Raporlar", open: { menu: "Raporlar" } },
+  ...REPORTS.map((name) => ({
+    name: `Rapor: ${name}`,
+    open: async (page: QaPage) => {
+      await menu(asPage(page), "Raporlar");
+      await click(asPage(page), new RegExp(`^${name}`));
     },
   })),
-  { name: "Raporlar", open: { menu: "Raporlar" } },
-  ...["Firma", "Örnek veri", "Yedekleme", "Lisans"].map(section),
+  ...["Firma", "İçe ve dışa aktarma", "Yedekleme", "Örnek veri", "Lisans"].map(
+    (name) => ({ ...section(name), dialogs: [] })
+  ),
 ];
 
 test("QA gates", async () => {
@@ -203,6 +291,47 @@ for (let from = 0; from < ROUTES.length; from += GROUP) {
   });
 }
 
+test("QA imports", async () => {
+  test.setTimeout(20 * 60_000);
+  const { app, page } = await launchHost();
+  await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
+  const seen = (item: string, name: string) => (each: QaPage) =>
+    on(list(item), name)(each);
+  const qa = defineQa({
+    app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+    routes: [{ name: "Bugün", open: { menu: "Bugün" } }],
+    viewports: [{ width: 1280, height: 800 }],
+    themes: ["light"],
+    imports: {
+      open: async (each) => {
+        await menu(asPage(each), "Ayarlar");
+        await settings(asPage(each), "İçe ve dışa aktarma");
+        await click(asPage(each), "İçe aktarmayı başlat");
+      },
+      values: {
+        "pricebook.item": { price_list: "Örnek Kurum 2026" },
+        "pricebook.index-value": { month: "03.2027" },
+        "estimate.line": { estimate: "KŞF-000001", code: "ÖR.02.005" },
+        // A work of the price list: its words come from there.
+        "contract.line": { contract: "SZL-000001", code: "ÖR.02.005" },
+      },
+      lists: {
+        "pricebook.item": seen("Poz ve fiyatlar", "Pozlar"),
+        "pricebook.index-value": seen("Poz ve fiyatlar", "Endeksler"),
+        "estimate.line": (each) => openEstimate(asPage(each)),
+        "contract.line": on(openContract, "Kalemler"),
+        "party.account": seen("Sözleşmeler", "Firmalar"),
+      },
+    },
+  });
+  const report = await runQa(page, qa, {
+    out: join(import.meta.dirname, "../qa-report/imports"),
+    checks: ["imports"],
+  });
+  await app.close();
+  assertQaPassed(report);
+});
+
 test("QA guided tours", async () => {
   test.setTimeout(10 * 60_000);
   const { app, page } = await launchHost();
@@ -231,10 +360,7 @@ test("QA gates of the read-only program", async () => {
   const { app, page } = await launchReadOnlyHost("Demir Ticaret");
   const qa = defineQa({
     app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
-    routes: [
-      { name: "Bugün", open: { menu: "Bugün" } },
-      ...["Firma", "Yedekleme", "Lisans"].map(section),
-    ],
+    routes: ROUTES.map((route) => ({ ...route, dialogs: [] })),
   });
   const report = await runQa(page, qa, {
     out: join(import.meta.dirname, "../qa-report/read-only"),

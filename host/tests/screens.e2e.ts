@@ -7,6 +7,8 @@ import type { Page } from "@playwright/test";
 
 import {
   answerDialogs,
+  ask,
+  listed,
   menu,
   openContract,
   openEstimate,
@@ -14,8 +16,10 @@ import {
   openPayment,
   openUnpaid,
 } from "./drive";
+import type { Kept } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 
+const todayIso = (): string => new Date().toLocaleDateString("sv-SE");
 const OUT = join(import.meta.dirname, "../qa-report/screens");
 
 test("the screens open over the sample", async () => {
@@ -201,6 +205,55 @@ test("the screens open over the sample", async () => {
     await seen(file, page.getByRole("dialog"));
     await page.keyboard.press("Escape");
   }
+  // The petition of an objection, and the final payment's own paper.
+  const last = (
+    await listed(page, "payment.payment", {
+      filters: { status: ["approved"] },
+      sort: { field: "period_end", direction: "desc" },
+    })
+  ).find(({ contract_name }) => String(contract_name).startsWith("24 ders"));
+  await ask(page, "payment.objection:save", {
+    payment: last?.id,
+    petition_on: "2026-12-20",
+    subject: "2. kat duvar metrajı",
+    claimed_amount: 4_500_000,
+    reason: "Merdiven duvarı metraja alınmamış.",
+  });
+  const final = await ask<Kept>(page, "payment.payment:save", {
+    contract: last?.["contract"],
+    kind: "final",
+    period_end: todayIso(),
+  });
+  await ask(page, "payment.calculate", {
+    id: final.id,
+    months: [
+      {
+        month: todayIso().slice(0, 7),
+        index_month: todayIso().slice(0, 7),
+        work: null,
+        is_deferred: true,
+      },
+    ],
+    entered: [],
+    extras: [],
+  });
+  await menu(page, "Hakedişler");
+  await page.getByRole("tab", { name: /Hesaplandı/ }).click();
+  await page.getByText("24 derslikli okul binası").first().click();
+  await page.getByRole("tab", { name: "Belgeler" }).click();
+  await page
+    .getByRole("button", { name: "Kesin hesap cetveli: yazdır" })
+    .click();
+  await page.waitForTimeout(1_500);
+  await seen("paper-final-account", page.getByRole("dialog"));
+  await page.keyboard.press("Escape");
+  await menu(page, "Hakedişler");
+  await page.getByRole("tab", { name: /Onaylı/ }).click();
+  await page.getByText("24 derslikli okul binası").first().click();
+  await page.getByRole("tab", { name: "İtirazlar" }).click();
+  await page.getByRole("button", { name: "Dilekçeyi yazdır" }).first().click();
+  await page.waitForTimeout(1_500);
+  await seen("paper-objection", page.getByRole("dialog"));
   await app.close();
   expect(errors).toEqual([]);
 });

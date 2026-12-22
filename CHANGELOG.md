@@ -40,4 +40,4 @@ All notable changes to this package are documented here. The format follows
   on every site, and nine reports.
 - Needs domain-attachment ^1.12.0.
 - Needs decimal ^1.1.0 and formula ^1.0.0.
-- Requires @handijitcom/engine-kit ^2.18.0 and @handijitcom/app-kit ^8.9.0.
+- Requires @handijitcom/engine-kit ^2.21.1 and @handijitcom/app-kit ^8.12.2.

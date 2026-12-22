@@ -25,14 +25,16 @@ type ContractLineRow = Omit<ContractLine, "is_addition"> & {
 
 const CONTRACT_LINES = `SELECT id, version, group_name, code, description, unit, contract_qty,
   unit_price, weight, amount, is_addition FROM construction_contract_line
-  WHERE contract_id = ? AND deleted_at IS NULL ORDER BY is_addition, sort_order, id`;
+  WHERE contract_id = ?1 AND (?2 IS NULL OR id = ?2) AND deleted_at IS NULL
+  ORDER BY is_addition, sort_order, id`;
 
-/** A contract's lines in their order. */
+/** A contract's lines in their order, or `only` one of them. */
 const contractLines = (
   { data: { db } }: Pick<ConstructionWorld, "data">,
-  contract: string
+  contract: string,
+  only: string | null = null
 ): readonly ContractLine[] =>
-  (db.prepare(CONTRACT_LINES).all(contract) as ContractLineRow[]).map(
+  (db.prepare(CONTRACT_LINES).all(contract, only) as ContractLineRow[]).map(
     (row) => ({ ...row, is_addition: row.is_addition === 1 })
   );
 

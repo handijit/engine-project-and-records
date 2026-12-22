@@ -3,7 +3,16 @@ import { readdirSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
-import { menu, settings } from "./drive";
+import {
+  button,
+  menu,
+  openContract,
+  openEstimate,
+  openMeasurement,
+  openPayment,
+  settings,
+  tab,
+} from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
 test("the shared parts work in the built host", async () => {
@@ -62,5 +71,42 @@ test("the program is read-only while its license is not valid", async () => {
   await expect(
     page.getByRole("button", { name: "Şimdi yedek al" })
   ).toBeEnabled();
+  // The engine's own writes. By its words: a greyed button may draw its reason beside them.
+  const greyed = (name: string) =>
+    expect(
+      page.getByRole("button").filter({ hasText: name }).first()
+    ).toBeDisabled();
+  const open = (name: string) => expect(button(page, name)).toBeEnabled();
+  const greyedItems = async (names: readonly string[]): Promise<void> => {
+    await button(page, "Diğer işlemler").click();
+    for (const name of names)
+      await expect(
+        page.getByRole("menuitem").filter({ hasText: name }).first()
+      ).toBeDisabled();
+    await page.keyboard.press("Escape");
+  };
+  await menu(page, "Bugün");
+  await greyed("Ataşman gir");
+  await openContract(page);
+  await greyedItems(["Durumu değiştir", "Sil"]);
+  await greyed("Şablonu uygula");
+  await greyed("Kesinti ekle");
+  await tab(page, "Taşeronlar");
+  await greyed("Taşeron sözleşmesi aç");
+  await openMeasurement(page);
+  await greyed("Onayla");
+  await greyed("İade et");
+  await greyedItems(["Bilgileri düzenle", "Sil"]);
+  await open("Föyü yazdır");
+  await tab(page, "Kroki ve fotoğraflar");
+  await greyed("Dosya ekle");
+  await openPayment(page);
+  await greyed("Onayla");
+  await greyedItems(["Dönemi değiştir", "Sil"]);
+  await open("Taslağı yazdır");
+  await tab(page, "Kesintiler");
+  await greyed("Kesileni iade et");
+  await openEstimate(page);
+  await greyedItems(["Revizyon aç", "Yeniden fiyatla", "Sözleşmeye aktar"]);
   await app.close();
 });

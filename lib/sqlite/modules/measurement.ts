@@ -248,8 +248,7 @@ const lineInLedger = (
   world: ConstructionWorld,
   contract: string,
   line: string
-): LedgerLine =>
-  ledgerOf(world, contract, EVER).find(({ id }) => id === line) as LedgerLine;
+): LedgerLine => ledgerOf(world, contract, EVER, line)[0] as LedgerLine;
 
 /** Refuses a measurement that says nothing, or takes a line under what is already made of it. */
 const checkQty = (

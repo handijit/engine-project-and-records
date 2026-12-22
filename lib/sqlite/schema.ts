@@ -391,8 +391,10 @@ const TABLES = {
     unique: [["code_key"]],
     index: [
       ["contract_id", "status"],
+      // The oldest work no payment has, asked of every contract in the list.
+      ["contract_id", "payment_id", "measured_on"],
       ["contract_line_id"],
-      ["subcontract_id"],
+      ["subcontract_id", "sub_payment_id", "measured_on"],
       ["payment_id"],
       ["sub_payment_id"],
     ],

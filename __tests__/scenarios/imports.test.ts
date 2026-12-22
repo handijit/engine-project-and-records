@@ -62,6 +62,10 @@ describe.each(IMPORT_FILES)("a file of $label", (file) => {
     expect(site.list(file.channel).rows).toEqual([
       expect.objectContaining(file.kept),
     ]);
+    // The same file again: its row is known, and nothing is written twice.
+    expect(
+      site.answer(`${file.channel}:import-preview`, request)
+    ).toMatchObject({ createCount: 0, errorCount: 1 });
     expect(site.answer(`${file.channel}:import-undo`, batchId)).toMatchObject({
       ok: true,
       skipped: [],

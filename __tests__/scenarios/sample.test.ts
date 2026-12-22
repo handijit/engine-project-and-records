@@ -7,6 +7,7 @@ import {
   CONSTRUCTION_MIGRATION_CHAIN,
   CONSTRUCTION_SAMPLE,
 } from "@handijitcom/engine-project-and-records/sqlite";
+import { ALL_RECORDS } from "@handijitcom/engine-project-and-records";
 import { describe, expect, it } from "vitest";
 
 import { four, openSite } from "../support/construction";
@@ -150,6 +151,27 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
     site.call("sample.load");
     site.call("sample.clear");
     expect(rowsOf(site)).toEqual(before);
+  });
+
+  it("is copied record by record, or refused in a sentence", () => {
+    const site = open();
+    site.call("sample.load");
+    let copied = 0;
+    for (const { channel, fields } of ALL_RECORDS) {
+      if (channel === undefined) continue;
+      for (const row of site.list(channel, { limit: 30 }).rows) {
+        const values = Object.fromEntries(
+          Object.entries(fields)
+            .filter(([, { readOnly }]) => readOnly !== true)
+            .map(([name]) => [name, row[name]])
+        );
+        const problem = site.problem(`${channel}:save`, values);
+        // The answer of a constraint of the file is no sentence.
+        expect(problem?.message ?? "").not.toMatch(/constraint|SQL/iu);
+        copied += 1;
+      }
+    }
+    expect(copied).toBeGreaterThan(100);
   });
 
   it("keeps what the business built on it", () => {
