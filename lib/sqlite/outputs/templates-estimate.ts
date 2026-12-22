@@ -1,9 +1,6 @@
 import type { TemplateDefinition } from "@handijitcom/doc-template";
 
-/** A labelled box of the theme (`hd-field`). */
-const field = (label: string, value: string, look = ""): string =>
-  `<div class="hd-field${look}"><div class="hd-field__label">${label}</div><div class="hd-field__value">${value}</div></div>`;
-const FULL = " hd-field--4";
+import { field, FULL } from "./fields";
 
 /** What the head of every estimate's paper says. */
 const HEAD = `{{> letterhead}}

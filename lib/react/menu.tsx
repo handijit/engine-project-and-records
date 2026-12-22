@@ -6,6 +6,7 @@ import {
   Calculator,
   Gear,
   House,
+  Rulers,
   Tags,
 } from "react-bootstrap-icons";
 
@@ -32,6 +33,12 @@ const MENU: Readonly<Record<MenuItemId, MenuItem>> = {
       "contract-opening",
     ],
     icon: <Briefcase />,
+  },
+  measurements: {
+    label: "Ataşmanlar",
+    route: { view: "measurements" },
+    matches: ["measurement"],
+    icon: <Rulers />,
   },
   estimates: {
     label: "Keşifler",

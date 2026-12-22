@@ -1,0 +1,151 @@
+import { useNavigation } from "@handijitcom/app-kit/react";
+import {
+  MEASUREMENT_STATE_TONES,
+  MEASUREMENT_STATES,
+} from "@handijitcom/engine-project-and-records";
+import type { MeasurementState } from "@handijitcom/engine-project-and-records";
+import { StatusBadge } from "@handijitcom/ui";
+import type { DataTableColumn } from "@handijitcom/ui";
+import type { ReactElement } from "react";
+import { useState } from "react";
+
+import { labelIn } from "../kit";
+import { TabbedList } from "../parts/list";
+import {
+  dayText,
+  measuredText,
+  MeasurementDialog,
+} from "../parts/measurement-dialog";
+import type { Measurement } from "../parts/measurement-dialog";
+import type { MeasurementsTab, Route } from "../routes";
+
+const measurementBadge = (status: MeasurementState): ReactElement => (
+  <StatusBadge tone={MEASUREMENT_STATE_TONES[status]}>
+    {labelIn(MEASUREMENT_STATES, status)}
+  </StatusBadge>
+);
+
+/** What a list of measurements says of each. */
+const MEASUREMENT_COLUMNS: readonly DataTableColumn<Measurement>[] = [
+  { key: "code", label: "No", render: (row) => row.code },
+  { key: "day", label: "Ölçü tarihi", render: dayText },
+  {
+    key: "line",
+    label: "Kalem",
+    isAlwaysVisible: true,
+    render: (row) => `${row.line_code} ${row.line_description}`,
+  },
+  {
+    key: "subcontract",
+    label: "İşi yapan",
+    render: (row) => row.subcontract_name ?? "",
+  },
+  {
+    key: "status",
+    label: "Durum",
+    render: (row) => measurementBadge(row.status),
+  },
+  {
+    key: "qty",
+    label: "Miktar",
+    isNumeric: true,
+    isAlwaysVisible: true,
+    render: (row) => measuredText(row.qty, row),
+  },
+];
+
+const TABS: readonly {
+  readonly id: MeasurementsTab;
+  readonly label: string;
+  readonly none: string;
+  readonly about: string;
+}[] = [
+  {
+    id: "entered",
+    label: "Girildi",
+    none: "Kontrole gönderilmeyi bekleyen ataşman yok.",
+    about: "Şantiyede ölçtüğünüz işi yazın; onaylanınca yeşil deftere girer.",
+  },
+  {
+    id: "in_review",
+    label: "Kontrolde",
+    none: "Kontrol bekleyen ataşman yok.",
+    about: "Kontrole gönderilen ataşmanlar burada onaylanır ya da iade edilir.",
+  },
+  {
+    id: "returned",
+    label: "İade edildi",
+    none: "İade edilen ataşman yok.",
+    about: "İade edilen ataşman düzeltilip yeniden kontrole gönderilir.",
+  },
+  {
+    id: "approved",
+    label: "Onaylı",
+    none: "Onaylı ataşman yok.",
+    about: "Yalnız onaylı ataşman yeşil deftere ve hakedişe girer.",
+  },
+  {
+    id: "all",
+    label: "Tümü",
+    none: "Henüz ataşman yok.",
+    about: "Şantiyede ölçtüğünüz işi yazın; onaylanınca yeşil deftere girer.",
+  },
+];
+
+/** Ataşmanlar: what was measured on every site, by where it stands on its way to the ledger. */
+const MeasurementsPage = ({
+  tab,
+}: {
+  readonly tab?: MeasurementsTab;
+}): ReactElement => {
+  const navigation = useNavigation<Route>();
+  const [isAdding, setAdding] = useState(false);
+  const add = { label: "Ataşman gir", onClick: () => setAdding(true) };
+  return (
+    <>
+      <TabbedList<Measurement>
+        title="Ataşmanlar"
+        channel="measurement.measurement"
+        tab={tab}
+        onTab={(id) =>
+          navigation.replace({
+            view: "measurements",
+            tab: id as MeasurementsTab,
+          })
+        }
+        primaryAction={add}
+        tabs={TABS.map(({ about, id, label, none }) => ({
+          id,
+          label,
+          ...(id === "all" ? {} : { filters: { status: [id] } }),
+          empty: {
+            title: none,
+            description: about,
+            ...(id === "entered" || id === "all" ? { action: add } : {}),
+          },
+        }))}
+        noun="ataşman"
+        placeholder="Ataşman no, poz ya da sözleşme"
+        onOpen={({ id }) => navigation.navigate({ view: "measurement", id })}
+        columns={[
+          ...MEASUREMENT_COLUMNS.slice(0, 2),
+          {
+            key: "contract",
+            label: "Sözleşme",
+            render: (row) => row.contract_name,
+          },
+          ...MEASUREMENT_COLUMNS.slice(2),
+        ]}
+        testId="measurements"
+      />
+      {isAdding && (
+        <MeasurementDialog
+          onClose={() => setAdding(false)}
+          onSaved={({ id }) => navigation.navigate({ view: "measurement", id })}
+        />
+      )}
+    </>
+  );
+};
+
+export { MEASUREMENT_COLUMNS, measurementBadge, MeasurementsPage };

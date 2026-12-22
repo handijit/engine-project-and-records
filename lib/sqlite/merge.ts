@@ -78,5 +78,5 @@ const moveReferences = (
   }
 };
 
-export type { CardMove, CardMovers };
+export type { CardMove, CardMovers, SubjectMover };
 export { createCardMove, moveReferences, referencesTo };

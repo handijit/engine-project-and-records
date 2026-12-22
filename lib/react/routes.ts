@@ -13,7 +13,18 @@ type ContractsTab =
   | "all"
   | "firms"
   | "templates";
-type ContractTab = "summary" | "lines" | "payments" | "schedule" | "subs";
+type ContractTab =
+  | "summary"
+  | "lines"
+  | "measurements"
+  | "ledger"
+  | "payments"
+  | "schedule"
+  | "subs";
+
+type MeasurementsTab =
+  "entered" | "in_review" | "returned" | "approved" | "all";
+type MeasurementTab = "measures" | "files";
 
 /** Every screen of the program: one route per screen, a record's page carries its id. */
 type Route =
@@ -72,6 +83,12 @@ type Route =
       /** The contract whose earlier payments are written. */
       readonly id: string;
     }
+  | { readonly view: "measurements"; readonly tab?: MeasurementsTab }
+  | {
+      readonly view: "measurement";
+      readonly id: string;
+      readonly tab?: MeasurementTab;
+    }
   | { readonly view: "reports" }
   | { readonly view: "report"; readonly id: string }
   | { readonly view: "import" }
@@ -83,5 +100,7 @@ export type {
   EstimatesTab,
   EstimateTab,
   ItemsTab,
+  MeasurementsTab,
+  MeasurementTab,
   Route,
 };

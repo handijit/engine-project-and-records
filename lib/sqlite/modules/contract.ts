@@ -274,6 +274,18 @@ const contractRecord = (world: ConstructionWorld): RecordService => {
       if (
         data.db
           .prepare(
+            `SELECT 1 FROM construction_measurement
+              WHERE ? IN (contract_id, subcontract_id) AND deleted_at IS NULL`
+          )
+          .get(id) !== undefined
+      )
+        throw constructionError(
+          "CONFLICT",
+          "Ataşmanı olan sözleşme silinemez."
+        );
+      if (
+        data.db
+          .prepare(
             `SELECT 1 FROM construction_contract
               WHERE parent_contract_id = ? AND deleted_at IS NULL`
           )

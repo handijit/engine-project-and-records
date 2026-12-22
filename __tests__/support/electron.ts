@@ -24,7 +24,17 @@ const app = new FakeApp();
 const utilityProcess = { fork: vi.fn() };
 const dialog = { showOpenDialog: vi.fn(), showSaveDialog: vi.fn() };
 const Menu = { buildFromTemplate: vi.fn((items: unknown[]) => ({ items })) };
-const nativeImage = { createFromPath: vi.fn(() => ({})) };
+/** A picture of one shape: every image a test attaches is drawn as this. */
+const picture = {
+  isEmpty: () => false,
+  getSize: () => ({ width: 4, height: 3 }),
+  resize: () => picture,
+  toJPEG: () => Uint8Array.of(0xff, 0xd8, 0xff, 0xe0),
+};
+const nativeImage = {
+  createFromPath: vi.fn(() => picture),
+  createFromBuffer: vi.fn(() => picture),
+};
 const trays: FakeTray[] = [];
 class FakeTray {
   menu: unknown = null;

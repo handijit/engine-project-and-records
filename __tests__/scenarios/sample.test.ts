@@ -91,6 +91,32 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
     ).toBe(rows[2]?.["amount"]);
   });
 
+  it("has the site's measurements, the ledger out of the approved ones", () => {
+    const site = open();
+    site.call("sample.load");
+    const total = (status: string): number =>
+      site.list("measurement.measurement", { filters: { status: [status] } })
+        .total;
+    expect(["approved", "in_review", "returned", "entered"].map(total)).toEqual(
+      [39, 3, 1, 2]
+    );
+    const { rows } = site.list("contract.contract");
+    const madeOf = (contract: Row | undefined, code: string): unknown =>
+      site
+        .call<{ code: string; cum: number }[]>("ledger.build", {
+          contract: contract?.id,
+          until: "2026-12-23",
+        })
+        .find((line) => line.code === code)?.cum;
+    // 44 × 12 × 1,80 + 44 × 8 × 1,80
+    expect(madeOf(rows[2], "ÖR.01.002")).toBe(four(1_584));
+    // Two floors of 186 × 3 − 18 × 0,90 × 2,10, the subcontractor's as much.
+    expect(madeOf(rows[2], "ÖR.03.001")).toBe(four(1_047.96));
+    expect(madeOf(rows[1], "ÖR.03.001")).toBe(four(1_047.96));
+    // The furthest percent counts.
+    expect(madeOf(rows[0], "1")).toBe(four(85));
+  });
+
   it("leaves the file as it was before it", () => {
     const site = open();
     site.call("shell.day.start");
@@ -206,8 +232,15 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
     ).toEqual([]);
     expect(site.list("contract.contract").rows).toMatchObject([
       { id: own.id },
+      // The walls' subcontract is named by the contract's own measurements.
+      { name: "Duvar ve sıva işleri", line_count: 3 },
       { id: main.id, line_count: 40, amount: main["amount"] },
     ]);
+    expect(
+      site.list("measurement.measurement", {
+        filters: { contract: [main.id] },
+      }).total
+    ).toBe(40);
     expect(site.list("contract.deduction", ofMain).total).toBe(taken);
   });
 });

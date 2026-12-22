@@ -130,6 +130,60 @@ const HELP: readonly HelpArticle<Route>[] = [
     route: { view: "contracts" },
   },
   {
+    id: "measurement",
+    title: "Ataşman girmek ve onaylamak",
+    summary: "Kalemi seç, ölçüleri yaz, kontrole gönder, onayla.",
+    body: (
+      <>
+        <p>
+          Ataşmanlar ekranında “Ataşman gir” deyip sözleşmeyi, kalemi ve ölçü
+          tarihini seçin. Ölçüleri satır satır yazın; kapı ve pencere gibi
+          boşlukları düşüm yapın. Kroki ve fotoğrafları kendi sekmesine ekleyin;
+          föyde resimler de basılır.
+        </p>
+        <p>
+          Kontrole gönderilen ataşman onaylanır ya da nedeni yazılarak iade
+          edilir. Götürü bedelde ölçü yerine, işin başından beri gerçekleşen
+          yüzdeyi yazarsınız.
+        </p>
+      </>
+    ),
+    keywords: ["ataşman", "ölçü", "kroki", "iade", "onay", "yüzde"],
+    screens: ["measurements"],
+    route: { view: "measurements" },
+  },
+  {
+    id: "correction",
+    title: "Hakedişe girmiş bir ölçüyü düzeltmek",
+    summary: "Yeni ataşman açın, fazlasını düşüm satırıyla yazın.",
+    body: (
+      <p>
+        Hakedişe girmiş ataşman değişmez. Aynı kaleme yeni bir ataşman girin ve
+        fazla ölçülen kısmı düşüm satırı olarak yazın; sonraki hakedişte kalemin
+        toplamı düzelir.
+      </p>
+    ),
+    keywords: ["düzeltme", "eksi", "fazla ölçü"],
+    screens: ["measurements"],
+    route: { view: "measurements" },
+  },
+  {
+    id: "ledger",
+    title: "Yeşil defteri görmek ve basmak",
+    summary: "Sözleşmenin Yeşil defter sekmesi: önceki, bu dönem, toplam.",
+    body: (
+      <p>
+        Sözleşmenin Yeşil defter sekmesinde her kalemin önceki, bu dönem ve
+        toplam miktarı yazar. Kalemi açınca bu miktarın hangi ataşmanlardan
+        geldiğini görürsünüz. Tarihi değiştirirseniz defter o güne kadar
+        hesaplanır.
+      </p>
+    ),
+    keywords: ["yeşil defter", "metraj icmali", "kümülatif"],
+    screens: ["contracts"],
+    route: { view: "contracts" },
+  },
+  {
     id: "backup",
     title: "Yedek almak ve geri yüklemek",
     summary: "Ayarlar > Yedekleme: otomatik yedek, şimdi yedek al, geri yükle.",

@@ -13,6 +13,9 @@ const MODULE_LIST = [
   "estimate",
   "party",
   "contract",
+  "attachments",
+  "measurement",
+  "ledger",
 ] as const;
 
 type ConstructionModule = (typeof MODULE_LIST)[number];
@@ -25,6 +28,9 @@ const MODULE_NEEDS: Readonly<Record<string, string>> = Object.freeze({
   estimate: "quantity",
   party: "core",
   contract: "party",
+  attachments: "core",
+  measurement: "contract",
+  ledger: "measurement",
 });
 
 export type { ConstructionModule };

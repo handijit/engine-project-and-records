@@ -34,6 +34,15 @@ const TOURS: readonly GuidedTour<Route>[] = [
         route: { view: "contracts" },
       },
       {
+        id: "measurements",
+        target: menu("Ataşmanlar"),
+        title: "Ataşmanlar",
+        content:
+          "Şantiyede ölçtüğünüz işi burada yazarsınız; onaylanan ataşman yeşil deftere girer.",
+        placement: "right",
+        route: { view: "measurements" },
+      },
+      {
         id: "estimates",
         target: menu("Keşifler"),
         title: "Keşifler",

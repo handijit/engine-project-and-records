@@ -9,12 +9,17 @@ import {
   ProgramSearch,
 } from "@handijitcom/app-kit/program-react";
 import type { ProgramFrameProps } from "@handijitcom/app-kit/program-react";
-import { ALL_RECORDS } from "@handijitcom/engine-project-and-records";
+import { createAttachmentClient } from "@handijitcom/domain-attachment";
+import {
+  ALL_RECORDS,
+  ATTACHMENTS_CHANNEL,
+} from "@handijitcom/engine-project-and-records";
 import type { ConstructionProgramDefinition } from "@handijitcom/engine-project-and-records";
 import { useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 
 import { HELP } from "./help";
+import { AttachmentsContext } from "./kit";
 import { MENU, SETTINGS_ITEM } from "./menu";
 import { ContractImportPage } from "./pages/ContractImportPage";
 import { ContractNewPage } from "./pages/ContractNewPage";
@@ -24,6 +29,8 @@ import { EstimateImportPage } from "./pages/EstimateImportPage";
 import { EstimatePage } from "./pages/EstimatePage";
 import { EstimatesPage } from "./pages/EstimatesPage";
 import { ItemsPage } from "./pages/ItemsPage";
+import { MeasurementPage } from "./pages/MeasurementPage";
+import { MeasurementsPage } from "./pages/MeasurementsPage";
 import { OpeningPage } from "./pages/OpeningPage";
 import { PriceImportPage } from "./pages/PriceImportPage";
 import { ReportDetailScreen, ReportsScreen } from "./pages/ReportsScreen";
@@ -51,6 +58,16 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
   const items = useMemo(
     () => program.menu.map((id) => ({ id, ...MENU[id] })),
     [program]
+  );
+  const files = useMemo(
+    () =>
+      program.isModuleOn("attachments")
+        ? createAttachmentClient(
+            (method, args) =>
+              bridge.invoke(ATTACHMENTS_CHANNEL, { method, args }) as never
+          )
+        : null,
+    [bridge, program]
   );
   const helpScreenOf = useMemo(
     () => createHelpScreenOf([...items, SETTINGS_ITEM]),
@@ -135,6 +152,20 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
         );
       case "contract-opening":
         return <OpeningPage key={route.id} id={route.id} />;
+      case "measurements":
+        return (
+          <MeasurementsPage
+            {...(route.tab === undefined ? {} : { tab: route.tab })}
+          />
+        );
+      case "measurement":
+        return (
+          <MeasurementPage
+            key={route.id}
+            id={route.id}
+            {...(route.tab === undefined ? {} : { tab: route.tab })}
+          />
+        );
       case "reports":
         return <ReportsScreen />;
       case "report":
@@ -161,17 +192,18 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
       settings={SETTINGS_ITEM}
       search={
         <ProgramSearch<Route>
-          placeholder="Sözleşme, keşif ya da poz ara"
+          placeholder="Sözleşme, ataşman, keşif ya da poz ara"
           routeOf={({ id, kind }) =>
             kind === "item"
               ? { view: "items", item: String(id) }
               : {
-                  view: kind === "contract" ? "contract" : "estimate",
+                  view: kind as "contract" | "estimate" | "measurement",
                   id: String(id),
                 }
           }
           kindLabels={{
             contract: "Sözleşme",
+            measurement: "Ataşman",
             item: "Poz",
             estimate: "Keşif",
           }}
@@ -195,7 +227,9 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
           terms={program.lookup}
           records={ALL_RECORDS}
         >
-          <DayStart channel="shell.day.start">{screenOf(route)}</DayStart>
+          <AttachmentsContext value={files}>
+            <DayStart channel="shell.day.start">{screenOf(route)}</DayStart>
+          </AttachmentsContext>
         </EngineProvider>
       )}
     </ProgramFrame>

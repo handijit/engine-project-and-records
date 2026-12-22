@@ -4,6 +4,7 @@ import {
   DEDUCTION_BASES,
   DEDUCTION_KINDS,
   DEDUCTION_TEMPLATES,
+  MEASUREMENT_STATES,
 } from "@handijitcom/engine-project-and-records";
 
 /** The engine's catalog short name and its tables' prefix (engine document section 1). */
@@ -21,6 +22,7 @@ const valuesOf = <V extends string>(
 const DEDUCTION_KIND_IDS = valuesOf(DEDUCTION_KINDS);
 const DEDUCTION_BASE_IDS = valuesOf(DEDUCTION_BASES);
 const DEDUCTION_TEMPLATE_IDS = valuesOf(DEDUCTION_TEMPLATES);
+const MEASUREMENT_STATE_IDS = valuesOf(MEASUREMENT_STATES);
 
 const {
   anyId,
@@ -348,6 +350,36 @@ const TABLES = {
     unique: [["payment_id", "work_month", "IFNULL(settles_id, '')"]],
     index: [["settles_id"]],
     checks: ["length(work_month) = 7", "length(index_month) = 7"],
+  },
+  // measurement
+  measurement: {
+    columns: {
+      code: required,
+      code_key: key("code"),
+      contract_id: ref("construction_contract"),
+      contract_line_id: ref("construction_contract_line"),
+      measured_on: day,
+      // A lump sum's is the percent made until that day, `50` for half; a correction is a minus.
+      qty: signed("qty4"),
+      // The subcontract whose payment the same work enters.
+      subcontract_id: optionalRef("construction_contract"),
+      status: choice(MEASUREMENT_STATE_IDS),
+      reviewed_at: optionalInstant,
+      return_note: text,
+      // The payments it entered: the contract's own and the subcontract's.
+      payment_id: optionalRef("construction_payment"),
+      sub_payment_id: optionalRef("construction_payment"),
+    },
+    search: ["code"],
+    unique: [["code_key"]],
+    index: [
+      ["contract_id", "status"],
+      ["contract_line_id"],
+      ["subcontract_id"],
+      ["payment_id"],
+      ["sub_payment_id"],
+    ],
+    checks: ["status <> 'returned' OR return_note <> ''"],
   },
 } satisfies Readonly<Record<string, SchemaTable>>;
 

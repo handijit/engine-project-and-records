@@ -14,7 +14,13 @@ import { test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { PROGRAM } from "../program";
-import { menu, openContract, openEstimate, settings } from "./drive";
+import {
+  menu,
+  openContract,
+  openEstimate,
+  openMeasurement,
+  settings,
+} from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
 /** qa hands its structural page; the program's page is Playwright's. */
@@ -43,15 +49,21 @@ const ROUTES = [
       await asPage(page).getByRole("button", { name: "Yeni sözleşme" }).click();
     },
   },
-  ...["Özet", "Kalemler", "Hakedişler", "İş programı", "Taşeronlar"].map(
-    (name) => ({
-      name: `Sözleşme: ${name}`,
-      open: async (page: QaPage) => {
-        await openContract(asPage(page));
-        await asPage(page).getByRole("tab", { name }).click();
-      },
-    })
-  ),
+  ...[
+    "Özet",
+    "Kalemler",
+    "Ataşmanlar",
+    "Yeşil defter",
+    "Hakedişler",
+    "İş programı",
+    "Taşeronlar",
+  ].map((name) => ({
+    name: `Sözleşme: ${name}`,
+    open: async (page: QaPage) => {
+      await openContract(asPage(page));
+      await asPage(page).getByRole("tab", { name }).click();
+    },
+  })),
   {
     name: "Önceki hakedişler",
     open: async (page: QaPage) => {
@@ -62,6 +74,21 @@ const ROUTES = [
         .click();
     },
   },
+  { name: "Ataşmanlar", open: { menu: "Ataşmanlar" } },
+  {
+    name: "Ataşman gir",
+    open: async (page: QaPage) => {
+      await menu(asPage(page), "Ataşmanlar");
+      await asPage(page).getByRole("button", { name: "Ataşman gir" }).click();
+    },
+  },
+  ...["Ölçüler", "Kroki ve fotoğraflar"].map((name) => ({
+    name: `Ataşman: ${name}`,
+    open: async (page: QaPage) => {
+      await openMeasurement(asPage(page));
+      await asPage(page).getByRole("tab", { name }).click();
+    },
+  })),
   { name: "Keşifler", open: { menu: "Keşifler" } },
   {
     name: "Keşif",

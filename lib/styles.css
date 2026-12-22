@@ -4,6 +4,7 @@
  */
 @import "@handijitcom/app-kit/program.css";
 @import "@handijitcom/ui/calendar.css";
+@import "@handijitcom/domain-attachment/styles.css";
 @import "@handijitcom/report/styles.css";
 
 /* The buttons at the end of a list's row. */

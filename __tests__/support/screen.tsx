@@ -109,4 +109,20 @@ const openProgram = async (
   return site;
 };
 
-export { openProgram };
+/** Presses the button of a name once it is there. */
+const click = async (name: string | RegExp): Promise<void> => {
+  fireEvent.click(await screen.findByRole("button", { name }));
+};
+/** The cell of a grid at a place, `row:column`. */
+const cell = (at: string): HTMLElement =>
+  document.querySelector(`[data-cell="${at}"]`) as HTMLElement;
+/** Types into the cell at a place and leaves it by a key. */
+const type = async (at: string, label: string, value: string) => {
+  fireEvent.click(cell(at));
+  fireEvent.keyDown(cell(at), { key: "Enter" });
+  const editor = await screen.findByRole("textbox", { name: label });
+  fireEvent.change(editor, { target: { value } });
+  fireEvent.keyDown(editor, { key: "Tab" });
+};
+
+export { cell, click, openProgram, type };

@@ -1,6 +1,6 @@
 import { uniqueKey } from "@handijitcom/data";
 import { createStore } from "@handijitcom/data/sqlite";
-import type { RecordService } from "@handijitcom/engine-kit";
+import type { RecordService, RecordServiceRow } from "@handijitcom/engine-kit";
 import { tableRecord } from "@handijitcom/engine-kit/sqlite";
 import {
   constructionError,
@@ -101,6 +101,18 @@ const isLinePaid = (
     )
     .get(line) !== undefined;
 
+/** Whether something was measured of the line: in its own contract, or given to the subcontract. */
+const isMeasured = (
+  { data: { db } }: ConstructionWorld,
+  { contract, id, parent_line }: RecordServiceRow
+): boolean =>
+  db
+    .prepare(
+      `SELECT 1 FROM construction_measurement WHERE deleted_at IS NULL
+        AND (contract_line_id = ? OR (subcontract_id = ? AND contract_line_id = ?))`
+    )
+    .get(id, contract as string, parent_line as string | null) !== undefined;
+
 const contractLineRecord = (world: ConstructionWorld): RecordService => {
   const { data } = world;
   const service = tableRecord(data, {
@@ -108,7 +120,8 @@ const contractLineRecord = (world: ConstructionWorld): RecordService => {
     select: `t.contract_id AS contract, t.group_name AS group_name, t.code AS code,
       t.description AS description, t.unit AS unit, t.contract_qty AS contract_qty,
       t.unit_price AS unit_price, t.weight AS weight, t.is_addition AS is_addition,
-      t.amount AS amount, t.sort_order AS sort_order, t.item_id AS item_id`,
+      t.amount AS amount, t.sort_order AS sort_order, t.item_id AS item_id,
+      t.parent_line_id AS parent_line`,
     joins:
       "JOIN construction_contract k ON k.id = t.contract_id AND k.deleted_at IS NULL",
     booleans: ["is_addition"],
@@ -181,6 +194,19 @@ const contractLineRecord = (world: ConstructionWorld): RecordService => {
           "CONFLICT",
           "Bu kalem onaylı hakedişte var; yalnız miktarı ve tanımı değişir."
         );
+      if (
+        previous !== null &&
+        (previous["code"] !== code ||
+          previous["is_addition"] !== is_addition ||
+          // A subcontract's line is known to the main contract's by its group too.
+          (contract.parent !== null &&
+            previous["group_name"] !== group_name)) &&
+        isMeasured(world, previous)
+      )
+        throw constructionError(
+          "CONFLICT",
+          "Bu kalemin ataşmanı var; poz numarası, iş grubu ve iş artışı olması değişmez."
+        );
       return {
         contract_id: contract.id,
         item_id: previous?.["item_id"] ?? null,
@@ -197,8 +223,14 @@ const contractLineRecord = (world: ConstructionWorld): RecordService => {
         sort_order: previous?.["sort_order"] ?? nextOrder(world, contract.id),
       };
     },
-    canRemove: ({ contract, id }) => {
+    canRemove: (row) => {
+      const { contract, id } = row;
       needOpen(world, contract as string);
+      if (isMeasured(world, row))
+        throw constructionError(
+          "CONFLICT",
+          "Bu kalemin ataşmanı var; silinemez."
+        );
       if (
         data.db
           .prepare(

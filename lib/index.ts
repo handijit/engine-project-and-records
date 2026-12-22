@@ -1,4 +1,6 @@
 export {
+  ATTACHMENT_RECORDS_CHANNEL,
+  ATTACHMENTS_CHANNEL,
   CONSTRUCTION_CHANNELS,
   CONSTRUCTION_OPERATIONS,
   CONSTRUCTION_OUTPUT_CHANNELS,
@@ -37,6 +39,13 @@ export {
 } from "./shared/records/estimate";
 export type { EstimateState } from "./shared/records/estimate";
 export { PRICE_SOURCE, UNIT, WORK_GROUP } from "./shared/records/lists";
+export {
+  MEASUREMENT,
+  MEASUREMENT_STATE_TONES,
+  MEASUREMENT_STATES,
+  MEASUREMENT_TARGET,
+} from "./shared/records/measurement";
+export type { MeasurementState } from "./shared/records/measurement";
 export {
   INDEX_VALUE,
   ITEM,
@@ -89,6 +98,8 @@ export type {
 } from "./shared/rules/estimate";
 export { FORMULA_NAMES, measuredQty, totalQty } from "./shared/rules/quantity";
 export type { Measure, MeasuredQty } from "./shared/rules/quantity";
+export { progressOf } from "./shared/rules/ledger";
+export type { LedgerEntry, LedgerLine, Progress } from "./shared/rules/ledger";
 export { monthText, readMonth } from "./shared/rules/month";
 export {
   ALL_RECORDS,

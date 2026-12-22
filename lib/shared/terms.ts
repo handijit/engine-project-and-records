@@ -47,6 +47,9 @@ const ENGINE_TERMS = createTerms({
   deduction_template: "Şablon kesintisi",
   "deduction_template.plural": "Kesinti şablonları",
   "deduction_template.acc": "şablon kesintisini",
+  measurement: "Ataşman",
+  "measurement.plural": "Ataşmanlar",
+  "measurement.acc": "ataşmanı",
 });
 
 export { ENGINE_TERMS };

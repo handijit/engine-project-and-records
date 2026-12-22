@@ -28,6 +28,8 @@ type QuantityOwner = {
   readonly open: (id: string) => void;
   /** Keeps what the take-off comes to. */
   readonly written: (id: string, qty: number) => void;
+  /** Whether the deductions may be more than the measures: a correction of what was paid. */
+  readonly canBeLess?: boolean;
 };
 
 type Quantities = {
@@ -81,9 +83,8 @@ const createQuantities = (data: DataContext): Quantities => {
     },
     lines,
     save: (type, id, given) => {
-      const owner = owners.get(type);
-      if (owner === undefined)
-        throw constructionError("NOT_FOUND", "Metrajın kaydı bulunamadı.");
+      // Every type a table takes has its module's say here.
+      const owner = owners.get(type) as QuantityOwner;
       owner.open(id);
       const measured = given.map((line) => ({
         line,
@@ -105,7 +106,7 @@ const createQuantities = (data: DataContext): Quantities => {
         qty: (result as { qty: number }).qty,
       }));
       const total = totalQty(rows);
-      if (total < 0)
+      if (total < 0 && owner.canBeLess !== true)
         throw constructionError(
           "INVALID",
           "Düşümler ölçülerden fazla; metraj eksi olamaz."

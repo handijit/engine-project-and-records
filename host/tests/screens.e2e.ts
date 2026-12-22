@@ -5,7 +5,13 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { menu, openContract, openEstimate } from "./drive";
+import {
+  answerDialogs,
+  menu,
+  openContract,
+  openEstimate,
+  openMeasurement,
+} from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 
 const OUT = join(import.meta.dirname, "../qa-report/screens");
@@ -69,6 +75,26 @@ test("the screens open over the sample", async () => {
     await page.getByRole("tab", { name: tab }).click();
     await seen(file, page.getByRole("tabpanel"));
   }
+  for (const [file, tab] of [
+    ["contract-measurements", "Ataşmanlar"],
+    ["contract-ledger", "Yeşil defter"],
+  ] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    await seen(
+      file,
+      page.getByRole("table", { name: tab }).getByRole("row").nth(1)
+    );
+  }
+  await page.getByText("Makine ile sert toprak kazılması").first().click();
+  await seen(
+    "ledger-entries",
+    page.getByRole("table", { name: "Kalemin ataşmanları" })
+  );
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Yazdır" }).click();
+  await page.waitForTimeout(1_500);
+  await seen("green-book", page.getByRole("dialog"));
+  await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Hakedişler" }).click();
   await page.getByRole("button", { name: "Önceki hakedişleri gir" }).click();
   await seen(
@@ -78,6 +104,23 @@ test("the screens open over the sample", async () => {
   await menu(page, "Sözleşmeler");
   await page.getByRole("button", { name: "Yeni sözleşme" }).click();
   await seen("contract-new", page.getByRole("button", { name: "Yeni firma" }));
+  await menu(page, "Ataşmanlar");
+  await seen("measurements", page.getByRole("table", { name: "Ataşmanlar" }));
+  await page.getByRole("button", { name: "Ataşman gir" }).first().click();
+  await seen("measurement-new", page.getByRole("dialog"));
+  await page.keyboard.press("Escape");
+  await openMeasurement(page);
+  await seen("measurement", page.getByRole("grid", { name: "Metraj" }));
+  await page.getByRole("tab", { name: "Kroki ve fotoğraflar" }).click();
+  await answerDialogs(app, {
+    open: join(OUT, "contract.png"),
+    save: join(OUT, "yok.pdf"),
+  });
+  await page.getByRole("button", { name: "Dosya ekle" }).first().click();
+  await seen("measurement-files", page.getByText("contract").first());
+  await page.getByRole("button", { name: "Föyü yazdır" }).click();
+  await page.waitForTimeout(1_500);
+  await seen("measurement-sheet", page.getByRole("dialog"));
   await app.close();
   expect(errors).toEqual([]);
 });

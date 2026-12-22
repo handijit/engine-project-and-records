@@ -1,4 +1,5 @@
 import { DOC_TEMPLATE_MODULE } from "@handijitcom/doc-template/sqlite";
+import { ATTACHMENT_MODULE } from "@handijitcom/domain-attachment/sqlite";
 import { PARTY_MODULE } from "@handijitcom/domain-party/sqlite";
 import { defineEngineModule } from "@handijitcom/engine-kit/sqlite";
 import type {
@@ -18,6 +19,7 @@ const PACKAGE_MODULES: readonly EngineModuleSpec[] = [
   REPORT_MODULE,
   DOC_TEMPLATE_MODULE,
   PARTY_MODULE,
+  ATTACHMENT_MODULE,
 ];
 
 /** The engine's own module. */

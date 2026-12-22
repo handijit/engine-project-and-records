@@ -25,5 +25,9 @@ All notable changes to this package are documented here. The format follows
   opened step by step and out of an estimate; their lines, the deductions with their legal source from
   three templates, approved by the user before they count; escalation coefficients, the work
   schedule, and what was paid before the program.
+- Measurements (Ataşmanlar): what was done of a contract line, by its measures or as a percent of a
+  lump sum, with its sketches and photos; checked, approved or returned with a note; a correction is
+  a measurement of its own. The green ledger (Yeşil defter) by line, and both printouts.
+- Needs domain-attachment ^1.12.0.
 - Needs decimal ^1.1.0 and formula ^1.0.0.
 - Requires @handijitcom/engine-kit ^2.18.0 and @handijitcom/app-kit ^8.9.0.

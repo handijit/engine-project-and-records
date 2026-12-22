@@ -7,6 +7,7 @@ import {
   DEDUCTION_TEMPLATE,
 } from "./records/contract";
 import { ESTIMATE, ESTIMATE_LINE } from "./records/estimate";
+import { MEASUREMENT } from "./records/measurement";
 import { PRICE_SOURCE, UNIT, WORK_GROUP } from "./records/lists";
 import { FIRM } from "./records/party";
 import { INDEX_VALUE, ITEM, NEW_PRICE, PRICE_LIST } from "./records/pricebook";
@@ -30,6 +31,7 @@ const SERVICE_RECORDS: readonly RecordDefinition[] = Object.freeze([
   CONTRACT,
   CONTRACT_LINE,
   DEDUCTION,
+  MEASUREMENT,
 ]);
 
 /** Every record, in the order the export and the import list them. */

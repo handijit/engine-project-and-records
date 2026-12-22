@@ -1,0 +1,336 @@
+import { formatDay, todayIso } from "@handijitcom/app-kit";
+import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  PatternState,
+  TableCard,
+  useNavigation,
+  WriteButton,
+} from "@handijitcom/app-kit/react";
+import { isShared } from "@handijitcom/engine-project-and-records";
+import type {
+  LedgerEntry,
+  LedgerLine,
+} from "@handijitcom/engine-project-and-records";
+import {
+  Button,
+  ConfirmDialog,
+  DataTable,
+  DateField,
+  Modal,
+  toast,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
+import type { ReactElement } from "react";
+import { useState } from "react";
+
+import { act, countText, LIST_LIMIT, qtyText } from "../kit";
+import type { Page } from "../kit";
+import { measuredText, MeasurementDialog } from "../parts/measurement-dialog";
+import type { Measurement } from "../parts/measurement-dialog";
+import type { Route } from "../routes";
+import type { Contract } from "./ContractsPage";
+import { MEASUREMENT_COLUMNS } from "./MeasurementsPage";
+
+/** Ataşmanlar: a contract's measurements, and the approval of all that wait for it. */
+const MeasurementsTab = ({
+  contract,
+  isReadOnly,
+}: {
+  readonly contract: Contract;
+  readonly isReadOnly: boolean;
+}): ReactElement => {
+  const { call } = useEngine();
+  const navigation = useNavigation<Route>();
+  const [dialog, setDialog] = useState<"add" | "approve" | null>(null);
+  const [round, setRound] = useState(0);
+  const list = (more: object): Promise<Page<Measurement>> =>
+    call("measurement.measurement:list", { limit: LIST_LIMIT, ...more });
+  const load = useLoad(
+    async () => ({
+      all: await list({ filters: { contract: [contract.id] } }),
+      waiting: await list({
+        filters: { contract: [contract.id], status: ["in_review"] },
+      }),
+    }),
+    [contract.id, round]
+  );
+  const waiting = load.data?.waiting.rows ?? [];
+  return (
+    <TableCard
+      title="Ataşmanlar"
+      footer={countText(load.data?.all ?? null, "ataşman")}
+      {...(isReadOnly || contract.line_count === 0
+        ? {}
+        : {
+            toolbar: (
+              <span className="construction-row-actions">
+                {waiting.length > 0 && (
+                  <WriteButton
+                    type="button"
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.SMALL}
+                    onClick={() => setDialog("approve")}
+                  >
+                    {`Kontroldekileri onayla (${String(waiting.length)})`}
+                  </WriteButton>
+                )}
+                <WriteButton
+                  type="button"
+                  variant={UIVariant.PRIMARY}
+                  size={UISize.SMALL}
+                  onClick={() => setDialog("add")}
+                >
+                  Ataşman gir
+                </WriteButton>
+              </span>
+            ),
+          })}
+    >
+      <PatternState
+        isLoading={load.isLoading && load.data === null}
+        error={load.error}
+        onRetry={load.reload}
+      >
+        <DataTable<Measurement>
+          label="Ataşmanlar"
+          rows={[...(load.data?.all.rows ?? [])]}
+          getRowKey={(row) => row.id}
+          onRowActivate={({ id }) =>
+            navigation.navigate({ view: "measurement", id })
+          }
+          emptyMessage={
+            contract.line_count === 0
+              ? "Önce Kalemler sekmesinde sözleşmenin kalemlerini yazın."
+              : "Bu sözleşmede henüz ataşman yok."
+          }
+          columns={[...MEASUREMENT_COLUMNS]}
+        />
+      </PatternState>
+      {dialog === "add" && (
+        <MeasurementDialog
+          contract={contract.id}
+          onClose={() => setDialog(null)}
+          onSaved={({ id }) => navigation.navigate({ view: "measurement", id })}
+        />
+      )}
+      {dialog === "approve" && (
+        <ConfirmDialog
+          isOpen
+          title={`${String(waiting.length)} ataşman onaylansın mı?`}
+          description="Onaylananlar yeşil deftere girer. Hakedişe girene kadar tek tek iade edebilirsiniz."
+          confirmLabel="Onayla"
+          onClose={() => setDialog(null)}
+          onConfirm={() =>
+            act(async () => {
+              await call("measurement.review", {
+                isApproved: true,
+                ids: waiting.map(({ id }) => id),
+              });
+              setDialog(null);
+              toast.success("Kontroldeki ataşmanlar onaylandı.");
+              setRound((value) => value + 1);
+            })
+          }
+        />
+      )}
+    </TableCard>
+  );
+};
+
+/** The measurements a line of the ledger comes from. */
+const EntriesDialog = ({
+  line,
+  textOf,
+  onClose,
+}: {
+  readonly line: LedgerLine;
+  readonly textOf: (qty: number) => string;
+  readonly onClose: () => void;
+}): ReactElement => {
+  const navigation = useNavigation<Route>();
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={`${line.code} ${line.description}`}
+      description={`Önceki ${textOf(line.prev)}, bu dönem ${textOf(line.period)}, toplam ${textOf(line.cum)}.`}
+      testId="ledger-entries"
+    >
+      <DataTable<LedgerEntry>
+        label="Kalemin ataşmanları"
+        rows={[...line.measurements]}
+        getRowKey={(row) => row.id}
+        onRowActivate={({ id }) =>
+          navigation.navigate({ view: "measurement", id })
+        }
+        emptyMessage="Bu kalemin onaylı ataşmanı yok."
+        columns={[
+          {
+            key: "code",
+            label: "Ataşman",
+            isAlwaysVisible: true,
+            render: (row) => row.code,
+          },
+          {
+            key: "day",
+            label: "Ölçü tarihi",
+            render: (row) => formatDay(row.measured_on),
+          },
+          {
+            key: "subcontract",
+            label: "İşi yapan",
+            render: (row) => row.subcontract ?? "",
+          },
+          {
+            key: "period",
+            label: "Dönem",
+            render: (row) => (row.is_paid ? "Önceki" : "Bu dönem"),
+          },
+          {
+            key: "qty",
+            label: "Miktar",
+            isNumeric: true,
+            isAlwaysVisible: true,
+            render: (row) => textOf(row.qty),
+          },
+        ]}
+      />
+    </Modal>
+  );
+};
+
+/** Yeşil defter: what was made of every line until a day, out of the approved measurements. */
+const LedgerTab = ({
+  contract,
+}: {
+  readonly contract: Contract;
+}): ReactElement => {
+  const { call, excel, print } = useEngine();
+  const [until, setUntil] = useState(todayIso());
+  const [opened, setOpened] = useState<LedgerLine | null>(null);
+  const load = useLoad(
+    () =>
+      until === ""
+        ? Promise.resolve([])
+        : call<readonly LedgerLine[]>("ledger.build", {
+            contract: contract.id,
+            until,
+          }),
+    [contract.id, until]
+  );
+  const lines = load.data ?? [];
+  const textIn =
+    (line: LedgerLine) =>
+    (qty: number): string =>
+      measuredText(qty, {
+        is_shared: isShared(contract, line),
+        unit: line.unit,
+      });
+  const isMade = lines.some(({ cum }) => cum !== 0);
+  const paper = {
+    output: "green-book",
+    record: contract.id,
+    params: { until },
+  };
+  return (
+    <TableCard
+      title="Yeşil defter"
+      footer="Yalnız onaylı ataşmanlar sayılır. Ataşmanlarını görmek için kalemi açın."
+      toolbar={
+        <span className="construction-row-actions">
+          <DateField
+            size="sm"
+            aria-label="Şu tarihe kadar"
+            value={until}
+            onChange={(event) => setUntil(event.target.value)}
+          />
+          <Button
+            type="button"
+            variant={UIVariant.SECONDARY}
+            size={UISize.SMALL}
+            disabled={!isMade}
+            onClick={() => void excel(paper)}
+          >
+            Excel’e aktar
+          </Button>
+          <Button
+            type="button"
+            variant={UIVariant.SECONDARY}
+            size={UISize.SMALL}
+            disabled={!isMade}
+            onClick={() => void print(paper)}
+          >
+            Yazdır
+          </Button>
+        </span>
+      }
+    >
+      <PatternState
+        isLoading={load.isLoading && load.data === null}
+        error={load.error}
+        onRetry={load.reload}
+      >
+        <DataTable<LedgerLine>
+          label="Yeşil defter"
+          rows={[...lines]}
+          getRowKey={(row) => row.id}
+          onRowActivate={setOpened}
+          emptyMessage={
+            until === ""
+              ? "Tarihi yazın."
+              : "Önce Kalemler sekmesinde sözleşmenin kalemlerini yazın."
+          }
+          columns={[
+            {
+              key: "code",
+              label: "Poz no",
+              isAlwaysVisible: true,
+              render: (row) => row.code,
+            },
+            {
+              key: "description",
+              label: "Tanım",
+              render: (row) => row.description,
+            },
+            {
+              key: "planned",
+              label: "Sözleşmede",
+              isNumeric: true,
+              render: (row) =>
+                isShared(contract, row) ? "" : textIn(row)(row.contract_qty),
+            },
+            {
+              key: "prev",
+              label: "Önceki",
+              isNumeric: true,
+              render: (row) => (row.prev === 0 ? "" : qtyText(row.prev)),
+            },
+            {
+              key: "period",
+              label: "Bu dönem",
+              isNumeric: true,
+              render: (row) => (row.period === 0 ? "" : qtyText(row.period)),
+            },
+            {
+              key: "cum",
+              label: "Toplam",
+              isNumeric: true,
+              isAlwaysVisible: true,
+              render: (row) => (row.cum === 0 ? "" : textIn(row)(row.cum)),
+            },
+          ]}
+        />
+      </PatternState>
+      {opened !== null && (
+        <EntriesDialog
+          line={opened}
+          textOf={textIn(opened)}
+          onClose={() => setOpened(null)}
+        />
+      )}
+    </TableCard>
+  );
+};
+
+export { LedgerTab, MeasurementsTab };

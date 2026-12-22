@@ -37,3 +37,11 @@ export const openEstimate = async (page: Page): Promise<void> => {
   await page.getByText("KŞF-000001").first().click();
   await page.getByRole("tab", { name: /Revizyonlar/ }).waitFor();
 };
+
+/** Opens a measurement of the sample that waits for its check. */
+export const openMeasurement = async (page: Page): Promise<void> => {
+  await menu(page, "Ataşmanlar");
+  await page.getByRole("tab", { name: /Kontrolde/ }).click();
+  await page.getByText("13,5 cm tuğla duvar").first().click();
+  await page.getByRole("tab", { name: "Ölçüler" }).waitFor();
+};

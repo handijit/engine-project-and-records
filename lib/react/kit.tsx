@@ -10,7 +10,9 @@ import {
   useEngine,
   useLoad,
 } from "@handijitcom/app-kit/program-react";
+import type { AttachmentApi } from "@handijitcom/domain-attachment";
 import { Select, toast } from "@handijitcom/ui";
+import { createContext, useContext } from "react";
 import type { ReactElement } from "react";
 
 import type { Route } from "./routes";
@@ -23,6 +25,11 @@ type Page<Row> = {
   readonly isTotalCapped?: boolean;
 };
 type Named = { readonly id: string; readonly name: string };
+
+/** The files kept beside a measurement, over main's own channel; null in a program without them. */
+const AttachmentsContext = createContext<AttachmentApi | null>(null);
+const useAttachmentApi = (): AttachmentApi | null =>
+  useContext(AttachmentsContext);
 
 /** The most rows a list draws; past it the search narrows. */
 const LIST_LIMIT = 200;
@@ -146,6 +153,7 @@ const SOURCE_EDITOR = { source: nameField("pricebook.source") };
 export type { Named, Page };
 export {
   act,
+  AttachmentsContext,
   countText,
   labelIn,
   LIST_LIMIT,
@@ -157,5 +165,6 @@ export {
   refusedFields,
   SOURCE_EDITOR,
   UNIT_EDITOR,
+  useAttachmentApi,
   useLanding,
 };

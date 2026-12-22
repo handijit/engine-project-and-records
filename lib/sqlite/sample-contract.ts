@@ -7,6 +7,8 @@ import {
 } from "@handijitcom/engine-project-and-records";
 import type { ContractLine } from "@handijitcom/engine-project-and-records";
 
+import { sampleMeasurements } from "./sample-measurement";
+
 const WHOLE = 1_000_000;
 
 /** The works the walls' subcontractor does, each with its price under the contract's (Ratio6). */
@@ -179,6 +181,13 @@ const sampleContracts: (
     call("contract.applyDeductionTemplate", { contract, template: "private" });
     call("contract.confirmDeductions", { contract });
   }
+  sampleMeasurements(call, {
+    today,
+    dayOf: (ago, day) => dayAfter(monthStart(today, -ago), day - 1),
+    main,
+    walls: { id: walls, codes: WALL_WORKS.map(([code]) => code) },
+    electric,
+  });
 };
 
 export { sampleContracts };

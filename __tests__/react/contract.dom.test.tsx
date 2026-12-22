@@ -3,13 +3,8 @@ import { expect, it } from "vitest";
 
 import { four, openSite } from "../support/construction";
 import type { Row, Site, Values } from "../support/construction";
-import { openProgram } from "../support/screen";
+import { cell, click, openProgram, type } from "../support/screen";
 
-const button = (name: string | RegExp): Promise<HTMLElement> =>
-  screen.findByRole("button", { name });
-const click = async (name: string | RegExp): Promise<void> => {
-  fireEvent.click(await button(name));
-};
 const field = (name: string | RegExp): Promise<HTMLElement> =>
   screen.findByLabelText(name);
 const write = async (name: string | RegExp, value: string): Promise<void> => {
@@ -17,17 +12,6 @@ const write = async (name: string | RegExp, value: string): Promise<void> => {
   fireEvent.change(input, { target: { value } });
   fireEvent.blur(input);
 };
-const cell = (at: string): HTMLElement =>
-  document.querySelector(`[data-cell="${at}"]`) as HTMLElement;
-/** Types into the cell at a place and leaves it by a key. */
-const type = async (at: string, label: string, value: string) => {
-  fireEvent.click(cell(at));
-  fireEvent.keyDown(cell(at), { key: "Enter" });
-  const editor = await screen.findByRole("textbox", { name: label });
-  fireEvent.change(editor, { target: { value } });
-  fireEvent.keyDown(editor, { key: "Tab" });
-};
-
 /** The program open on a contract's tab. */
 const openContract = async (
   tab: string,

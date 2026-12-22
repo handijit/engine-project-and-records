@@ -1,0 +1,48 @@
+import { sum } from "@handijitcom/decimal";
+
+import { isShared } from "./contract";
+import type { ContractLine, ContractValue } from "./contract";
+
+/** An approved measurement as the green ledger lists it under its line. */
+type LedgerEntry = {
+  readonly id: string;
+  readonly code: string;
+  readonly measured_on: string;
+  /** Qty4: a quantity, or a lump sum's percent made until that day. */
+  readonly qty: number;
+  /** The subcontract that did it, when it is not the ledger's own. */
+  readonly subcontract: string | null;
+  /** Whether an approved payment has it already: it is in the earlier column. */
+  readonly is_paid: boolean;
+};
+
+/** What was made of a line (`Qty4`): before, in this period and altogether. */
+type Progress = {
+  readonly prev: number;
+  readonly period: number;
+  readonly cum: number;
+};
+
+/** A line of the green ledger. */
+type LedgerLine = ContractLine &
+  Progress & { readonly measurements: readonly LedgerEntry[] };
+
+/**
+ * What the measurements add to what was paid before: quantities add up; a lump sum's percents each
+ * say all that is made until their day, so the furthest one counts and it never goes back.
+ */
+const progressOf = (
+  contract: Pick<ContractValue, "kind">,
+  line: Pick<ContractLine, "is_addition">,
+  prev: number,
+  entries: readonly Pick<LedgerEntry, "is_paid" | "qty">[]
+): Progress => {
+  const fresh = entries.filter(({ is_paid }) => !is_paid);
+  const cum = isShared(contract, line)
+    ? Math.max(prev, ...fresh.map(({ qty }) => qty))
+    : prev + sum(fresh.map(({ qty }) => qty));
+  return { prev, period: cum - prev, cum };
+};
+
+export type { LedgerEntry, LedgerLine, Progress };
+export { progressOf };

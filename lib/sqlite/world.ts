@@ -4,6 +4,8 @@ import {
   createDocTemplateStore,
   createOutputs,
 } from "@handijitcom/doc-template/sqlite";
+import { createAttachmentStore } from "@handijitcom/domain-attachment/sqlite";
+import type { AttachmentStore } from "@handijitcom/domain-attachment/sqlite";
 import type { PartyStore } from "@handijitcom/domain-party/sqlite";
 import { serviceRecordOps } from "@handijitcom/engine-kit";
 import type {
@@ -48,6 +50,8 @@ type ConstructionWorld = EngineWorld & {
   readonly outputs: Outputs;
   /** The cards, their accounts and the ledger. */
   readonly party: PartyStore;
+  /** The records of the sketches and photos beside a measurement; main keeps the files. */
+  readonly attachments: AttachmentStore;
   /** The take-offs of the records measured line by line. */
   readonly quantities: Quantities;
   /**
@@ -72,6 +76,7 @@ const createWorld = (
 ): ConstructionWorld => {
   const { context, undo } = engine;
   const { data, transaction } = context;
+  const attachments = createAttachmentStore(data);
   const records = new Map<string, RecordService>();
   const operations: OperationWorld = {
     isModuleOn: program.isModuleOn,
@@ -94,7 +99,8 @@ const createWorld = (
       company: () => companyLetterhead(data),
       stylesheet,
     }),
-    party: createParty(data, context.events),
+    party: createParty(data, context.events, attachments),
+    attachments,
     quantities: createQuantities(data),
     bridge: (definition, service) => {
       records.set(definition.id, service);

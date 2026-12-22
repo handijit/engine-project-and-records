@@ -37,19 +37,35 @@ const CONSTRUCTION_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "contract.opening": "read",
     "contract.importPriorCumulatives": "write",
     "contract.removeOpening": "write",
+    "measurement.context": "read",
+    "measurement.submit": "write",
+    "measurement.review": "write",
+    "ledger.build": "read",
     "dashboard.report.list": "read",
     "dashboard.report.get": "read",
     "dashboard.report.page": "read",
   });
 
+/** The data channel main's attachment service keeps its records over, never a page. */
+const ATTACHMENT_RECORDS_CHANNEL = "attachment-records";
+
+/** Main's one channel for a measurement's sketches and photos: a method's name and its arguments. */
+const ATTACHMENTS_CHANNEL = "attachments:call";
+
 /** The engine's channels: the records', the shared operations and its own. */
 const CONSTRUCTION_CHANNELS = engineChannels({
   records: [...RECORDS, ...SERVICE_RECORDS],
   operations: { ...ENGINE_KIT_OPERATIONS, ...CONSTRUCTION_OPERATIONS },
-  internal: [...ENGINE_KIT_INTERNAL_CHANNELS, ...CONSTRUCTION_OUTPUT_CHANNELS],
+  internal: [
+    ...ENGINE_KIT_INTERNAL_CHANNELS,
+    ...CONSTRUCTION_OUTPUT_CHANNELS,
+    ATTACHMENT_RECORDS_CHANNEL,
+  ],
 });
 
 export {
+  ATTACHMENT_RECORDS_CHANNEL,
+  ATTACHMENTS_CHANNEL,
   CONSTRUCTION_CHANNELS,
   CONSTRUCTION_OPERATIONS,
   CONSTRUCTION_OUTPUT_CHANNELS,

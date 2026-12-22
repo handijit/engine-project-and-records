@@ -11,6 +11,7 @@ import {
   ESTIMATE,
   INDEX_VALUE,
   ITEM,
+  MEASUREMENT,
   NEW_PRICE,
   PRICE_LIST,
 } from "@handijitcom/engine-project-and-records";
@@ -95,6 +96,16 @@ const shellModule = (world: ConstructionWorld): OperationTable => {
               id: row.id,
               title: row["name"] as string,
               subtitle: row["code"] as string,
+            })),
+        },
+        {
+          module: MEASUREMENT.module,
+          find: (text, limit) =>
+            rows(MEASUREMENT, text, limit).map((row) => ({
+              kind: MEASUREMENT.id,
+              id: row.id,
+              title: row["code"] as string,
+              subtitle: `${row["line_code"] as string} ${row["line_description"] as string}`,
             })),
         },
       ],

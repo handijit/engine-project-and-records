@@ -4,6 +4,7 @@ import type { PartyStore } from "@handijitcom/domain-party/sqlite";
 import type { EngineContext } from "@handijitcom/engine-kit/sqlite";
 
 import { createCardMove, moveReferences, referencesTo } from "./merge";
+import type { SubjectMover } from "./merge";
 import { CONSTRUCTION_TABLES } from "./schema";
 
 /** The engine's own columns that name a contact or an account, by the record's type. */
@@ -20,9 +21,13 @@ const REFERENCES = {
  */
 const createParty = (
   data: DataContext,
-  { emit }: EngineContext["events"]
+  { emit }: EngineContext["events"],
+  attachments: SubjectMover
 ): PartyStore => {
-  const moveCard = createCardMove(() => ({ subjects: [], accounts: [] }));
+  const moveCard = createCardMove(() => ({
+    subjects: [attachments],
+    accounts: [],
+  }));
   const mover =
     (type: keyof typeof REFERENCES) =>
     (from: string, to: string): void => {

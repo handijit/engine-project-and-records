@@ -46,6 +46,7 @@ import {
 import type { Page } from "../kit";
 import { Facts } from "../parts/facts";
 import type { ContractTab, Route } from "../routes";
+import { LedgerTab, MeasurementsTab } from "./ContractLedger";
 import { ContractSheet } from "./ContractSheet";
 import { contractBadge, contractState, shareText } from "./ContractsPage";
 import type { Contract } from "./ContractsPage";
@@ -646,6 +647,20 @@ const ContractPage = ({
                 />
               </>
             ),
+          },
+          {
+            id: "measurements",
+            label: "Ataşmanlar",
+            frame: "cards",
+            content: data !== null && (
+              <MeasurementsTab contract={data.contract} isReadOnly={!isOpen} />
+            ),
+          },
+          {
+            id: "ledger",
+            label: "Yeşil defter",
+            frame: "cards",
+            content: data !== null && <LedgerTab contract={data.contract} />,
           },
           {
             id: "payments",
