@@ -38,17 +38,17 @@ describe("a program on the engine", () => {
     const program = defineConstructionProgram({
       ...SPEC,
       terms: {
-        record: "Dosya",
-        "record.plural": "Dosyalar",
-        "record.acc": "dosyayı",
+        item: "İş kalemi",
+        "item.plural": "İş kalemleri",
+        "item.acc": "iş kalemini",
       },
     });
-    expect(program.term("record")).toBe("Dosya");
-    expect(program.lookup("record.plural")).toBe("Dosyalar");
+    expect(program.term("item")).toBe("İş kalemi");
+    expect(program.lookup("item.plural")).toBe("İş kalemleri");
     expect(program.lookup("unknown")).toBeUndefined();
-    expect(program.text({ term: "record" })).toBe("Dosya");
+    expect(program.text({ term: "item" })).toBe("İş kalemi");
     expect(program.text("Ad")).toBe("Ad");
-    expect(program.terms["record.acc"]).toBe("dosyayı");
+    expect(program.terms["item.acc"]).toBe("iş kalemini");
   });
 });
 

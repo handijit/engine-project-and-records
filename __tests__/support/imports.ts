@@ -1,0 +1,58 @@
+/** A cell as a person types it and as Excel keeps it. */
+type Cell = { readonly text: string; readonly value: string | number | Date };
+const word = (text: string): Cell => ({ text, value: text });
+const amount = (value: number): Cell => ({
+  text: value.toLocaleString("tr", { maximumFractionDigits: 6 }),
+  value,
+});
+const month = (text: string, day: string): Cell => ({
+  text,
+  value: new Date(`${day}T00:00Z`),
+});
+
+type ImportFile = {
+  /** The kind as "Ne aktarılacak?" names it. */
+  readonly label: string;
+  readonly channel: string;
+  readonly headers: readonly string[];
+  readonly row: readonly Cell[];
+  /** Some of the row as it is kept. */
+  readonly kept: Readonly<Record<string, unknown>>;
+};
+
+/** A file of every kind the import takes, its columns named as offices name them. */
+const IMPORT_FILES: readonly ImportFile[] = [
+  {
+    label: "Pozlar",
+    channel: "pricebook.item",
+    headers: [
+      "Fiyat listesi",
+      "Poz No",
+      "Tanımı",
+      "Ölçü Birimi",
+      "Birim Fiyatı",
+    ],
+    row: [
+      word("Deneme Kurumu 2026"),
+      word("15.150.1005"),
+      word("C30/37 beton dökülmesi"),
+      word("m3"),
+      amount(3925.8),
+    ],
+    kept: { code: "15.150.1005", unit: "m³", unit_price: 39_258_000 },
+  },
+  {
+    label: "Endeksler",
+    channel: "pricebook.index-value",
+    headers: ["Endeks adı", "Ay", "Endeks değeri"],
+    row: [
+      word("Yurt İçi Üretici Fiyat Endeksi"),
+      month("11.2026", "2026-11-01"),
+      amount(4215.18),
+    ],
+    kept: { month: "11.2026", value: 4_215_180_000 },
+  },
+];
+
+export type { ImportFile };
+export { IMPORT_FILES };

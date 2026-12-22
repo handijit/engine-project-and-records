@@ -14,4 +14,9 @@ All notable changes to this package are documented here. The format follows
   that goes, and a test proves it over the file's own tables (`auditPartyMerge`).
 - Locked rows (`write-lock.ts`): a closed day or an approved period stays as it is, whoever writes, the
   undo among them; a sector adds its own (`sector.locks`).
-- Requires @handijitcom/engine-kit ^2.6.0 and @handijitcom/app-kit ^7.8.0.
+- The price book (Poz ve fiyatlar): price lists and their items, an institution's file read into the
+  list it is opened for, new unit prices with their analysis, the indices of price escalation, and
+  the small lists of units, work groups and institutions, ready on the first day.
+- A sample price book with made-up prices; the day's opening (`shell.day.start`).
+- Needs decimal ^1.1.0.
+- Requires @handijitcom/engine-kit ^2.18.0 and @handijitcom/app-kit ^8.9.0.

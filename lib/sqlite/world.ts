@@ -5,6 +5,12 @@ import {
   createOutputs,
 } from "@handijitcom/doc-template/sqlite";
 import type { PartyStore } from "@handijitcom/domain-party/sqlite";
+import { serviceRecordOps } from "@handijitcom/engine-kit";
+import type {
+  FieldMap,
+  RecordDefinition,
+  RecordService,
+} from "@handijitcom/engine-kit";
 import type { ConstructionProgramDefinition } from "@handijitcom/engine-project-and-records";
 import { SETTING_DEFAULTS } from "@handijitcom/engine-project-and-records";
 import {
@@ -15,6 +21,7 @@ import {
 import type {
   CompanyClock,
   EngineWorld,
+  OperationTable,
   OperationWorld,
   SettingStore,
 } from "@handijitcom/engine-kit/sqlite";
@@ -39,6 +46,16 @@ type ConstructionWorld = EngineWorld & {
   readonly outputs: Outputs;
   /** The cards, their accounts and the ledger. */
   readonly party: PartyStore;
+  /**
+   * A record's channels over the service that keeps it, known from then on to the records that
+   * refer to it.
+   */
+  readonly bridge: <F extends FieldMap>(
+    definition: RecordDefinition<F>,
+    service: RecordService
+  ) => OperationTable;
+  /** The service of a record a module bridged. */
+  readonly record: (id: string) => RecordService;
 };
 
 /**
@@ -51,6 +68,7 @@ const createWorld = (
 ): ConstructionWorld => {
   const { context, undo } = engine;
   const { data, transaction } = context;
+  const records = new Map<string, RecordService>();
   const operations: OperationWorld = {
     isModuleOn: program.isModuleOn,
     track: undo.track,
@@ -73,6 +91,18 @@ const createWorld = (
       stylesheet,
     }),
     party: createParty(data, context.events),
+    bridge: (definition, service) => {
+      records.set(definition.id, service);
+      return serviceRecordOps(definition, service, {
+        track: undo.track,
+        isModuleOn: program.isModuleOn,
+        text: program.text,
+        transaction,
+        batches: engine.serviceImports,
+        refs: (record) => records.get(record),
+      });
+    },
+    record: (id) => records.get(id) as RecordService,
   };
 };
 

@@ -5,9 +5,27 @@ import { createTerms } from "@handijitcom/engine-kit";
  * its own way with all its forms (`plural`, `acc`).
  */
 const ENGINE_TERMS = createTerms({
-  record: "Kayıt",
-  "record.plural": "Kayıtlar",
-  "record.acc": "kaydı",
+  unit: "Birim",
+  "unit.plural": "Birimler",
+  "unit.acc": "birimi",
+  work_group: "İş grubu",
+  "work_group.plural": "İş grupları",
+  "work_group.acc": "iş grubunu",
+  price_source: "Kurum",
+  "price_source.plural": "Kurumlar",
+  "price_source.acc": "kurumu",
+  price_list: "Fiyat listesi",
+  "price_list.plural": "Fiyat listeleri",
+  "price_list.acc": "fiyat listesini",
+  item: "Poz",
+  "item.plural": "Pozlar",
+  "item.acc": "pozu",
+  new_price: "Yeni birim fiyat",
+  "new_price.plural": "Yeni birim fiyatlar",
+  "new_price.acc": "yeni birim fiyatı",
+  index_value: "Endeks değeri",
+  "index_value.plural": "Endeksler",
+  "index_value.acc": "endeks değerini",
 });
 
 export { ENGINE_TERMS };

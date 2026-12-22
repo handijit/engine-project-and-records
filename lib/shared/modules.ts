@@ -8,6 +8,7 @@ const MODULE_LIST = [
   "sample",
   "transfer",
   "dashboard",
+  "pricebook",
 ] as const;
 
 type ConstructionModule = (typeof MODULE_LIST)[number];
@@ -15,6 +16,7 @@ type ConstructionModule = (typeof MODULE_LIST)[number];
 /** The module a module needs: a program that has the first must have the second. */
 const MODULE_NEEDS: Readonly<Record<string, string>> = Object.freeze({
   dashboard: "core",
+  pricebook: "core",
 });
 
 export type { ConstructionModule };

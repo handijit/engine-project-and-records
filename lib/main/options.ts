@@ -1,4 +1,7 @@
-import { engineProgramOptions } from "@handijitcom/app-kit/program";
+import {
+  createOperationJobs,
+  engineProgramOptions,
+} from "@handijitcom/app-kit/program";
 import type { ProgramOptions } from "@handijitcom/app-kit/program";
 import type { ConstructionProgramDefinition } from "@handijitcom/engine-project-and-records";
 import {
@@ -7,7 +10,7 @@ import {
 } from "@handijitcom/engine-project-and-records";
 
 type ConstructionProgramOptions = ReturnType<typeof engineProgramOptions> &
-  Required<Pick<ProgramOptions, "outputs">>;
+  Required<Pick<ProgramOptions, "jobs" | "outputs">>;
 
 /**
  * The engine's part of app-kit's `startProgram`: the page's channels, those the licence guard
@@ -21,6 +24,18 @@ const constructionProgramOptions = (
     modules: program.modules,
   }),
   outputs: () => ({ titleOf: (output: string) => OUTPUT_NAMES[output] }),
+  jobs: (data) =>
+    createOperationJobs(
+      data,
+      [
+        {
+          channel: "shell.day.start",
+          label: "Günün hazırlığı",
+          schedule: { kind: "daily", at: "06:00" },
+        },
+      ],
+      program.modules
+    ),
 });
 
 export type { ConstructionProgramOptions };

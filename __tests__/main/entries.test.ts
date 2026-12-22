@@ -26,6 +26,15 @@ it("gives startProgram the page's channels, the guarded writes and the outputs' 
   expect(titleOf?.("unknown")).toBeUndefined();
 });
 
+it("prepares the day every morning", () => {
+  const { jobs } = constructionProgramOptions(program);
+  expect(
+    jobs({ request: () => Promise.resolve() } as never).map(
+      ({ label }) => label
+    )
+  ).toEqual(["Günün hazırlığı"]);
+});
+
 it("exposes one bridge, window.desktop", () => {
   exposeConstructionProgramBridge();
   expect(contextBridge.exposeInMainWorld).toHaveBeenCalledWith(

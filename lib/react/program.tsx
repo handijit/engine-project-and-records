@@ -1,6 +1,7 @@
 import type { ProgramBridge } from "@handijitcom/app-kit";
 import {
   createHelpScreenOf,
+  DayStart,
   EngineProvider,
   FirstStart,
   ImportPage,
@@ -15,6 +16,8 @@ import type { FC, ReactNode } from "react";
 
 import { HELP } from "./help";
 import { MENU, SETTINGS_ITEM } from "./menu";
+import { ItemsPage } from "./pages/ItemsPage";
+import { PriceImportPage } from "./pages/PriceImportPage";
 import { ReportDetailScreen, ReportsScreen } from "./pages/ReportsScreen";
 import { SettingsScreen } from "./pages/SettingsScreen";
 import { TodayPage } from "./pages/TodayPage";
@@ -48,6 +51,22 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
     switch (route.view) {
       case "today":
         return <TodayPage key={imports} />;
+      case "items":
+        return (
+          <ItemsPage
+            key={imports}
+            {...(route.tab === undefined ? {} : { tab: route.tab })}
+            {...(route.item === undefined ? {} : { item: route.item })}
+            {...(route.list === undefined ? {} : { list: route.list })}
+          />
+        );
+      case "price-import":
+        return (
+          <PriceImportPage
+            list={route.list}
+            onDone={() => setImports((count) => count + 1)}
+          />
+        );
       case "reports":
         return <ReportsScreen />;
       case "report":
@@ -72,7 +91,15 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
       initial={{ view: "today" }}
       items={items}
       settings={SETTINGS_ITEM}
-      search={<ProgramSearch<Route> routeOf={() => null} />}
+      search={
+        <ProgramSearch<Route>
+          placeholder="Poz no ya da tanım ara"
+          routeOf={({ id, kind }) =>
+            kind === "item" ? { view: "items", item: String(id) } : null
+          }
+          kindLabels={{ item: "Poz" }}
+        />
+      }
       help={HELP}
       tours={TOURS}
       helpScreenOf={helpScreenOf}
@@ -80,7 +107,7 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
         <FirstStart
           name={program.name}
           glyph={glyph}
-          objects="kayıtlar"
+          objects="pozlar ve fiyatlar"
           done={done}
         />
       )}
@@ -91,7 +118,7 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
           terms={program.lookup}
           records={ALL_RECORDS}
         >
-          {screenOf(route)}
+          <DayStart channel="shell.day.start">{screenOf(route)}</DayStart>
         </EngineProvider>
       )}
     </ProgramFrame>

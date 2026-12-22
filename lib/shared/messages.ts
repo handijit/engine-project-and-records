@@ -15,7 +15,10 @@ type MessageText = {
 const MESSAGE_TEXTS: readonly MessageText[] = Object.freeze([]);
 
 /** Every setting's value until the user changes it. */
-const SETTING_DEFAULTS: Readonly<Record<string, JsonValue>> = Object.freeze({});
+const SETTING_DEFAULTS: Readonly<Record<string, JsonValue>> = Object.freeze({
+  /** Whether the small lists were given their first names: once, the rest is the user's. */
+  "pricebook.ready": false,
+});
 
 export type { MessageText };
 export { MESSAGE_TEXTS, SETTING_DEFAULTS };

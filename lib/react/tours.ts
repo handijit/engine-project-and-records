@@ -25,6 +25,15 @@ const TOURS: readonly GuidedTour<Route>[] = [
         route: { view: "today" },
       },
       {
+        id: "items",
+        target: menu("Poz ve fiyatlar"),
+        title: "Poz ve fiyatlar",
+        content:
+          "Birim fiyat listelerini Excel’den alırsınız; yeni birim fiyat ve endeksler de burada.",
+        placement: "right",
+        route: { view: "items" },
+      },
+      {
         id: "reports",
         target: menu("Raporlar"),
         title: "Raporlar",
