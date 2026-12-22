@@ -266,6 +266,17 @@ type PaymentSheet = {
   }[];
 };
 
+/**
+ * The sentence a contractor who objects writes beside the signature on the payment's report. The
+ * words are of the works' general conditions in force for tenders announced before 1.9.2025
+ * (article 39/4-e; `YASAL.md`): the petition comes first, its day is in the sentence.
+ */
+const reservationText = (
+  role: PaymentRow["contract_role"],
+  petition_on: string
+): string =>
+  `${role === "main" ? "İdareye" : "İşverene"} verilen ${petition_on.split("-").toReversed().join(".")} tarihli dilekçemde yazılı ihtirazı kayıtla.`;
+
 export type {
   DeductionAmount,
   EscalationRow,
@@ -286,5 +297,6 @@ export {
   EXTRA_KINDS,
   overMonths,
   pnOf,
+  reservationText,
   totalsOf,
 };

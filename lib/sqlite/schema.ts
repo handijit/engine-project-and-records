@@ -358,6 +358,8 @@ const TABLES = {
   objection: {
     columns: {
       payment_id: ref("construction_payment"),
+      // Written before the approval: the report was approved with its sentence.
+      is_in_report: flag(),
       petition_on: day,
       subject: required,
       claimed_amount: optionalScaled("kurus"),

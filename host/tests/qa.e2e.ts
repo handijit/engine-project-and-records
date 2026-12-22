@@ -251,6 +251,21 @@ const ROUTES = [
   ),
 ];
 
+/** Where a tile of Bugün lands: the list its number counts, whatever the number is that day. */
+const TARGETS = Object.fromEntries(
+  Object.entries({
+    "Hakediş dönemi gelen sözleşme": "Sözleşmeler",
+    "Kontrolde bekleyen ataşman": "Ataşmanlar",
+    "İade edilen ataşman": "Ataşmanlar",
+    "Onay bekleyen hakediş": "Hakedişler",
+  }).flatMap(([tile, list]) =>
+    Array.from({ length: 100 }, (_, count) => [
+      `${tile} ${String(count)} Listeyi gör →`,
+      list,
+    ])
+  )
+);
+
 test("QA gates", async () => {
   test.setTimeout(30 * 60_000);
   const { app, page } = await launchHost();
@@ -279,6 +294,7 @@ for (let from = 0; from < ROUTES.length; from += GROUP) {
     const qa = defineQa({
       app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
       routes: group,
+      targets: TARGETS,
       viewports: [{ width: 1280, height: 800 }],
       themes: ["light"],
     });

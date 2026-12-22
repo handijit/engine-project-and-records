@@ -191,7 +191,8 @@ const objectionRecord = (world: ConstructionWorld): RecordService => {
     table: CONSTRUCTION_TABLE.objection,
     select: `t.payment_id AS payment, t.petition_on AS petition_on, t.subject AS subject,
       t.claimed_amount AS claimed_amount, t.reason AS reason, t.closed_on AS closed_on,
-      NULLIF(t.result, '') AS result`,
+      NULLIF(t.result, '') AS result, t.is_in_report AS is_in_report`,
+    booleans: ["is_in_report"],
     sorts: { petition_on: "t.petition_on" },
     name: "t.created_at",
     filters: { payment: "t.payment_id" },
@@ -311,6 +312,11 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
   const { bridge, clock, data, operations, outputs } = world;
   const payments = createStore(data, CONSTRUCTION_TABLE.payment);
   const measurements = createStore(data, CONSTRUCTION_TABLE.measurement);
+  const objections = createStore(data, CONSTRUCTION_TABLE.objection);
+  const openObjections = data.db.prepare(
+    `SELECT id, version FROM construction_objection
+      WHERE payment_id = ? AND closed_on IS NULL AND deleted_at IS NULL`
+  );
   const papersOf = registerPaymentOutputs(world);
   return {
     ...bridge(PAYMENT, paymentRecord(world)),
@@ -410,6 +416,11 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
             status: "approved",
             approved_at: clock.now(),
           });
+          for (const row of openObjections.all(id) as {
+            id: string;
+            version: number;
+          }[])
+            objections.update(row.id, row.version, { is_in_report: 1 });
           for (const output of papersOf(id))
             outputs.render({ output, record: id });
           return {};

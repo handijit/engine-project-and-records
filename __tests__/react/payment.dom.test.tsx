@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { PaymentSheet } from "@handijitcom/engine-project-and-records";
 
@@ -247,7 +247,7 @@ it("says when a payment is out of date and writes an objection to it", async () 
   await screen.findByRole("button", { name: "Onayla" });
   expect(sheetOf(site).totals.e).toBe(lira(110_000));
   await openTab("İtirazlar");
-  await click("İtiraz yaz");
+  await click("İtirazım var");
   await write(/İtiraz edilen kalem/, "Tuğla duvar metrajı");
   await write(/Gerekçesi/, "Ataşmandaki ölçü eksik alınmış.");
   await write(/Dilekçe tarihi/, "2026-12-01");
@@ -255,6 +255,33 @@ it("says when a payment is out of date and writes an objection to it", async () 
   await screen.findByText("Sonuç bekliyor");
   await screen.findByRole("button", { name: "Dilekçeyi yazdır" });
   await screen.findByText(/itiraz sonuç bekliyor/);
+  // The sentence goes into the report with the approval; a later petition is written by hand.
+  await click("Onayla");
+  await within(await screen.findByRole("dialog")).findByText(
+    /Rapora ihtirazi kayıt cümlesi girer/
+  );
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Onayla" })
+  );
+  await click("İtiraz yaz");
+  expect(screen.queryByText("Onaylı rapor değişmez")).toBeNull();
+  await write(/İtiraz edilen kalem/, "Kesinti tutarı");
+  await write(/Gerekçesi/, "Kesinti iki kez yazılmış.");
+  await write(/Dilekçe tarihi/, "2026-12-02");
+  await click("Kaydet");
+  await screen.findByText("Onaylı rapor değişmez");
+  const sentence =
+    "İdareye verilen 02.12.2026 tarihli dilekçemde yazılı ihtirazı kayıtla.";
+  await screen.findByText(sentence);
+  const writeText = vi.fn().mockResolvedValueOnce(undefined);
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  await click("Cümleyi kopyala");
+  expect(writeText).toHaveBeenCalledWith(sentence);
+  await screen.findByText("Cümle kopyalandı.");
+  writeText.mockRejectedValueOnce(new Error("denied"));
+  await click("Cümleyi kopyala");
+  await screen.findByText(/^Kopyalanamadı/);
+  vi.unstubAllGlobals();
 });
 
 it("leads to the payment that is not finished yet", async () => {

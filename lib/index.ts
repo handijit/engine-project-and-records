@@ -125,6 +125,7 @@ export {
   baseAmount,
   escalationOf,
   EXTRA_KINDS,
+  reservationText,
   overMonths,
   pnOf,
   totalsOf,

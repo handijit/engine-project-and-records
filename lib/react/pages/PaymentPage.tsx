@@ -391,7 +391,8 @@ const PaymentPage = ({
             content: payment !== undefined && (
               <ObjectionsCard
                 payment={id}
-                isDraft={payment.status === "draft"}
+                status={payment.status}
+                role={payment.contract_role}
                 isReadOnly={!isContractOpen}
                 onChanged={reload}
               />
@@ -448,7 +449,11 @@ const PaymentPage = ({
         <ConfirmDialog
           isOpen
           title={`${String(sheet.payment.no)} no.lu hakediş onaylansın mı?`}
-          description={`Ödenecek ${moneyText(sheet.totals.payable)}. Onaylanan hakediş değiştirilemez, onayı geri alınamaz.`}
+          description={`Ödenecek ${moneyText(sheet.totals.payable)}. Onaylanan hakediş değiştirilemez, onayı geri alınamaz. ${
+            payment?.is_objected === true
+              ? "Rapora ihtirazi kayıt cümlesi girer."
+              : "İtirazınız varsa önce İtirazlar sekmesinde yazın; ihtirazi kayıt cümlesi onaydan sonra rapora girmez."
+          }`}
           confirmLabel="Onayla"
           onClose={() => setDialog(null)}
           onConfirm={approve}

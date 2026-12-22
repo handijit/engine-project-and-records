@@ -246,9 +246,11 @@ const HELP: readonly HelpArticle<Route>[] = [
     body: (
       <p>
         İtirazlar sekmesinde itiraz ettiğiniz kalemi, olması gereken tutarı ve
-        gerekçesini yazın. “Dilekçeyi yazdır” dilekçeyi hazırlar; hakediş
-        raporuna ihtirazi kayıt cümlesi basılır. Sonuç gelince itirazı açıp
-        sonuçlandığı günü yazın.
+        gerekçesini yazın. “Dilekçeyi yazdır” dilekçeyi hazırlar. İtirazı
+        hakedişi onaylamadan önce yazarsanız ihtirazi kayıt cümlesi rapora
+        girer. Onaylanan rapor değişmez: sonradan yazdığınız dilekçe ayrı
+        belgedir, cümleyi raporu imzalarken elle yazarsınız. Sonuç gelince
+        itirazı açıp sonuçlandığı günü yazın.
       </p>
     ),
     keywords: ["itiraz", "dilekçe", "ihtirazi kayıt"],

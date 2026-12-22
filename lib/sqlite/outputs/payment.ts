@@ -11,9 +11,11 @@ import {
   NEW_PRICE,
   OBJECTION,
   readMonth,
+  reservationText,
 } from "@handijitcom/engine-project-and-records";
 import type {
   PaymentLine,
+  PaymentRow,
   PaymentSheet,
 } from "@handijitcom/engine-project-and-records";
 
@@ -89,6 +91,21 @@ const registerPaymentOutputs = (
       throw constructionError("WRONG_STATUS", "Önce hakedişi hesaplayın.");
     return sheet;
   };
+  /**
+   * The sentence the report is signed with, of an objection written before the approval. The
+   * approval keeps the paper with it or without it; a later petition never touches the paper.
+   */
+  const reservationOf = ({ contract_role, id }: PaymentRow): string | null => {
+    const { petition_on } = data.db
+      .prepare(
+        `SELECT MIN(petition_on) AS petition_on FROM construction_objection
+          WHERE payment_id = ? AND closed_on IS NULL AND deleted_at IS NULL`
+      )
+      .get(id) as { petition_on: string | null };
+    return petition_on === null
+      ? null
+      : reservationText(contract_role, petition_on);
+  };
   const dataOf = (code: string, id: string, own: string) => {
     const sheet = ready(id);
     const { payment } = sheet;
@@ -127,28 +144,13 @@ const registerPaymentOutputs = (
         .filter(({ amount }) => amount !== 0)
         .map((row) => ({ ...row, percent: percentText(row.rate) })),
       signs: signsOf(contract),
-      reservation: null,
+      reservation: reservationOf(payment),
     };
   };
   const common = {
     title: (code: string) => (id: string) =>
       `${nameOf(code)} ${String(needPayment(world, id).no)}`,
     frozen: (id: string) => needPayment(world, id).status === "approved",
-    /** What the contractor wrote beside the signature: born after the paper was made. */
-    live: (id: string) => {
-      const petition = data.db
-        .prepare(
-          `SELECT petition_on FROM construction_objection
-            WHERE payment_id = ? AND deleted_at IS NULL ORDER BY petition_on LIMIT 1`
-        )
-        .get(id) as { petition_on: string } | undefined;
-      return {
-        reservation:
-          petition === undefined
-            ? null
-            : `İdareye verilen ${petition.petition_on.split("-").toReversed().join(".")} tarihli dilekçemde yazılı ihtirazı kayıtla.`,
-      };
-    },
   };
   for (const [code, layouts] of [
     ["payment-report", { A4: PAYMENT_REPORT }],
@@ -368,6 +370,8 @@ const registerPaymentOutputs = (
   outputs.register({
     code: "objection",
     layouts: { A4: OBJECTION_LETTER },
+    // The petition the approved report speaks of stays with it.
+    frozen: (id) => needObjection(id)["is_in_report"] === true,
     title: (id) =>
       `${nameOf("objection")} ${String(needPayment(world, needObjection(id)["payment"] as string).no)}`,
     data: (id, company) => {

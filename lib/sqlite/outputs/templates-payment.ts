@@ -222,7 +222,7 @@ ${field("Hakedişin tutarı (KDV hariç)", "{{totals.e | money}}", " hd-field--2
 ${field("Olması gereken tutar", "{{objection.claimed_amount | money}}", " hd-field--2")}
 ${field("Gerekçesi ve dayanağı", '<span class="hd-text">{{objection.reason}}</span>', FULL)}
 </div>
-<p>Hakedişi bu itirazımız saklı kalmak üzere imzalıyoruz; düzeltilmesini talep ederiz.</p>
+<p>Bu itirazımız saklıdır; hakedişin düzeltilmesini talep ederiz.</p>
 <div class="hd-signs"><div><div class="hd-sign__title">Yüklenici</div><div class="hd-sign__caption">{{contractor}}, kaşe ve imza</div></div></div>
 {{> footer}}`,
 };

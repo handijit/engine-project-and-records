@@ -1,4 +1,7 @@
-import { EXTRA_KINDS } from "@handijitcom/engine-project-and-records";
+import {
+  EXTRA_KINDS,
+  reservationText,
+} from "@handijitcom/engine-project-and-records";
 import type { PaymentSheet } from "@handijitcom/engine-project-and-records";
 import { describe, expect, it } from "vitest";
 
@@ -849,15 +852,72 @@ describe("the papers", () => {
     expect(papers.map((output) => print(site, output, payment))).toEqual(
       before
     );
-    // Only the reservation is added, once the petition is given.
-    site.add(OBJECTION, {
+    // A petition written after the approval is a paper of its own: not a byte of these moves.
+    const petition = site.add(OBJECTION, {
       payment: payment.id,
       petition_on: "2026-07-05",
       subject: "Miktar",
       reason: "Eksik ölçüm",
     });
-    expect(print(site, "payment-report", payment)).toContain(
-      "05.07.2026 tarihli dilekçemde yazılı ihtirazı kayıtla"
+    expect(papers.map((output) => print(site, output, payment))).toEqual(
+      before
+    );
+    expect(before.join("")).not.toContain("ihtirazı kayıtla");
+    expect(site.get(OBJECTION, petition.id)).toMatchObject({
+      is_in_report: false,
+    });
+    site.change(OBJECTION, petition, { petition_on: "2026-07-06" });
+    expect(papers.map((output) => print(site, output, payment))).toEqual(
+      before
+    );
+  });
+
+  it("carry the sentence of an objection written before the approval", () => {
+    const { site, contract, line } = openWall();
+    measured(site, contract, line, 100);
+    const payment = pay(site, contract);
+    calculate(site, payment);
+    const sentence =
+      "İdareye verilen 05.07.2026 tarihli dilekçemde yazılı ihtirazı kayıtla.";
+    expect(print(site, "payment-report", payment)).not.toContain(sentence);
+    const values = {
+      payment: payment.id,
+      petition_on: "2026-07-05",
+      subject: "Miktar",
+      reason: "Eksik ölçüm",
+    };
+    // One settled before the approval leaves nothing to reserve.
+    site.add(OBJECTION, {
+      ...values,
+      petition_on: "2026-07-04",
+      closed_on: "2026-07-05",
+    });
+    const petition = site.add(OBJECTION, values);
+    expect(print(site, "payment-report", payment)).toContain(sentence);
+    site.call("payment.approve", { id: payment.id });
+    const papers = () => [
+      print(site, "payment-report", payment),
+      print(site, "objection", petition),
+    ];
+    const before = papers();
+    expect(before[0]).toContain(sentence);
+    const kept = site.get(OBJECTION, petition.id) as Row;
+    expect(kept).toMatchObject({ is_in_report: true });
+    // The petition the report speaks of stands as it is; only its result is written.
+    expect(
+      site.changeProblem(OBJECTION, kept, { petition_on: "2026-07-01" })?.code
+    ).toBe("DOCUMENT_FINAL");
+    expect(site.remove(OBJECTION, kept)).toBe("DOCUMENT_FINAL");
+    site.change(OBJECTION, kept, {
+      closed_on: "2026-08-01",
+      result: "Kabul edildi",
+    });
+    expect(papers()).toEqual(before);
+  });
+
+  it("name the employer in the sentence of a subcontract", () => {
+    expect(reservationText("subcontract", "2026-07-05")).toBe(
+      "İşverene verilen 05.07.2026 tarihli dilekçemde yazılı ihtirazı kayıtla."
     );
   });
 

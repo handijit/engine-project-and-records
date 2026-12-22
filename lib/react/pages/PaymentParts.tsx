@@ -17,6 +17,7 @@ import {
   EXTRA_KINDS,
   monthText,
   readMonth,
+  reservationText,
 } from "@handijitcom/engine-project-and-records";
 import type {
   DeductionAmount,
@@ -25,10 +26,13 @@ import type {
   MissingIndex,
   PaymentCheck,
   PaymentLine,
+  PaymentRow,
   PaymentSheet,
+  PaymentState,
   PaymentTotals,
 } from "@handijitcom/engine-project-and-records";
 import {
+  Alert,
   Button,
   Checkbox,
   DataTable,
@@ -39,6 +43,7 @@ import {
   ScaledInput,
   Select,
   StatusBadge,
+  toast,
   TotalsList,
   UISize,
   UIVariant,
@@ -951,17 +956,48 @@ type Objection = Readonly<Record<string, unknown>> & {
   readonly subject: string;
   readonly claimed_amount: number | null;
   readonly closed_on: string | null;
+  /** The report was approved with it. */
+  readonly is_in_report: boolean;
 };
+
+const copySentence = async (text: string): Promise<void> => {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success("Cümle kopyalandı.");
+  } catch {
+    toast.error("Kopyalanamadı. Cümleyi seçip kendiniz kopyalayın.");
+  }
+};
+
+/** The sentence of a petition the approved report does not carry: it is written by hand. */
+const HandSentence = ({ text }: { readonly text: string }): ReactElement => (
+  <Alert tone="info" title="Onaylı rapor değişmez">
+    <p>Raporu henüz imzalamadıysanız imzanızın yanına şu cümleyi elle yazın:</p>
+    <p>
+      <strong>{text}</strong>
+    </p>
+    <Button
+      type="button"
+      variant={UIVariant.SECONDARY}
+      size={UISize.SMALL}
+      onClick={() => void copySentence(text)}
+    >
+      Cümleyi kopyala
+    </Button>
+  </Alert>
+);
 
 /** İtirazlar: the petitions against a payment and how they ended. */
 const ObjectionsCard = ({
   payment,
-  isDraft,
+  role,
+  status,
   isReadOnly,
   onChanged,
 }: {
   readonly payment: string;
-  readonly isDraft: boolean;
+  readonly role: PaymentRow["contract_role"];
+  readonly status: PaymentState;
   /** The contract is closed. */
   readonly isReadOnly: boolean;
   readonly onChanged: () => void;
@@ -969,135 +1005,156 @@ const ObjectionsCard = ({
   const { call, print } = useEngine();
   const [dialog, setDialog] = useState<Objection | "add" | null>(null);
   const load = useLoad(
-    () =>
-      call<Page<Objection>>("payment.objection:list", {
+    async () => ({
+      ...(await call<Page<Objection>>("payment.objection:list", {
         filters: { payment: [payment] },
         limit: 100,
-      }),
-    [payment]
+      })),
+      status,
+    }),
+    [payment, status]
   );
   const done = (): void => {
     setDialog(null);
     load.reload();
     onChanged();
   };
+  const isDraft = status === "draft";
+  const isApproved = status === "approved";
+  const add = isApproved ? "İtiraz yaz" : "İtirazım var";
+  // The rows as they were read before the approval do not say what the report was kept with.
+  const byHand =
+    load.data?.status === "approved"
+      ? load.data.rows.filter(
+          ({ closed_on, is_in_report }) => !is_in_report && closed_on === null
+        )
+      : [];
   return (
-    <TableCard
-      title="İtirazlar"
-      footer="İtiraz yazılınca hakediş raporuna ihtirazi kayıt cümlesi basılır."
-      {...(isDraft || isReadOnly
-        ? {}
-        : {
-            toolbar: (
-              <WriteButton
-                type="button"
-                variant={UIVariant.SECONDARY}
-                size={UISize.SMALL}
-                onClick={() => setDialog("add")}
-              >
-                İtiraz yaz
-              </WriteButton>
-            ),
-          })}
-    >
-      <PatternState
-        isLoading={load.isLoading && load.data === null}
-        error={load.error === null ? null : sayError(load.error)}
-        onRetry={load.reload}
-      >
-        <DataTable<Objection>
-          label="İtirazlar"
-          rows={[...(load.data?.rows ?? [])]}
-          getRowKey={(row) => row.id}
-          {...(isReadOnly ? {} : { onRowActivate: setDialog })}
-          emptyMessage={
-            isDraft
-              ? "İtiraz, hesaplanmış hakedişe yazılır."
-              : "Bu hakedişe itiraz yok."
-          }
-          columns={[
-            {
-              key: "day",
-              label: "Dilekçe tarihi",
-              render: (row) => formatDay(row.petition_on),
-            },
-            {
-              key: "subject",
-              label: "İtiraz edilen kalem",
-              isAlwaysVisible: true,
-              render: (row) => row.subject,
-            },
-            {
-              key: "amount",
-              label: "Olması gereken tutar",
-              isMoney: true,
-              render: (row) =>
-                row.claimed_amount === null
-                  ? ""
-                  : moneyText(row.claimed_amount),
-            },
-            {
-              key: "state",
-              label: "Durum",
-              render: (row) => (
-                <StatusBadge
-                  tone={row.closed_on === null ? "warning" : "success"}
+    <>
+      {byHand.map(({ id, petition_on }) => (
+        <HandSentence key={id} text={reservationText(role, petition_on)} />
+      ))}
+      <TableCard
+        title="İtirazlar"
+        footer={
+          isApproved
+            ? "Onaydan sonra yazılan dilekçe ayrı belgedir; rapor onaylandığı gibi kalır."
+            : "Onaydan önce yazılan itirazın ihtirazi kayıt cümlesi, onayla birlikte rapora girer."
+        }
+        {...(isDraft || isReadOnly
+          ? {}
+          : {
+              toolbar: (
+                <WriteButton
+                  type="button"
+                  variant={UIVariant.SECONDARY}
+                  size={UISize.SMALL}
+                  onClick={() => setDialog("add")}
                 >
-                  {row.closed_on === null
-                    ? "Sonuç bekliyor"
-                    : `Sonuçlandı, ${formatDay(row.closed_on)}`}
-                </StatusBadge>
+                  {add}
+                </WriteButton>
               ),
-            },
-            {
-              key: "actions",
-              srLabel: "İşlemler",
-              render: (row) => (
-                <span className="construction-row-actions">
-                  <Button
-                    type="button"
-                    variant={UIVariant.SECONDARY}
-                    size={UISize.XSMALL}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void print({ output: "objection", record: row.id });
-                    }}
+            })}
+      >
+        <PatternState
+          isLoading={load.isLoading && load.data === null}
+          error={load.error === null ? null : sayError(load.error)}
+          onRetry={load.reload}
+        >
+          <DataTable<Objection>
+            label="İtirazlar"
+            rows={[...(load.data?.rows ?? [])]}
+            getRowKey={(row) => row.id}
+            {...(isReadOnly ? {} : { onRowActivate: setDialog })}
+            emptyMessage={
+              isDraft
+                ? "İtiraz, hesaplanmış hakedişe yazılır."
+                : "Bu hakedişe itiraz yok."
+            }
+            columns={[
+              {
+                key: "day",
+                label: "Dilekçe tarihi",
+                render: (row) => formatDay(row.petition_on),
+              },
+              {
+                key: "subject",
+                label: "İtiraz edilen kalem",
+                isAlwaysVisible: true,
+                render: (row) => row.subject,
+              },
+              {
+                key: "amount",
+                label: "Olması gereken tutar",
+                isMoney: true,
+                render: (row) =>
+                  row.claimed_amount === null
+                    ? ""
+                    : moneyText(row.claimed_amount),
+              },
+              {
+                key: "state",
+                label: "Durum",
+                render: (row) => (
+                  <StatusBadge
+                    tone={row.closed_on === null ? "warning" : "success"}
                   >
-                    Dilekçeyi yazdır
-                  </Button>
-                  {!isReadOnly && (
-                    <RemoveButton
-                      channel="payment.objection"
-                      row={row}
-                      name={row.subject}
-                      onRemoved={done}
-                    />
-                  )}
-                </span>
-              ),
-            },
-          ]}
-        />
-      </PatternState>
-      {dialog !== null && (
-        <ProgramRecordDialog
-          record="objection"
-          row={dialog === "add" ? null : dialog}
-          fields={[
-            "petition_on",
-            "subject",
-            "claimed_amount",
-            "reason",
-            ...(dialog === "add" ? [] : ["closed_on", "result"]),
-          ]}
-          omitted={["payment"]}
-          initial={{ payment }}
-          title={dialog === "add" ? "İtiraz yaz" : "İtirazı düzenle"}
-          onClose={() => setDialog(null)}
-          onSaved={done}
-        />
-      )}
-    </TableCard>
+                    {row.closed_on === null
+                      ? "Sonuç bekliyor"
+                      : `Sonuçlandı, ${formatDay(row.closed_on)}`}
+                  </StatusBadge>
+                ),
+              },
+              {
+                key: "actions",
+                srLabel: "İşlemler",
+                render: (row) => (
+                  <span className="construction-row-actions">
+                    <Button
+                      type="button"
+                      variant={UIVariant.SECONDARY}
+                      size={UISize.XSMALL}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void print({ output: "objection", record: row.id });
+                      }}
+                    >
+                      Dilekçeyi yazdır
+                    </Button>
+                    {!isReadOnly && !row.is_in_report && (
+                      <RemoveButton
+                        channel="payment.objection"
+                        row={row}
+                        name={row.subject}
+                        onRemoved={done}
+                      />
+                    )}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        </PatternState>
+        {dialog !== null && (
+          <ProgramRecordDialog
+            record="objection"
+            row={dialog === "add" ? null : dialog}
+            fields={[
+              "petition_on",
+              "subject",
+              "claimed_amount",
+              "reason",
+              ...(dialog === "add" ? [] : ["closed_on", "result"]),
+            ]}
+            omitted={["payment"]}
+            initial={{ payment }}
+            title={dialog === "add" ? add : "İtirazı düzenle"}
+            onClose={() => setDialog(null)}
+            onSaved={done}
+          />
+        )}
+      </TableCard>
+    </>
   );
 };
 
