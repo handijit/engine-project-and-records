@@ -84,6 +84,22 @@ const openSite = (options: TestWorldOptions = {}) => {
         kind: "private",
         ...more,
       }),
+    firm: (name: string, kind = "administration"): Row =>
+      add("party.account", { name, kind }),
+    /** A public contract of 10.000.000 TL with its administration. */
+    contract: (more: Values = {}): Row =>
+      add("contract.contract", {
+        name: "Okul binası",
+        ...("employer" in more || more["role"] === "subcontract"
+          ? {}
+          : { employer: add("party.account", { name: "İdare" }).id }),
+        is_public: true,
+        announced_on: "2026-01-10",
+        signed_on: "2026-03-01",
+        end_on: "2027-02-28",
+        amount: 1_000_000_000,
+        ...more,
+      }),
     item: (list: Row, code: string, price: number, more: Values = {}): Row =>
       add("pricebook.item", {
         price_list: list.id,

@@ -18,6 +18,18 @@ export type {
 export type { ListKind } from "./shared/ready-lists";
 export { plainWord, READY_LISTS } from "./shared/ready-lists";
 export {
+  CONTRACT,
+  CONTRACT_KINDS,
+  CONTRACT_LINE,
+  CONTRACT_ROLES,
+  CONTRACT_STATE_TONES,
+  CONTRACT_STATES,
+  DEDUCTION,
+  DEDUCTION_TEMPLATE,
+  ESCALATION_B,
+} from "./shared/records/contract";
+export type { ContractState } from "./shared/records/contract";
+export {
   ESTIMATE,
   ESTIMATE_LINE,
   ESTIMATE_STATE_TONES,
@@ -34,6 +46,37 @@ export {
   PRICE_LIST,
   PRICE_LIST_KINDS,
 } from "./shared/records/pricebook";
+export { FIRM, FIRM_KINDS } from "./shared/records/party";
+export {
+  dayAfter,
+  doneAmount,
+  isShared,
+  lineTotal,
+  monthsBetween,
+  sharesOf,
+} from "./shared/rules/contract";
+export type {
+  Coefficient,
+  ContractLine,
+  ContractValue,
+  LineValue,
+  ScheduleMonth,
+} from "./shared/rules/contract";
+export {
+  DEDUCTION_BASES,
+  DEDUCTION_KINDS,
+  DEDUCTION_TEMPLATES,
+  deductionsFor,
+  READY_DEDUCTIONS,
+  templateFor,
+} from "./shared/rules/deduction";
+export type {
+  Deduction,
+  DeductionBase,
+  DeductionContract,
+  DeductionKind,
+  DeductionTemplate,
+} from "./shared/rules/deduction";
 export { analysisPrice } from "./shared/rules/analysis";
 export type { AnalysisLine, AnalysisPrice } from "./shared/rules/analysis";
 export { compareEstimates } from "./shared/rules/estimate";

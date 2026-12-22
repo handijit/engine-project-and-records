@@ -1,29 +1,18 @@
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
-import type { GridChange, GridColumn } from "@handijitcom/app-kit/react";
+import { useEngine } from "@handijitcom/app-kit/program-react";
+import type { GridColumn } from "@handijitcom/app-kit/react";
 import { TableCard, WriteButton } from "@handijitcom/app-kit/react";
 import type { SheetLine } from "@handijitcom/engine-project-and-records";
 import { Button, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
-import { useRef, useState } from "react";
 
-import { LIST_LIMIT, moneyText, priceText, qtyText } from "../kit";
-import type { Named, Page } from "../kit";
+import { moneyText, priceText, qtyText } from "../kit";
+import { groupColumn, useGroupNames } from "../parts/groups";
 import { cellText, parseCell, Sheet } from "../parts/sheet";
+import { useSheetRows } from "../parts/sheet-rows";
+import type { SheetRow } from "../parts/sheet-rows";
 import { RemoveButton } from "../parts/small-list";
 
-/** A row of the sheet; one not kept yet has no id. */
-type Row = Omit<SheetLine, "id"> & {
-  readonly id: string | null;
-  readonly key: string;
-};
-
-const lower = (text: string): string => text.trim().toLocaleLowerCase("tr");
-
-/** The one group whose name begins as typed, else what was typed. */
-const groupOf = (typed: string, groups: readonly string[]): string => {
-  const found = groups.filter((name) => lower(name).startsWith(lower(typed)));
-  return found.length === 1 ? (found[0] as string) : typed.trim();
-};
+type Row = SheetRow<SheetLine>;
 
 /** An estimate's works as a spreadsheet; a change is kept at once. */
 const EstimateSheet = ({
@@ -48,109 +37,43 @@ const EstimateSheet = ({
   readonly onReplaced: () => void;
 }): ReactElement => {
   const { call } = useEngine();
-  const [rows, setRows] = useState<readonly Row[]>(() =>
-    lines.map((line) => ({ ...line, key: line.id }))
-  );
-  // The rows as last answered: a cell typed while the one before is being kept waits for its
-  // version, and for the id of a new line.
-  const latest = useRef(rows);
-  const saving = useRef<Promise<void>>(Promise.resolve());
-  const change = (next: (rows: readonly Row[]) => readonly Row[]): void => {
-    latest.current = next(latest.current);
-    setRows(latest.current);
-  };
-  const groups = useLoad(
-    () => call<Page<Named>>("pricebook.work-group:list", { limit: LIST_LIMIT }),
-    []
-  );
-  const names = [
-    ...new Set([
-      ...rows.map(({ group_name }) => group_name),
-      ...(groups.data?.rows ?? []).map(({ name }) => name),
-    ]),
-  ].filter((name) => name !== "");
-  const isWaiting = rows.some(({ id }) => id === null);
-  const add = (): void => {
-    if (isWaiting) return;
-    change((all) => [
-      ...all,
-      {
-        key: `new-${String(rows.length)}-${String(Date.now())}`,
-        id: null,
-        version: 0,
-        group_name: all.at(-1)?.group_name ?? "",
-        item: "",
-        code: "",
-        description: "",
-        unit: "",
-        qty: 0,
-        unit_price: 0,
-        amount: 0,
-        measure_count: 0,
-      },
-    ]);
-  };
-  const put = (key: string, patch: Partial<Row>): void =>
-    change((all) =>
-      all.map((row) => (row.key === key ? { ...row, ...patch } : row))
-    );
-  const keep = async (key: string, typed: Partial<Row>): Promise<void> => {
-    const row = latest.current.find((each) => each.key === key);
-    if (row === undefined) return;
-    const patch = {
-      ...typed,
-      ...("qty" in typed ? { qty: typed.qty ?? 0 } : {}),
-    };
-    if (row.id === null) {
-      put(key, patch);
-      const { group_name, code, qty } = { ...row, ...patch };
+  const { add, drop, isWaiting, rows, save } = useSheetRows<SheetLine>({
+    lines,
+    blank: (last) => ({
+      version: 0,
+      group_name: last?.group_name ?? "",
+      item: "",
+      code: "",
+      description: "",
+      unit: "",
+      qty: 0,
+      unit_price: 0,
+      amount: 0,
+      measure_count: 0,
+    }),
+    keep: ({ id, version, ...row }, typed) => {
+      const patch = {
+        ...typed,
+        ...("qty" in typed ? { qty: typed.qty ?? 0 } : {}),
+      };
+      const { code, group_name, qty } = { ...row, ...patch };
+      if (id !== null)
+        return call<SheetLine>("estimate.line:save", { id, version, ...patch });
       // A new line is kept once it has its group and its item.
-      if (group_name === "" || code === "") return;
-      put(
-        key,
-        await call<SheetLine>("estimate.line:save", {
-          estimate,
-          group_name,
-          code,
-          qty,
-        })
-      );
-    } else
-      put(
-        key,
-        await call<SheetLine>("estimate.line:save", {
-          id: row.id,
-          version: row.version,
-          ...patch,
-        })
-      );
-    onChanged();
-  };
-  const save = (changes: readonly GridChange<Row>[]): Promise<void> => {
-    const patches = new Map<string, Partial<Row>>();
-    for (const { columnKey, rowKey, value } of changes)
-      patches.set(rowKey, { ...patches.get(rowKey), [columnKey]: value });
-    const done = saving.current.then(async () => {
-      for (const [key, typed] of patches) await keep(key, typed);
-    });
-    // The next cell is kept whatever became of this one.
-    saving.current = done.catch(() => undefined);
-    return done;
-  };
-  const columns: readonly GridColumn<Row>[] = [
-    {
-      key: "group_name",
-      label: "İş grubu",
-      width: "minmax(120px, 1.2fr)",
-      render: (row) => row.group_name,
-      edit: {
-        text: (row) => row.group_name,
-        parse: (text) =>
-          text.trim() === ""
-            ? { error: "İş grubunu yazın." }
-            : { value: groupOf(text, names) },
-      },
+      return group_name === "" || code === ""
+        ? null
+        : call<SheetLine>("estimate.line:save", {
+            estimate,
+            group_name,
+            code,
+            qty,
+          });
     },
+    onKept: onChanged,
+  });
+  const groups = useGroupNames(rows);
+  const columns: readonly GridColumn<Row>[] = [
+    groupColumn<Row>(groups),
     {
       key: "code",
       label: "Poz no",
@@ -244,10 +167,7 @@ const EstimateSheet = ({
         isReadOnly={isReadOnly}
         onChange={save}
         onAddRow={add}
-        onRemoveRow={(row) => {
-          if (row.id === null)
-            change((all) => all.filter(({ key }) => key !== row.key));
-        }}
+        onRemoveRow={drop}
         empty={{
           title: "Bu keşifte henüz poz yok.",
           description:

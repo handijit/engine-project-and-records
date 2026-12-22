@@ -18,6 +18,8 @@ const MESSAGE_TEXTS: readonly MessageText[] = Object.freeze([]);
 const SETTING_DEFAULTS: Readonly<Record<string, JsonValue>> = Object.freeze({
   /** Whether the small lists were given their first names: once, the rest is the user's. */
   "pricebook.ready": false,
+  /** The same of the deduction templates. */
+  "contract.ready": false,
 });
 
 export type { MessageText };

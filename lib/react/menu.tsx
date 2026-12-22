@@ -1,6 +1,13 @@
 import type { MenuItemId } from "@handijitcom/engine-project-and-records";
 import type { ReactNode } from "react";
-import { BarChart, Calculator, Gear, House, Tags } from "react-bootstrap-icons";
+import {
+  BarChart,
+  Briefcase,
+  Calculator,
+  Gear,
+  House,
+  Tags,
+} from "react-bootstrap-icons";
 
 import type { Route } from "./routes";
 
@@ -15,6 +22,17 @@ type MenuItem = {
 /** Every item of the sidebar; the program's menu names those it has, in its order. */
 const MENU: Readonly<Record<MenuItemId, MenuItem>> = {
   today: { label: "Bugün", route: { view: "today" }, icon: <House /> },
+  contracts: {
+    label: "Sözleşmeler",
+    route: { view: "contracts" },
+    matches: [
+      "contract",
+      "contract-new",
+      "contract-import",
+      "contract-opening",
+    ],
+    icon: <Briefcase />,
+  },
   estimates: {
     label: "Keşifler",
     route: { view: "estimates" },

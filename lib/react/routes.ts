@@ -6,6 +6,15 @@ type ItemsTab =
 type EstimatesTab = "draft" | "transferred" | "final" | "all";
 type EstimateTab = "lines" | "materials" | "revisions" | "papers";
 
+type ContractsTab =
+  | "active"
+  | "provisional_accepted"
+  | "final_accepted"
+  | "all"
+  | "firms"
+  | "templates";
+type ContractTab = "summary" | "lines" | "payments" | "schedule" | "subs";
+
 /** Every screen of the program: one route per screen, a record's page carries its id. */
 type Route =
   | { readonly view: "today" }
@@ -40,9 +49,39 @@ type Route =
       /** The estimate's line that is measured. */
       readonly line: string;
     }
+  | { readonly view: "contracts"; readonly tab?: ContractsTab }
+  | {
+      readonly view: "contract";
+      readonly id: string;
+      readonly tab?: ContractTab;
+    }
+  | {
+      readonly view: "contract-new";
+      /** The main contract a subcontract is opened under. */
+      readonly parent?: string;
+      /** The estimate its lines come from. */
+      readonly estimate?: string;
+    }
+  | {
+      readonly view: "contract-import";
+      /** The contract the bid schedule is read into. */
+      readonly id: string;
+    }
+  | {
+      readonly view: "contract-opening";
+      /** The contract whose earlier payments are written. */
+      readonly id: string;
+    }
   | { readonly view: "reports" }
   | { readonly view: "report"; readonly id: string }
   | { readonly view: "import" }
   | { readonly view: "settings"; readonly section?: SettingsSectionId };
 
-export type { EstimatesTab, EstimateTab, ItemsTab, Route };
+export type {
+  ContractsTab,
+  ContractTab,
+  EstimatesTab,
+  EstimateTab,
+  ItemsTab,
+  Route,
+};

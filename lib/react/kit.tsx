@@ -1,4 +1,8 @@
-import { formatMoney, totalText } from "@handijitcom/app-kit";
+import {
+  formatMoney,
+  ProgramRefusalError,
+  totalText,
+} from "@handijitcom/app-kit";
 import { useNavigation, useOnScreen } from "@handijitcom/app-kit/react";
 import type { FieldRenderer } from "@handijitcom/app-kit/records";
 import {
@@ -53,6 +57,10 @@ const qtyText = (qty4: number | null): string =>
     ? ""
     : (qty4 / 10_000).toLocaleString("tr", { maximumFractionDigits: 4 });
 
+/** A share as a percent, `%3` or `%0,948`. */
+const rateText = (ratio6: number | null): string =>
+  ratio6 === null ? "Elle" : `%${qtyText(ratio6)}`;
+
 const labelIn = (
   options: readonly { readonly value: string; readonly label: string }[],
   value: string
@@ -66,6 +74,14 @@ const act = async (work: () => Promise<unknown>): Promise<void> => {
     toast.error(sayError(cause));
   }
 };
+
+/** The fields a refusal names, by the first message of each. */
+const refusedFields = (cause: unknown): Readonly<Record<string, string>> =>
+  cause instanceof ProgramRefusalError
+    ? Object.fromEntries(
+        cause.fields.map(({ field, message }) => [field, message])
+      )
+    : {};
 
 /** Where a screen goes once a save is answered: whoever opened another page meanwhile stays there. */
 const useLanding = (): ((route: Route) => void) => {
@@ -136,7 +152,9 @@ export {
   moneyText,
   priceText,
   qtyText,
+  rateText,
   ratioText,
+  refusedFields,
   SOURCE_EDITOR,
   UNIT_EDITOR,
   useLanding,

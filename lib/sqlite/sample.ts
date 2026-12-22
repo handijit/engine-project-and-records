@@ -1,5 +1,6 @@
 import type { SampleScript } from "@handijitcom/engine-kit/sqlite";
 
+import { sampleContracts } from "./sample-contract";
 import { SAMPLE_ESTIMATE } from "./sample-estimate";
 import { SAMPLE_ITEMS, SAMPLE_RATES } from "./sample-items";
 
@@ -24,11 +25,11 @@ const monthBefore = (today: string, back: number): string => {
   return `${String((month % 12) + 1).padStart(2, "0")}.${String(Math.floor(month / 12))}`;
 };
 
-/** The school's estimate, and a revision of it with a longer enclosing wall. */
+/** The school's estimate; the contract is made of it. */
 const sampleEstimate = (
   call: Parameters<SampleScript>[0],
   price_list: string
-): void => {
+): string => {
   const saved = (channel: string, values: object) =>
     (call(channel, values) as { row: { id: string; version: number } }).row;
   const estimate = saved("estimate.estimate:save", {
@@ -59,10 +60,18 @@ const sampleEstimate = (
         ),
       });
   }
+  return estimate;
+};
+
+/** What the school needs beyond its contract: a revision with a longer enclosing wall. */
+const sampleRevision = (
+  call: Parameters<SampleScript>[0],
+  estimate: string
+): void => {
   const { id: revision } = call("estimate.revise", { estimate }) as {
     id: string;
   };
-  saved("estimate.line:save", {
+  call("estimate.line:save", {
     estimate: revision,
     group_name: "Çevre düzenleme işleri",
     code: "ÖR.11.003",
@@ -72,7 +81,8 @@ const sampleEstimate = (
 
 /**
  * The sample (engine document section 10): a price list of a school's works with its rates, two
- * new unit prices, six months of indices and the school's estimate with its revision. Every price and every index in it is made up.
+ * new unit prices, six months of indices, the school's estimate with its revision, its contract
+ * and its two subcontracts. Every price, index and firm in it is made up.
  */
 const CONSTRUCTION_SAMPLE: SampleScript = (call, { today }) => {
   const save = (record: string, values: object): string =>
@@ -129,7 +139,13 @@ const CONSTRUCTION_SAMPLE: SampleScript = (call, { today }) => {
         month: monthBefore(today, back),
         value: Math.round(first * growth ** (6 - back) * 1_000_000),
       });
-  sampleEstimate(call, list);
+  const estimate = sampleEstimate(call, list);
+  sampleContracts(call, {
+    today,
+    estimate,
+    indices: INDICES.map(([name]) => name),
+  });
+  sampleRevision(call, estimate);
 };
 
 export { CONSTRUCTION_SAMPLE };

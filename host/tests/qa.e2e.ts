@@ -14,7 +14,7 @@ import { test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { PROGRAM } from "../program";
-import { menu, openEstimate, settings } from "./drive";
+import { menu, openContract, openEstimate, settings } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
 /** qa hands its structural page; the program's page is Playwright's. */
@@ -28,6 +28,40 @@ const section = (name: string) => ({
 /** Every screen of the engine, with its tabs and dialogs. */
 const ROUTES = [
   { name: "Bugün", open: { menu: "Bugün" } },
+  { name: "Sözleşmeler", open: { menu: "Sözleşmeler" } },
+  ...["Geçici kabul", "Firmalar", "Kesinti şablonları"].map((name) => ({
+    name: `Sözleşmeler: ${name}`,
+    open: async (page: QaPage) => {
+      await menu(asPage(page), "Sözleşmeler");
+      await asPage(page).getByRole("tab", { name }).click();
+    },
+  })),
+  {
+    name: "Yeni sözleşme",
+    open: async (page: QaPage) => {
+      await menu(asPage(page), "Sözleşmeler");
+      await asPage(page).getByRole("button", { name: "Yeni sözleşme" }).click();
+    },
+  },
+  ...["Özet", "Kalemler", "Hakedişler", "İş programı", "Taşeronlar"].map(
+    (name) => ({
+      name: `Sözleşme: ${name}`,
+      open: async (page: QaPage) => {
+        await openContract(asPage(page));
+        await asPage(page).getByRole("tab", { name }).click();
+      },
+    })
+  ),
+  {
+    name: "Önceki hakedişler",
+    open: async (page: QaPage) => {
+      await openContract(asPage(page));
+      await asPage(page).getByRole("tab", { name: "Hakedişler" }).click();
+      await asPage(page)
+        .getByRole("button", { name: "Önceki hakedişleri gir" })
+        .click();
+    },
+  },
   { name: "Keşifler", open: { menu: "Keşifler" } },
   {
     name: "Keşif",

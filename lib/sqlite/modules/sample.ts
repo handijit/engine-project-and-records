@@ -27,6 +27,10 @@ const sampleModule = (
         ["construction_analysis_line", "item_id"],
         ["construction_estimate_line", "estimate_id"],
         ["construction_quantity_line", "owner_id"],
+        ["construction_contract_line", "contract_id"],
+        ["construction_deduction_def", "contract_id"],
+        ["construction_escalation_coef", "contract_id"],
+        ["construction_schedule", "contract_id"],
       ],
     },
   });
@@ -34,7 +38,7 @@ const sampleModule = (
   return {
     ...sample,
     [SAMPLE_CHANNELS.load]: (input) => {
-      // The small lists are the business's own: they stay when the sample goes.
+      // The small lists and the templates are the business's own: they stay when the sample goes.
       context.transaction(() => writeReadyLists(world));
       return load(input);
     },

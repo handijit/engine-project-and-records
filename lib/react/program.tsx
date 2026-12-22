@@ -16,10 +16,15 @@ import type { FC, ReactNode } from "react";
 
 import { HELP } from "./help";
 import { MENU, SETTINGS_ITEM } from "./menu";
+import { ContractImportPage } from "./pages/ContractImportPage";
+import { ContractNewPage } from "./pages/ContractNewPage";
+import { ContractPage } from "./pages/ContractPage";
+import { ContractsPage } from "./pages/ContractsPage";
 import { EstimateImportPage } from "./pages/EstimateImportPage";
 import { EstimatePage } from "./pages/EstimatePage";
 import { EstimatesPage } from "./pages/EstimatesPage";
 import { ItemsPage } from "./pages/ItemsPage";
+import { OpeningPage } from "./pages/OpeningPage";
 import { PriceImportPage } from "./pages/PriceImportPage";
 import { ReportDetailScreen, ReportsScreen } from "./pages/ReportsScreen";
 import { SettingsScreen } from "./pages/SettingsScreen";
@@ -96,6 +101,40 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
         );
       case "take-off":
         return <TakeOffPage key={route.line} line={route.line} />;
+      case "contracts":
+        return (
+          <ContractsPage
+            key={imports}
+            {...(route.tab === undefined ? {} : { tab: route.tab })}
+          />
+        );
+      case "contract":
+        return (
+          <ContractPage
+            key={`${route.id}-${String(imports)}`}
+            id={route.id}
+            {...(route.tab === undefined ? {} : { tab: route.tab })}
+          />
+        );
+      case "contract-new":
+        return (
+          <ContractNewPage
+            key={`${route.parent ?? ""}-${route.estimate ?? ""}`}
+            {...(route.parent === undefined ? {} : { parent: route.parent })}
+            {...(route.estimate === undefined
+              ? {}
+              : { estimate: route.estimate })}
+          />
+        );
+      case "contract-import":
+        return (
+          <ContractImportPage
+            id={route.id}
+            onDone={() => setImports((count) => count + 1)}
+          />
+        );
+      case "contract-opening":
+        return <OpeningPage key={route.id} id={route.id} />;
       case "reports":
         return <ReportsScreen />;
       case "report":
@@ -122,13 +161,20 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
       settings={SETTINGS_ITEM}
       search={
         <ProgramSearch<Route>
-          placeholder="Poz, tanım ya da keşif ara"
+          placeholder="Sözleşme, keşif ya da poz ara"
           routeOf={({ id, kind }) =>
             kind === "item"
               ? { view: "items", item: String(id) }
-              : { view: "estimate", id: String(id) }
+              : {
+                  view: kind === "contract" ? "contract" : "estimate",
+                  id: String(id),
+                }
           }
-          kindLabels={{ item: "Poz", estimate: "Keşif" }}
+          kindLabels={{
+            contract: "Sözleşme",
+            item: "Poz",
+            estimate: "Keşif",
+          }}
         />
       }
       help={HELP}

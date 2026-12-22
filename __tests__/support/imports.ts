@@ -64,6 +64,42 @@ const IMPORT_FILES: readonly ImportFile[] = [
     ],
     kept: { group_name: "Duvar işleri", code: "D.1", qty: 12_345_000 },
   },
+  {
+    label: "Firmalar",
+    channel: "party.account",
+    headers: ["Firma Adı", "Tür", "Vergi No", "Telefon"],
+    row: [
+      word("Kaya Yapı Ltd. Şti."),
+      word("Taşeron"),
+      word("1234567890"),
+      word("0532 111 22 33"),
+    ],
+    kept: { name: "Kaya Yapı Ltd. Şti.", kind: "subcontractor" },
+  },
+  {
+    label: "Sözleşme kalemleri",
+    channel: "contract.line",
+    headers: [
+      "Sözleşme No",
+      "İş Grubu",
+      "Sıra No",
+      "Yapılacak İşin Adı",
+      "Ölçü Birimi",
+      "Miktarı",
+      "Teklif Birim Fiyatı",
+    ],
+    row: [
+      word("SZL-000001"),
+      word("duvar işleri"),
+      word("D.1"),
+      word("Tuğla duvar yapılması"),
+      word("m2"),
+      amount(1234.5),
+      amount(812.4),
+    ],
+    // 1.234,5 × 812,40
+    kept: { unit: "m²", contract_qty: 12_345_000, amount: 100_290_780 },
+  },
 ];
 
 export type { ImportFile };

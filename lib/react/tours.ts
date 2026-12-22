@@ -25,6 +25,15 @@ const TOURS: readonly GuidedTour<Route>[] = [
         route: { view: "today" },
       },
       {
+        id: "contracts",
+        target: menu("Sözleşmeler"),
+        title: "Sözleşmeler",
+        content:
+          "Ana sözleşmeler ve taşeronlar; kalemleri, kesintileri ve iş programı sözleşmenin sayfasındadır.",
+        placement: "right",
+        route: { view: "contracts" },
+      },
+      {
         id: "estimates",
         target: menu("Keşifler"),
         title: "Keşifler",

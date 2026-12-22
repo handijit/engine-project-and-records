@@ -24,6 +24,13 @@ export const settings = async (page: Page, section: string): Promise<void> => {
     .click();
 };
 
+/** Opens the sample's main contract. */
+export const openContract = async (page: Page): Promise<void> => {
+  await menu(page, "Sözleşmeler");
+  await page.getByText("24 derslikli okul binası").first().click();
+  await page.getByRole("tab", { name: "İş programı" }).waitFor();
+};
+
 /** Opens the sample's estimate being worked on. */
 export const openEstimate = async (page: Page): Promise<void> => {
   await menu(page, "Keşifler");

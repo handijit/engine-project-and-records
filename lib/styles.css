@@ -25,3 +25,20 @@
 .construction-note {
   color: var(--hd-text-2);
 }
+
+/* A record's facts in columns, name over value. */
+.construction-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--hd-space-4);
+  margin: 0;
+}
+
+.construction-facts dt {
+  color: var(--hd-text-2);
+}
+
+.construction-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

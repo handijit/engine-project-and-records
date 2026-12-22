@@ -6,11 +6,11 @@ import {
   ImportWizard,
   recordTerms,
 } from "@handijitcom/app-kit/records";
-import type { ImportSheet } from "@handijitcom/app-kit/records";
 import type { RecordDefinition } from "@handijitcom/engine-kit";
 import { omit } from "@handijitcom/engine-project-and-records";
-import { toast } from "@handijitcom/ui";
 import type { ReactElement } from "react";
+
+import { pickFile } from "./pick-file";
 
 type Request = Parameters<
   ReturnType<typeof createRecordClient>["importPreview"]
@@ -87,37 +87,6 @@ const ImportInto = ({
     fields: omit(record.fields, field, ...omitted),
   };
   const rows = createRecordClient(record, client.answer);
-  const pick = async (): Promise<ImportSheet | null> => {
-    const { fileName, sheets, error } = await client.transfer.readSheet({
-      withTime: true,
-    });
-    if (error !== null) throw new Error(error);
-    if (fileName === null) {
-      toast.info("Dosya seçilmedi.");
-      return null;
-    }
-    const filled = sheets
-      .filter((sheet) => sheet.rows.length > 0)
-      .map((sheet) => {
-        const [header = [], ...body] = sheet.rows;
-        return {
-          name: sheet.name,
-          headers: header.map((cell) => (cell === null ? "" : String(cell))),
-          rows: body,
-        };
-      });
-    const [first] = filled;
-    if (first === undefined)
-      throw new Error(
-        "Bu dosyada satır yok. Başlıkları ve pozları olan bir dosya seçin."
-      );
-    return {
-      fileName,
-      headers: first.headers,
-      rows: first.rows,
-      ...(filled.length < 2 ? {} : { sheets: filled }),
-    };
-  };
   const end = (outcome: ImportOutcome): void => {
     onDone();
     if (outcome !== "undone") onWritten();
@@ -133,7 +102,7 @@ const ImportInto = ({
           rows.importCommit(intoOwner(request, field, name)),
         importUndo: rows.importUndo,
       }}
-      pickImport={pick}
+      pickImport={() => pickFile(client.transfer)}
       onDone={end}
       onCancel={onCancel}
       intro={<p>{introOf(name)}</p>}

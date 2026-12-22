@@ -50,6 +50,7 @@ describe.each(IMPORT_FILES)("a file of $label", (file) => {
       site.item(list, "D.1", 100);
       site.add("estimate.estimate", { name: "Okul", price_list: list.id });
     }
+    if (file.channel === "contract.line") site.contract();
     const request = requestOf(file, [row]);
     expect(
       site.answer(`${file.channel}:import-preview`, request)

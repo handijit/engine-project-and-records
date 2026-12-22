@@ -10,7 +10,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { four, openSite } from "../support/construction";
-import type { Site } from "../support/construction";
+import type { Row, Site } from "../support/construction";
 
 const open = (): Site => openSite({ sector: { sample: CONSTRUCTION_SAMPLE } });
 /** Every row of the file but the journal's and the undo's own. */
@@ -48,7 +48,7 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
     const { rows } = site.list("estimate.estimate");
     expect(rows).toMatchObject([
       { revision: 2, status: "draft", line_count: 41 },
-      { revision: 1, status: "final", line_count: 40 },
+      { revision: 1, status: "transferred", line_count: 40 },
     ]);
     const { lines } = site.call<{ lines: { code: string; qty: number }[] }>(
       "estimate.sheet",
@@ -58,6 +58,37 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
     expect(lines.find(({ code }) => code === "ÖR.02.002")?.qty).toBe(
       four(860.424)
     );
+  });
+
+  it("has the school's contract and its two subcontracts", () => {
+    const site = open();
+    site.call("sample.load");
+    const { rows } = site.list("contract.contract");
+    expect(rows).toMatchObject([
+      { kind: "lump_sum", amount: 185_000_000, line_total: 185_000_000 },
+      { role: "subcontract", line_count: 3 },
+      {
+        role: "main",
+        line_count: 40,
+        signed_on: "2026-05-01",
+        due_on: "2027-10-31",
+        base_index_month: "03.2026",
+      },
+    ]);
+    for (const { amount, id, line_total } of rows) {
+      expect(line_total).toBe(amount);
+      const taken = site.list("contract.deduction", {
+        filters: { contract: [id] },
+      }).rows;
+      expect(taken.every(({ is_confirmed }) => is_confirmed)).toBe(true);
+    }
+    const { schedule } = site.call<{
+      schedule: { planned_amount: number }[];
+    }>("contract.terms", { contract: rows[2]?.id });
+    expect(schedule).toHaveLength(18);
+    expect(
+      schedule.reduce((sum, { planned_amount }) => sum + planned_amount, 0)
+    ).toBe(rows[2]?.["amount"]);
   });
 
   it("leaves the file as it was before it", () => {
@@ -126,8 +157,11 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
         registry: moduleTables(CONSTRUCTION_MIGRATION_CHAIN),
         clear: () => site.call("sample.clear"),
         holders: ["construction_price_list"],
-        // An item the business used stays without the sample's own estimates.
-        apart: ["construction_estimate_line.item_id"],
+        // An item the business used stays without the sample's own estimates and contracts.
+        apart: [
+          "construction_estimate_line.item_id",
+          "construction_contract_line.item_id",
+        ],
       })
     ).toEqual([]);
     expect(site.list("estimate.estimate").rows).toMatchObject([
@@ -138,5 +172,42 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
       qty: four(6),
       measure_count: 1,
     });
+  });
+
+  it("keeps the contract a subcontract of the business hangs on, whole", () => {
+    const site = open();
+    site.call("sample.load");
+    const main = site
+      .list("contract.contract", { filters: { role: ["main"] } })
+      .rows.at(0) as Row;
+    const ofMain = { filters: { contract: [main.id] } };
+    const taken = site.list("contract.deduction", ofMain).total;
+    expect(taken).toBeGreaterThan(5);
+    const own = site.contract({
+      name: "Boya işleri",
+      role: "subcontract",
+      parent: main.id,
+      contractor: site.firm("Renk Boya", "subcontractor").id,
+      is_public: false,
+    });
+    expect(
+      auditSampleRemoval({
+        data: site.engine().data,
+        registry: moduleTables(CONSTRUCTION_MIGRATION_CHAIN),
+        clear: () => site.call("sample.clear"),
+        holders: ["construction_price_list"],
+        apart: [
+          "construction_estimate_line.item_id",
+          // The sample's own subcontracts go.
+          "construction_contract.parent_contract_id",
+          "construction_contract_line.parent_line_id",
+        ],
+      })
+    ).toEqual([]);
+    expect(site.list("contract.contract").rows).toMatchObject([
+      { id: own.id },
+      { id: main.id, line_count: 40, amount: main["amount"] },
+    ]);
+    expect(site.list("contract.deduction", ofMain).total).toBe(taken);
   });
 });

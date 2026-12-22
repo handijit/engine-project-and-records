@@ -573,6 +573,13 @@ const EstimatePage = ({
                   onSelect: () => setDialog("edit"),
                 },
                 {
+                  id: "to-contract",
+                  label: "Sözleşmeye aktar",
+                  isWrite: true,
+                  onSelect: () =>
+                    navigation.navigate({ view: "contract-new", estimate: id }),
+                },
+                {
                   id: "import",
                   label: "Pozları dosyadan al",
                   isWrite: true,

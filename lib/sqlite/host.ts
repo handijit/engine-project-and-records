@@ -9,9 +9,11 @@ import type {
 } from "@handijitcom/engine-kit/sqlite";
 
 import { CONSTRUCTION_MIGRATION_CHAIN } from "./chain";
+import { contractModule } from "./modules/contract";
 import { coreModule } from "./modules/core";
 import { dashboardModule } from "./modules/dashboard";
 import { estimateModule } from "./modules/estimate";
+import { partyModule } from "./modules/party";
 import { pricebookModule } from "./modules/pricebook";
 import { quantityModule } from "./modules/quantity";
 import { sampleModule } from "./modules/sample";
@@ -69,6 +71,8 @@ const createConstructionDataHost = ({
         ...pricebookModule(world),
         ...quantityModule(world),
         ...estimateModule(world),
+        ...partyModule(world),
+        ...contractModule(world),
         ...transferModule(world),
         ...sampleModule(world, sector.sample ?? NO_SAMPLE),
         ...sector.operations?.(world),

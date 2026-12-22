@@ -21,6 +21,8 @@ import type {
 } from "@handijitcom/engine-project-and-records";
 import { z } from "zod";
 
+import { needOpen } from "../contract";
+import { linesFromEstimate } from "../contract-lines";
 import { registerEstimateOutputs } from "../outputs/estimate";
 import { CONSTRUCTION_TABLE } from "../schema";
 import { isTaken, listWord } from "../words";
@@ -529,6 +531,36 @@ const estimateModule = (world: ConstructionWorld): OperationTable => {
         input: asked,
         undo: "Revizyon açıldı",
         run: ({ estimate }) => ({ id: createRevision(world, estimate).id }),
+      }),
+      /** The estimate's works become the contract's lines, and the estimate rests. */
+      "estimate.toContract": operation({
+        input: asked.extend({ contract: z.string() }),
+        undo: "Keşif sözleşmeye aktarıldı",
+        run: ({ contract: id, estimate }) => {
+          const source = needDraft(world, estimate);
+          const sheet = sheetOf(world, estimate);
+          if (sheet.lines.length === 0)
+            throw constructionError("INVALID", "Bu keşifte henüz poz yok.");
+          const contract = needOpen(world, id);
+          if (contract["line_count"] !== 0)
+            throw constructionError(
+              "CONFLICT",
+              "Bu sözleşmenin kalemleri var; keşif yalnız kalemi olmayan sözleşmeye aktarılır.",
+              "contract"
+            );
+          const lines = linesFromEstimate(world, id, sheet);
+          createStore(data, CONSTRUCTION_TABLE.estimate).update(
+            estimate,
+            source.version,
+            { status: "transferred" }
+          );
+          createStore(data, CONSTRUCTION_TABLE.contract).update(
+            id,
+            contract.version,
+            { estimate_id: estimate }
+          );
+          return { lines };
+        },
       }),
       "estimate.reprice": operation({
         input: asked.extend({ priceList: z.string() }),

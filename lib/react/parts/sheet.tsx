@@ -7,21 +7,41 @@ type CellParse = ReturnType<NonNullable<GridColumn<object>["edit"]>["parse"]>;
 
 const SCALE = 4;
 
-/** A `Qty4` as it is typed into a cell: "12,5". */
-const cellText = (value: number | null): string =>
-  value === null ? "" : toDecimalText(value, SCALE).replace(".", ",");
+/** A whole number of a scale as it is typed into a cell. */
+const scaledText = (value: number | null, scale: number): string =>
+  value === null ? "" : toDecimalText(value, scale).replace(".", ",");
 
-/** Reads "1.234,5" or "1234.5" back; an empty cell is none. */
-const parseCell = (text: string): CellParse => {
+/** A `Qty4` as it is typed into a cell: "12,5". */
+const cellText = (value: number | null): string => scaledText(value, SCALE);
+
+/** Whole thousands with their dots: "12.500" is twelve thousand five hundred, as the screen writes it. */
+const THOUSANDS = /^[1-9]\d{0,2}(?:\.\d{3})+$/u;
+
+/** Reads "1.234,5", "12.500" or "1234.5" back; an empty cell is none. */
+const parseScaled = (text: string, scale: number): CellParse => {
   const typed = text.trim();
   if (typed === "") return { value: null };
   const parsed = parseDecimalText(
-    typed.includes(",") ? typed.replaceAll(".", "").replace(",", ".") : typed,
-    SCALE
+    typed.includes(",") || THOUSANDS.test(typed)
+      ? typed.replaceAll(".", "").replace(",", ".")
+      : typed,
+    scale
   );
   return parsed === null || parsed.value < 0
     ? { error: "Sayı yazın, örneğin 12,50." }
     : { value: parsed.value };
+};
+
+/** A `Qty4` read back. */
+const parseCell = (text: string): CellParse => parseScaled(text, SCALE);
+
+/** A spreadsheet's own cell, a number or a text, as a whole number of a scale; null when it is none. */
+const fileNumber = (cell: unknown, scale: number): number | null => {
+  const read = parseScaled(
+    typeof cell === "number" ? cell.toFixed(scale) : String(cell ?? ""),
+    scale
+  );
+  return "value" in read ? (read.value as number | null) : null;
 };
 
 /** A cell of a word that may be none. */
@@ -58,4 +78,12 @@ const Sheet = <Row,>(props: EditableGridProps<Row>): ReactElement => {
   );
 };
 
-export { cellText, parseCell, parseText, Sheet };
+export {
+  cellText,
+  fileNumber,
+  parseCell,
+  parseScaled,
+  parseText,
+  scaledText,
+  Sheet,
+};

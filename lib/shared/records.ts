@@ -1,7 +1,14 @@
 import type { RecordDefinition } from "@handijitcom/engine-kit";
 
+import {
+  CONTRACT,
+  CONTRACT_LINE,
+  DEDUCTION,
+  DEDUCTION_TEMPLATE,
+} from "./records/contract";
 import { ESTIMATE, ESTIMATE_LINE } from "./records/estimate";
 import { PRICE_SOURCE, UNIT, WORK_GROUP } from "./records/lists";
+import { FIRM } from "./records/party";
 import { INDEX_VALUE, ITEM, NEW_PRICE, PRICE_LIST } from "./records/pricebook";
 
 /** The records engine-kit keeps itself (their tables come from the definition). */
@@ -18,6 +25,11 @@ const SERVICE_RECORDS: readonly RecordDefinition[] = Object.freeze([
   INDEX_VALUE,
   ESTIMATE,
   ESTIMATE_LINE,
+  FIRM,
+  DEDUCTION_TEMPLATE,
+  CONTRACT,
+  CONTRACT_LINE,
+  DEDUCTION,
 ]);
 
 /** Every record, in the order the export and the import list them. */

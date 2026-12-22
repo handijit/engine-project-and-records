@@ -32,6 +32,21 @@ const ENGINE_TERMS = createTerms({
   estimate_line: "Keşif pozu",
   "estimate_line.plural": "Keşif pozları",
   "estimate_line.acc": "keşif pozunu",
+  firm: "Firma",
+  "firm.plural": "Firmalar",
+  "firm.acc": "firmayı",
+  contract: "Sözleşme",
+  "contract.plural": "Sözleşmeler",
+  "contract.acc": "sözleşmeyi",
+  contract_line: "Sözleşme kalemi",
+  "contract_line.plural": "Sözleşme kalemleri",
+  "contract_line.acc": "sözleşme kalemini",
+  deduction: "Kesinti",
+  "deduction.plural": "Kesintiler",
+  "deduction.acc": "kesintiyi",
+  deduction_template: "Şablon kesintisi",
+  "deduction_template.plural": "Kesinti şablonları",
+  "deduction_template.acc": "şablon kesintisini",
 });
 
 export { ENGINE_TERMS };

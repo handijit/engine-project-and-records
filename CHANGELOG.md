@@ -21,5 +21,9 @@ All notable changes to this package are documented here. The format follows
 - Estimates (Keşifler): works by group with their quantities and prices, a quantity take-off with
   measures, formulas and deductions, revisions and their difference, repricing with another list,
   the material they need, and their three printouts.
+- Contracts (Sözleşmeler): firms, main contracts and their subcontracts by unit price or lump sum,
+  opened step by step and out of an estimate; their lines, the deductions with their legal source from
+  three templates, approved by the user before they count; escalation coefficients, the work
+  schedule, and what was paid before the program.
 - Needs decimal ^1.1.0 and formula ^1.0.0.
 - Requires @handijitcom/engine-kit ^2.18.0 and @handijitcom/app-kit ^8.9.0.

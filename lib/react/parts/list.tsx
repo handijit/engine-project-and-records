@@ -4,7 +4,7 @@ import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import { LIST_COUNT_LIMIT } from "@handijitcom/engine-kit";
 import { DataTable } from "@handijitcom/ui";
 import type { DataTableColumn } from "@handijitcom/ui";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
 
 import { countText, LIST_LIMIT } from "../kit";
@@ -30,6 +30,8 @@ const TabbedList = <Row extends AnyRow>({
   placeholder,
   columns,
   onOpen,
+  panels = [],
+  primaryAction,
   ...page
 }: {
   readonly title: string;
@@ -45,9 +47,16 @@ const TabbedList = <Row extends AnyRow>({
   readonly columns: readonly DataTableColumn<Row>[];
   readonly onOpen: (row: Row) => void;
   readonly testId: string;
+  /** The tabs that are a small list of their own, after the record's. */
+  readonly panels?: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly content: ReactNode;
+  }[];
 } & Pick<ListPageProps, "primaryAction">): ReactElement => {
   const { call } = useEngine();
   const [search, setSearch] = useState("");
+  const panel = panels.find(({ id }) => id === tab);
   const current = tabs.find(({ id }) => id === tab) ?? (tabs[0] as ListTab);
   const counts = useLoad(
     async () =>
@@ -74,14 +83,22 @@ const TabbedList = <Row extends AnyRow>({
   return (
     <ListPage
       {...page}
+      {...(panel !== undefined
+        ? { panel: panel.content }
+        : primaryAction === undefined
+          ? {}
+          : { primaryAction })}
       title={title}
       tabs={{
-        items: tabs.map(({ id, label }) => ({
-          id,
-          label,
-          count: counts.data?.[id] ?? null,
-        })),
-        activeId: current.id,
+        items: [
+          ...tabs.map(({ id, label }) => ({
+            id,
+            label,
+            count: counts.data?.[id] ?? null,
+          })),
+          ...panels.map(({ id, label }) => ({ id, label })),
+        ],
+        activeId: panel?.id ?? current.id,
         onChange: (id) => {
           setSearch("");
           onTab(id);

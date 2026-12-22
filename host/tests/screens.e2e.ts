@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { menu, openEstimate } from "./drive";
+import { menu, openContract, openEstimate } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 
 const OUT = join(import.meta.dirname, "../qa-report/screens");
@@ -42,6 +42,42 @@ test("the screens open over the sample", async () => {
     .first()
     .click();
   await seen("take-off", page.getByRole("grid", { name: "Metraj" }));
+  await menu(page, "Sözleşmeler");
+  await seen("contracts", page.getByText("SZL-000001"));
+  for (const [file, tab] of [
+    ["firms", "Firmalar"],
+    ["deduction-templates", "Kesinti şablonları"],
+  ] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    await seen(file, page.getByRole("table", { name: tab }));
+  }
+  await openContract(page);
+  await seen("contract", page.getByRole("table", { name: "Kesintiler" }));
+  await page
+    .getByRole("grid", { name: "Fiyat farkı katsayıları" })
+    .scrollIntoViewIfNeeded();
+  await seen(
+    "contract-escalation",
+    page.getByRole("grid", { name: "Fiyat farkı katsayıları" })
+  );
+  for (const [file, tab] of [
+    ["contract-lines", "Kalemler"],
+    ["contract-payments", "Hakedişler"],
+    ["contract-schedule", "İş programı"],
+    ["contract-subs", "Taşeronlar"],
+  ] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    await seen(file, page.getByRole("tabpanel"));
+  }
+  await page.getByRole("tab", { name: "Hakedişler" }).click();
+  await page.getByRole("button", { name: "Önceki hakedişleri gir" }).click();
+  await seen(
+    "contract-opening",
+    page.getByRole("grid", { name: "Kalemlerin kümülatifi" })
+  );
+  await menu(page, "Sözleşmeler");
+  await page.getByRole("button", { name: "Yeni sözleşme" }).click();
+  await seen("contract-new", page.getByRole("button", { name: "Yeni firma" }));
   await app.close();
   expect(errors).toEqual([]);
 });
