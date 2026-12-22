@@ -32,6 +32,25 @@ test("the screens open over the sample", async () => {
     await page.waitForTimeout(400);
     await page.screenshot({ path: join(OUT, `${name}.png`) });
   };
+  await menu(page, "Bugün");
+  await seen("today", page.getByText("4 no.lu hakediş onay bekliyor"));
+  await menu(page, "Raporlar");
+  await seen("reports", page.getByText("Hakediş özeti"));
+  for (const [file, name] of [
+    ["report-payments", "Hakediş özeti"],
+    ["report-lines", "Poz bazında gerçekleşme"],
+    ["report-deductions", "Kesinti dökümü"],
+    ["report-contracts", "Sözleşmelerin genel özeti"],
+    ["report-subs", "Ana sözleşme ve taşeron karşılaştırması"],
+    ["report-schedule", "İş programı sapması"],
+    ["report-measurements", "Onaylanmamış ataşmanlar"],
+    ["report-revision", "Keşif revizyon farkı"],
+    ["report-materials", "Malzeme ihtiyacı"],
+  ] as const) {
+    await menu(page, "Raporlar");
+    await page.getByText(name, { exact: true }).first().click();
+    await seen(file, page.getByRole("grid").getByRole("gridcell"));
+  }
   await menu(page, "Keşifler");
   await seen("estimates", page.getByText("KŞF-000001"));
   await openEstimate(page);
@@ -97,6 +116,16 @@ test("the screens open over the sample", async () => {
   await page.waitForTimeout(1_500);
   await seen("green-book", page.getByRole("dialog"));
   await page.keyboard.press("Escape");
+  await openContract(page);
+  for (const [file, tab, table] of [
+    ["contract-variance", "İş programı", "Programa göre durum"],
+    ["contract-compare", "Taşeronlar", "Poz karşılaştırması"],
+  ] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    const target = page.getByRole("table", { name: table });
+    await target.scrollIntoViewIfNeeded();
+    await seen(file, target);
+  }
   await openUnpaid(page);
   await seen("contract-unpaid", page.getByRole("tabpanel"));
   await page.getByRole("button", { name: "Önceki hakedişleri gir" }).click();

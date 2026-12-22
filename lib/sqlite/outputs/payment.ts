@@ -5,6 +5,7 @@ import {
   analysisPrice,
   constructionError,
   FIRM,
+  isShared,
   ITEM,
   monthText,
   NEW_PRICE,
@@ -17,6 +18,7 @@ import type {
 } from "@handijitcom/engine-project-and-records";
 
 import { needContract } from "../contract";
+import { contractLines } from "../contract-lines";
 import type { Contract } from "../contract";
 import { needPayment, termsOf } from "../payment";
 import { sheetOf } from "../payment-sheet";
@@ -25,12 +27,16 @@ import { headOf, nameOf, signsOf, upper } from "./signs";
 import {
   ANALYSIS,
   ESCALATION,
+  FINAL_ACCOUNT,
   OBJECTION_LETTER,
   PAYMENT_REPORT,
   SUB_PAYMENT,
   SUMMARY,
   WORK_DONE_LIST,
 } from "./templates-payment";
+
+/** All of a line paid by its share, `Qty4`. */
+const HUNDRED = 1_000_000;
 
 /** What lines come to: before, in this period and altogether. */
 const sumsOf = (lines: readonly PaymentLine[]) => {
@@ -206,6 +212,106 @@ const registerPaymentOutputs = (
       };
     },
   });
+  /** Every line of the contract beside what was made of it, once its final payment is there. */
+  const accountOf = (id: string) => {
+    const { lines, payment, totals } = ready(id);
+    if (payment.kind !== "final")
+      throw constructionError(
+        "WRONG_STATUS",
+        "Kesin hesap cetveli kesin hakedişle basılır."
+      );
+    const contract = needContract(world, payment.contract);
+    const made = new Map(lines.map((line) => [line.id, line]));
+    const rows = contractLines(world, contract.id).map((line) => {
+      const done = made.get(line.id);
+      const isPercent = isShared(contract, line);
+      const planned = isPercent ? HUNDRED : line.contract_qty;
+      const qty = done?.cum ?? 0;
+      const amount = done?.cum_amount ?? 0;
+      return {
+        ...line,
+        measure: isPercent ? "%" : line.unit,
+        price: isPercent ? null : line.unit_price,
+        planned,
+        qty,
+        difference: qty - planned,
+        done_amount: amount,
+        amount_difference: amount - line.amount,
+      };
+    });
+    const sumsIn = (of: typeof rows) => ({
+      amount: sum(of.map(({ amount }) => amount)),
+      done_amount: sum(of.map(({ done_amount }) => done_amount)),
+      amount_difference: sum(
+        of.map(({ amount_difference }) => amount_difference)
+      ),
+    });
+    return {
+      contract,
+      payment,
+      totals,
+      rows,
+      sums: sumsIn(rows),
+      groups: [...new Set(rows.map(({ group_name }) => group_name))].map(
+        (name) => {
+          const own = rows.filter(({ group_name }) => group_name === name);
+          return { name, ...sumsIn(own), lines: own };
+        }
+      ),
+    };
+  };
+  outputs.register({
+    code: "final-account",
+    layouts: { "A4-landscape": FINAL_ACCOUNT },
+    title: common.title("final-account"),
+    frozen: common.frozen,
+    data: (id, company) => {
+      const { groups, sums } = accountOf(id);
+      return {
+        company,
+        ...dataOf("final-account", id, company.name),
+        groups,
+        sums,
+      };
+    },
+    excel: (id) => {
+      const { contract, rows } = accountOf(id);
+      return {
+        fileName: `${contract["code"] as string} kesin hesap.xlsx`,
+        tables: [
+          {
+            name: "Kesin hesap",
+            columns: [
+              { header: "İş grubu" },
+              { header: "Poz no" },
+              { header: "Tanım" },
+              { header: "Birim" },
+              { header: "Sözleşme miktarı" },
+              { header: "Yapılan miktar" },
+              { header: "Miktar farkı" },
+              { header: "Birim fiyat" },
+              { header: "Sözleşme tutarı" },
+              { header: "Yapılan tutar" },
+              { header: "Tutar farkı" },
+            ],
+            rows: rows.map((line) => [
+              line.group_name,
+              line.code,
+              line.description,
+              line.measure,
+              toNumber(line.planned, 4),
+              toNumber(line.qty, 4),
+              toNumber(line.difference, 4),
+              line.price === null ? null : toNumber(line.price, 4),
+              toNumber(line.amount, 2),
+              toNumber(line.done_amount, 2),
+              toNumber(line.amount_difference, 2),
+            ]),
+          },
+        ],
+      };
+    },
+  });
   outputs.register({
     code: "escalation",
     layouts: { A4: ESCALATION },
@@ -311,15 +417,19 @@ const registerPaymentOutputs = (
       };
     },
   });
-  return (id) => [
-    "payment-report",
-    "sub-payment",
-    "summary",
-    "work-done-list",
-    ...(needContract(world, needPayment(world, id).contract).price_escalation
-      ? ["escalation"]
-      : []),
-  ];
+  return (id) => {
+    const payment = needPayment(world, id);
+    return [
+      "payment-report",
+      "sub-payment",
+      "summary",
+      "work-done-list",
+      ...(needContract(world, payment.contract).price_escalation
+        ? ["escalation"]
+        : []),
+      ...(payment.kind === "final" ? ["final-account"] : []),
+    ];
+  };
 };
 
 export { registerPaymentOutputs };

@@ -18,6 +18,7 @@ import {
 import { z } from "zod";
 
 import { needContract, needOpen } from "../contract";
+import { subCompareOf, varianceOf } from "../follow";
 import { registerPaymentOutputs } from "../outputs/payment";
 import {
   givenOf,
@@ -413,6 +414,19 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
             outputs.render({ output, record: id });
           return {};
         },
+      }),
+      /** What the subcontracts made of a main contract's lines, beside its own. */
+      "payment.subCompare": operation({
+        input: z.object({
+          contract: z.string(),
+          until: z.iso.date().optional(),
+        }),
+        run: ({ contract, until }) =>
+          subCompareOf(world, contract, until ?? clock.today()),
+      }),
+      "payment.scheduleVariance": operation({
+        input: z.object({ contract: z.string() }),
+        run: ({ contract }) => varianceOf(world, contract, clock.today()),
       }),
     }),
   };

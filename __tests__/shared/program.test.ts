@@ -7,7 +7,6 @@ import {
   MODULE_LIST,
   OUTPUT_NAMES,
   RECORDS,
-  REPORTS,
   SERVICE_RECORDS,
   SETTING_DEFAULTS,
   CONSTRUCTION_CHANNELS,
@@ -61,10 +60,9 @@ describe("the engine's lists", () => {
     expect(CONSTRUCTION_CHANNELS.writes).not.toContain("dashboard.report.page");
   });
 
-  it("puts every record and report in a module of the engine", () => {
+  it("puts every record in a module of the engine", () => {
     for (const { module } of [...RECORDS, ...SERVICE_RECORDS])
       expect(MODULE_LIST).toContain(module);
-    for (const { group } of REPORTS) expect(MODULE_LIST).toContain(group);
   });
 
   it("has a default for every message text, with only the marks the text fills", () => {

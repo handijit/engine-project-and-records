@@ -41,6 +41,8 @@ type Contract = Readonly<Record<string, unknown>> & {
   readonly line_total: number;
   readonly done_amount: number;
   readonly last_payment: number | null;
+  /** A month is over with work in it that no payment has. */
+  readonly is_payment_due: boolean;
 };
 type Firm = {
   readonly id: string;
@@ -237,6 +239,18 @@ const ContractsPage = ({
           label: "Gerçekleşen",
           isNumeric: true,
           render: (row) => shareText(row),
+        },
+        {
+          key: "payment",
+          label: "Son hakediş",
+          render: (row) =>
+            row.is_payment_due ? (
+              <StatusBadge tone="warning">
+                {`${String((row.last_payment ?? 0) + 1)} no.lunun dönemi geldi`}
+              </StatusBadge>
+            ) : (
+              (row.last_payment ?? "")
+            ),
         },
         { key: "status", label: "Durum", render: contractBadge },
         {

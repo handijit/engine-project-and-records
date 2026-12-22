@@ -105,8 +105,14 @@ const syncOffset = (world: ConstructionWorld, contract: Contract): void => {
 const PAID = `FROM construction_payment p
   WHERE p.contract_id = t.id AND p.deleted_at IS NULL`;
 
+/** The last day of the last month that is over; a month's own last day ends it. */
+const monthEnd = (today: string): string => {
+  const next = dayAfter(today, 1);
+  return next.endsWith("-01") ? today : dayAfter(`${today.slice(0, 7)}-01`, -1);
+};
+
 const contractRecord = (world: ConstructionWorld): RecordService => {
-  const { data } = world;
+  const { clock, data } = world;
   const sequences = createSequences(data);
   const estimates = createStore(data, CONSTRUCTION_TABLE.estimate);
   /** The estimate a contract's lines came from goes back to work with the contract's removal. */
@@ -139,9 +145,30 @@ const contractRecord = (world: ConstructionWorld): RecordService => {
       (SELECT IFNULL(MAX(p.a_amount), 0) ${PAID} AND p.status = 'approved'
         AND p.no = (SELECT MAX(q.no) FROM construction_payment q WHERE q.contract_id = t.id
           AND q.deleted_at IS NULL AND q.status = 'approved')) AS done_amount,
-      (SELECT MAX(p.no) ${PAID}) AS last_payment`,
+      (SELECT MAX(p.no) ${PAID}) AS last_payment,
+      (SELECT MAX(p.period_end) ${PAID}) AS paid_until,
+      EXISTS (SELECT 1 ${PAID} AND (p.status <> 'approved' OR p.kind = 'final')) AS has_no_next,
+      (SELECT MIN(m.measured_on) FROM construction_measurement m WHERE m.deleted_at IS NULL
+        AND ((m.contract_id = t.id AND m.payment_id IS NULL)
+          OR (m.subcontract_id = t.id AND m.sub_payment_id IS NULL))) AS unpaid_from`,
     booleans: ["is_public", "price_escalation"],
-    read: ({ base_index_month, end_on, extension_days }) => ({
+    read: ({
+      base_index_month,
+      end_on,
+      extension_days,
+      has_no_next,
+      paid_until,
+      signed_on,
+      status,
+      unpaid_from,
+    }) => ({
+      // A month is over with work in it that no payment has.
+      is_payment_due:
+        (status === "active" || status === "provisional_accepted") &&
+        has_no_next === 0 &&
+        unpaid_from !== null &&
+        (unpaid_from as string) <= monthEnd(clock.today()) &&
+        ((paid_until ?? signed_on) as string) < monthEnd(clock.today()),
       due_on:
         end_on === null
           ? null

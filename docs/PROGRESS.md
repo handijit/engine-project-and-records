@@ -9,7 +9,7 @@ Kept until 1.0.0. The contract is `program-docs/engines/engine-project-and-recor
 | 3     | Contracts, firms, deductions, escalation coefficients, schedule, opening payment  | done; screens opened in Electron, QA not run |
 | 4     | Measurements, green ledger, attachments                                           | done; screens opened in Electron, QA not run |
 | 5     | Payments: calculation, checklist, approval, documents, objections                 | done; screens opened in Electron, QA not run |
-| 6     | Subcontract comparison, final account, reports, Bugün, reminders                  | next                                         |
-| 7     | Tours, help, host e2e, QA, acceptance scenarios, random worlds, volume            |                                              |
+| 6     | Subcontract comparison, final account, reports, Bugün                             | done; screens opened in Electron, QA not run |
+| 7     | Tours, help, host e2e, QA, acceptance scenarios, random worlds, volume            | next                                         |
 
 `host/tests/screens.e2e.ts` opens each screen once and leaves its picture; every slice adds its own.

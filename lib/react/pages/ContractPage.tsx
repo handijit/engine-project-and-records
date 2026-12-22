@@ -49,6 +49,7 @@ import { LedgerTab, MeasurementsTab } from "./ContractLedger";
 import { ContractSheet } from "./ContractSheet";
 import { contractBadge, contractState, shareText } from "./ContractsPage";
 import type { Contract } from "./ContractsPage";
+import { SubCompareCard, VarianceCard } from "./ContractFollow";
 import { PaymentsTab } from "./ContractPayments";
 import type { Opening } from "./ContractPayments";
 import { CoefficientsCard, DeductionsCard, ScheduleTab } from "./ContractTerms";
@@ -585,12 +586,15 @@ const ContractPage = ({
             label: "İş programı",
             frame: "cards",
             content: data !== null && (
-              <ScheduleTab
-                contract={data.contract}
-                schedule={data.terms.schedule}
-                isReadOnly={!isOpen}
-                onSaved={recount}
-              />
+              <>
+                <ScheduleTab
+                  contract={data.contract}
+                  schedule={data.terms.schedule}
+                  isReadOnly={!isOpen}
+                  onSaved={recount}
+                />
+                <VarianceCard contract={data.contract} />
+              </>
             ),
           },
           ...(contract?.role === "subcontract"
@@ -602,11 +606,14 @@ const ContractPage = ({
                   ...(data === null ? {} : { count: data.subs.length }),
                   frame: "cards" as const,
                   content: data !== null && (
-                    <SubsTab
-                      contract={id}
-                      subs={data.subs}
-                      isReadOnly={!isOpen}
-                    />
+                    <>
+                      <SubsTab
+                        contract={id}
+                        subs={data.subs}
+                        isReadOnly={!isOpen}
+                      />
+                      {data.subs.length > 0 && <SubCompareCard contract={id} />}
+                    </>
                   ),
                 },
               ]),

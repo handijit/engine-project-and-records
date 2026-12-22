@@ -109,6 +109,24 @@ const openWall = (more: Values = {}) => {
   return { site, contract, line };
 };
 
+describe("a correction dated before what it corrects", () => {
+  it("stops the payment that would come to a minus, in plain words", () => {
+    const { site, contract, line } = openWall();
+    measured(site, contract, line, 50, "2026-07-10");
+    measured(site, contract, line, -20, "2026-06-10");
+    const payment = pay(site, contract);
+    expect(calculate(site, payment)).toMatchObject({
+      code: "INVALID",
+      message: expect.stringContaining("D.1") as string,
+      details: { reason: "minusLines" },
+    });
+    // Until a day that has both it is what is left.
+    const later = site.change(PAYMENT, payment, { period_end: "2026-07-31" });
+    expect(calculate(site, later)).toBeUndefined();
+    expect(sheet(site, later).totals.a).toBe(lira(24_000));
+  });
+});
+
 describe("an interim payment", () => {
   it("comes to what the standard contract says (S01)", () => {
     const { site, contract, line } = openTurnkey();

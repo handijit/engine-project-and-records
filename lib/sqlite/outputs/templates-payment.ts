@@ -150,6 +150,33 @@ ${SIGNS}
 {{> footer}}`,
 };
 
+const FINAL_ACCOUNT: TemplateDefinition = {
+  key: "construction.final-account",
+  name: "Kesin hesap cetveli",
+  kind: "report",
+  paper: "A4-landscape",
+  source: `${HEAD}
+<table class="hd-table">
+<thead><tr><th>Poz no</th><th>Tanım</th><th class="num">Sözleşme miktarı</th><th class="num">Yapılan miktar</th><th class="num">Fark</th><th class="num">Birim fiyat</th><th class="num">Sözleşme tutarı</th><th class="num">Yapılan tutar</th><th class="num">Tutar farkı</th></tr></thead>
+<tbody>
+{{#each groups as group}}
+<tr><td colspan="6"><strong>{{group.name}}</strong></td><td class="num"><strong>{{group.amount | money}}</strong></td><td class="num"><strong>{{group.done_amount | money}}</strong></td><td class="num"><strong>{{group.amount_difference | money}}</strong></td></tr>
+{{#each group.lines as line}}
+<tr><td>{{line.code}}</td><td>{{line.description}}</td><td class="num">{{line.planned | quantity:4:line.measure}}</td><td class="num">{{line.qty | quantity:4:line.measure}}</td><td class="num">{{line.difference | quantity:4}}</td><td class="num">{{line.price | price}}</td><td class="num">{{line.amount | money}}</td><td class="num">{{line.done_amount | money}}</td><td class="num">{{line.amount_difference | money}}</td></tr>
+{{/each}}
+{{/each}}
+<tr><td colspan="6"><strong>Toplam (KDV hariç)</strong></td><td class="num"><strong>{{sums.amount | money}}</strong></td><td class="num"><strong>{{sums.done_amount | money}}</strong></td><td class="num"><strong>{{sums.amount_difference | money}}</strong></td></tr>
+</tbody>
+</table>
+<div class="hd-boxes">
+${field("Yapılan iş (A)", "{{totals.a | money}}")}
+${field("Fiyat farkı (B)", "{{totals.b | money}}")}
+${field("Kesin hesap tutarı (A + B)", "<strong>{{totals.c | money}}</strong>", " hd-field--2")}
+</div>
+${SIGNS}
+{{> footer}}`,
+};
+
 const ESCALATION: TemplateDefinition = {
   key: "construction.escalation",
   name: "Fiyat farkı hesap cetveli",
@@ -238,6 +265,7 @@ ${field("1 {{price.unit}} için birim fiyat (KDV hariç)", "<strong>{{price.unit
 export {
   ANALYSIS,
   ESCALATION,
+  FINAL_ACCOUNT,
   OBJECTION_LETTER,
   PAYMENT_REPORT,
   SUB_PAYMENT,

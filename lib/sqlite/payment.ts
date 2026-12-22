@@ -380,6 +380,15 @@ const checksOf = (
     () =>
       `Dönem sonuna kadar ölçülmüş ${String(count)} ataşman onaylı değil; bu hakedişe girmez.`
   );
+  // A correction measured on a day before what it corrects.
+  const minus = ledger.filter(({ cum }) => cum < 0);
+  say(
+    minus.length > 0,
+    "error",
+    "minusLines",
+    () =>
+      `Dönem sonuna kadar yapılandan fazlası düşülen kalemler: ${some(minus.map(({ code }) => code))}. Düzeltme ataşmanının tarihine bakın.`
+  );
   const over = ledger.filter(
     (line) => !isShared(contract, line) && line.cum > line.contract_qty
   );
@@ -729,6 +738,7 @@ export {
   keptOf,
   lastPayment,
   needPayment,
+  some,
   termsOf,
   totalsIn,
   withheldOf,

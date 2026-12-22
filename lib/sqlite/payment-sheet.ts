@@ -15,11 +15,13 @@ import {
   isCurrent,
   keptOf,
   needPayment,
+  some,
   totalsIn,
   withheldOf,
   workPayment,
 } from "./payment";
 import type { Given } from "./payment";
+import { subCompareOf } from "./follow";
 import type { ConstructionWorld } from "./world";
 
 /**
@@ -49,6 +51,14 @@ const sheetOf = (
       ? worked
       : { ...kept, totals: totalsIn(payment) };
   const line = world.record(CONTRACT_LINE.id);
+  // The main contract's lines this subcontract and the others are past together.
+  const past =
+    worked === null || contract.parent === null
+      ? []
+      : subCompareOf(world, contract.parent, payment.period_end).filter(
+          ({ over, subs }) =>
+            over > 0 && subs.some((sub) => sub.contract === contract.id)
+        );
   return {
     payment,
     totals: shown.totals,
@@ -90,6 +100,15 @@ const sheetOf = (
           ]
         : []),
       ...(worked?.checks ?? []),
+      ...(past.length > 0
+        ? [
+            {
+              level: "warning" as const,
+              code: "subOver",
+              text: `Taşeronlarda yazılan miktar ana sözleşmede yapılanı aşıyor: ${some(past.map(({ code }) => code))}.`,
+            },
+          ]
+        : []),
     ],
     missing: worked?.missing ?? [],
     withheld: isFinal ? [] : withheldOf(world, contract.id),

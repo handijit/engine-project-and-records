@@ -1,36 +1,37 @@
-import {
-  REPORT_GROUPS,
-  REPORTS,
-} from "@handijitcom/engine-project-and-records";
-import { operationTable } from "@handijitcom/engine-kit/sqlite";
+import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import { reportOutput } from "@handijitcom/report/print";
 import {
   createReportOperations,
   registerReportFunctions,
 } from "@handijitcom/report/sqlite";
+import { z } from "zod";
 
+import { constructionReports, REPORT_GROUPS } from "../reports";
+import { todayOf } from "../today";
 import type { ConstructionWorld } from "../world";
 
-/** `dashboard`: Raporlar, each report as a page, a printout and an Excel file. */
-const dashboardModule = ({
-  clock,
-  db,
-  operations,
-  outputs,
-  program,
-}: ConstructionWorld): OperationTable => {
+/** `dashboard`: Bugün, and Raporlar, each report as a page, a printout and an Excel file. */
+const dashboardModule = (world: ConstructionWorld): OperationTable => {
+  const { clock, db, operations, outputs, program } = world;
   registerReportFunctions(db.raw);
   const reports = createReportOperations({
     db: db.raw,
-    definitions: () => REPORTS,
+    // Read at every call: the choices of a filter are the records there are.
+    definitions: () => constructionReports(world),
     groups: REPORT_GROUPS,
     isModuleOn: program.isModuleOn,
     today: clock.today,
     now: clock.now,
   });
   outputs.register(reportOutput(reports));
-  return operationTable(operations, "dashboard", reports.operations);
+  return operationTable(operations, "dashboard", {
+    ...reports.operations,
+    "dashboard.today": operation({
+      input: z.object({}).default({}),
+      run: () => todayOf(world),
+    }),
+  });
 };
 
 export { dashboardModule };

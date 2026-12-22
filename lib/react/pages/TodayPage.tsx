@@ -1,23 +1,212 @@
-import { HomePage, useNavigation } from "@handijitcom/app-kit/react";
-import type { FC } from "react";
+import { formatDay } from "@handijitcom/app-kit";
+import {
+  loadTiles,
+  useEngine,
+  useLoad,
+  useSeen,
+} from "@handijitcom/app-kit/program-react";
+import {
+  HomePage,
+  StartChecklist,
+  useNavigation,
+} from "@handijitcom/app-kit/react";
+import type { HomeTile } from "@handijitcom/app-kit/react";
+import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
+import type {
+  Today,
+  TodayGroup,
+} from "@handijitcom/engine-project-and-records";
+import type { ReactElement } from "react";
+import { useState } from "react";
 
+import type { Page } from "../kit";
+import { MeasurementDialog } from "../parts/measurement-dialog";
 import type { Route } from "../routes";
 
-/** Bugün (TASARIM section 3): what to do now and the one main action. */
-const TodayPage: FC = () => {
+/** How many waiting lines Bugün draws; the most pressing stand first. */
+const WAITING = 10;
+
+/** What a waiting line is, and where it opens. */
+const GROUPS: Readonly<
+  Record<
+    TodayGroup,
+    { readonly label: string; readonly routeOf: (id: string) => Route }
+  >
+> = {
+  late: {
+    label: "Süresi geçti",
+    routeOf: (id) => ({ view: "contract", id }),
+  },
+  approval: {
+    label: "Onay bekliyor",
+    routeOf: (id) => ({ view: "payment", id }),
+  },
+  draft: { label: "Taslak", routeOf: (id) => ({ view: "payment", id }) },
+  due: {
+    label: "Hakediş",
+    routeOf: (id) => ({ view: "contract", id, tab: "payments" }),
+  },
+  returned: {
+    label: "İade edildi",
+    routeOf: (id) => ({ view: "measurement", id }),
+  },
+  review: {
+    label: "Kontrolde",
+    routeOf: (id) => ({ view: "measurement", id }),
+  },
+  objection: {
+    label: "İtiraz",
+    routeOf: (id) => ({ view: "payment", id, tab: "objections" }),
+  },
+};
+
+/** Bugün: what waits on every site, the most pressing first, and the one main action. */
+const TodayPage = (): ReactElement => {
+  const { call } = useEngine();
   const navigation = useNavigation<Route>();
+  const checklistSeen = useSeen("checklist");
+  const [isAdding, setAdding] = useState(false);
+  const count = (channel: string) => (): Promise<Page<unknown>> =>
+    call<Page<unknown>>(`${channel}:list`, { limit: 1 });
+  const load = useLoad(
+    () =>
+      loadTiles({
+        today: () => call<Today>("dashboard.today"),
+        lists: count("pricebook.price-list"),
+        contracts: count("contract.contract"),
+        measurements: count("measurement.measurement"),
+        company: () =>
+          call<{ address: string | null; phone: string | null }>(
+            COMPANY_CHANNELS.get
+          ),
+      }),
+    []
+  );
+  const { data } = load;
+  const items = data?.today?.items ?? [];
+  const tile = (
+    id: keyof Today["figures"],
+    label: string,
+    tone: NonNullable<HomeTile["tone"]>,
+    route: Route
+  ): HomeTile => ({
+    id,
+    label,
+    tone,
+    count: data?.today?.figures[id] ?? 0,
+    onOpen: () => navigation.navigate(route),
+  });
+  const hasContract = (data?.contracts?.total ?? 0) > 0;
+  const checklist = [
+    {
+      id: "company",
+      label: "Firma bilgilerinizi girin",
+      hint: "Hakediş ve ataşmanların başlığında firmanızın adı ve adresi yazar.",
+      isDone: data?.company?.address != null || data?.company?.phone != null,
+      onSelect: () =>
+        navigation.navigate({ view: "settings", section: "company" }),
+    },
+    {
+      id: "prices",
+      label: "Birim fiyat listesini alın",
+      hint: "Listeyi ekleyip Excel dosyasını seçin; keşif ve kalemler buradan dolar.",
+      isDone: (data?.lists?.total ?? 0) > 0,
+      onSelect: () => navigation.navigate({ view: "items", tab: "lists" }),
+    },
+    {
+      id: "contract",
+      label: "İlk sözleşmenizi açın",
+      hint: "İş sürüyorsa önceki hakedişlerin toplamını da girebilirsiniz.",
+      isDone: hasContract,
+      onSelect: () => navigation.navigate({ view: "contract-new" }),
+    },
+    {
+      id: "measurement",
+      label: "İlk ataşmanı girin",
+      hint: "Onaylanan ataşman yeşil deftere ve hakedişe girer.",
+      isDone: (data?.measurements?.total ?? 0) > 0,
+      onSelect: () =>
+        hasContract
+          ? setAdding(true)
+          : navigation.navigate({ view: "contract-new" }),
+    },
+  ];
+  const isStarting =
+    data !== null &&
+    checklistSeen.isSeen === false &&
+    checklist.some(({ isDone }) => !isDone);
   return (
-    <HomePage
-      primaryAction={{
-        label: "Firma bilgilerini aç",
-        isWrite: false,
-        onClick: () =>
-          navigation.navigate({ view: "settings", section: "company" }),
-      }}
-      tiles={[]}
-      nextUp={[]}
-      emptyNextUp={{ text: "Bekleyen iş yok." }}
-    />
+    <>
+      <HomePage
+        {...(data?.today == null
+          ? {}
+          : { subtitle: formatDay(data.today.day) })}
+        primaryAction={
+          // A measurement is of a contract: the first of them comes before it.
+          data === null || hasContract
+            ? { label: "Ataşman gir", onClick: () => setAdding(true) }
+            : {
+                label: "Yeni sözleşme",
+                onClick: () => navigation.navigate({ view: "contract-new" }),
+              }
+        }
+        tiles={[
+          tile("due", "Hakediş dönemi gelen sözleşme", "warning", {
+            view: "contracts",
+          }),
+          tile("review", "Kontrolde bekleyen ataşman", "info", {
+            view: "measurements",
+            tab: "in_review",
+          }),
+          tile("returned", "İade edilen ataşman", "danger", {
+            view: "measurements",
+            tab: "returned",
+          }),
+          tile("approval", "Onay bekleyen hakediş", "warning", {
+            view: "payments",
+            tab: "calculated",
+          }),
+        ]}
+        nextUp={items
+          .slice(0, WAITING)
+          .map(({ group, id, text, title, tone }) => ({
+            id: `${group}-${id}`,
+            title,
+            meta: text,
+            status: { label: GROUPS[group].label, tone },
+            onOpen: () => navigation.navigate(GROUPS[group].routeOf(id)),
+          }))}
+        nextUpTitle={
+          items.length > WAITING
+            ? `Bekleyenler (${String(items.length)}, ilk ${String(WAITING)})`
+            : "Bekleyenler"
+        }
+        emptyNextUp={{
+          text: "Bekleyen iş yok.",
+          tip: "Dönemi gelen hakediş, onay bekleyen ataşman ve sonuçlanmayan itiraz burada görünür.",
+        }}
+        {...(isStarting
+          ? {
+              checklist: (
+                <StartChecklist
+                  items={checklist}
+                  onDismiss={() => void checklistSeen.markSeen()}
+                />
+              ),
+            }
+          : {})}
+        isLoading={load.isLoading && data === null}
+        error={load.error}
+        onRetry={load.reload}
+        testId="today"
+      />
+      {isAdding && (
+        <MeasurementDialog
+          onClose={() => setAdding(false)}
+          onSaved={({ id }) => navigation.navigate({ view: "measurement", id })}
+        />
+      )}
+    </>
   );
 };
 

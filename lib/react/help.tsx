@@ -256,6 +256,53 @@ const HELP: readonly HelpArticle<Route>[] = [
     route: { view: "payments" },
   },
   {
+    id: "final",
+    title: "Kesin hakediş ve kesin hesap cetveli",
+    summary:
+      "Yeni hakedişte türü “Kesin hakediş” seçin; cetvel Belgeler’dedir.",
+    body: (
+      <p>
+        Kesin hakedişte kalan avansın tamamı mahsup edilir ve sonrasında yeni
+        hakediş açılmaz. Belgeler sekmesindeki kesin hesap cetveli, her kalemin
+        sözleşmedeki ve yapılan miktarını, tutarını ve farkını yazar; Excel’e de
+        aktarılır.
+      </p>
+    ),
+    keywords: ["kesin hakediş", "kesin hesap", "cetvel"],
+    screens: ["payments"],
+    route: { view: "payments" },
+  },
+  {
+    id: "subcontracts",
+    title: "Taşeronu ana hakedişle karşılaştırmak",
+    summary: "Ana sözleşmenin Taşeronlar sekmesindeki poz karşılaştırması.",
+    body: (
+      <p>
+        Aynı numaralı pozlarda taşeronların toplam miktarı, ana sözleşmede
+        yapılanın yanında durur; fazlası kırmızı yazılır. Program engellemez.
+        Taşeronun hakedişini hazırlarken aşım varsa kontrol listesi de uyarır.
+      </p>
+    ),
+    keywords: ["taşeron", "karşılaştırma", "aşım"],
+    screens: ["contracts", "payments"],
+    route: { view: "contracts" },
+  },
+  {
+    id: "schedule",
+    title: "İş programını izlemek",
+    summary: "Sözleşmenin İş programı sekmesinde ay ay plan ve yapılan iş.",
+    body: (
+      <p>
+        Her aya planlanan tutarı yazın ya da dosyadan alın. Altındaki tablo,
+        onaylı ataşmanlarla yapılan işi planın yanına koyar ve toplamda ne kadar
+        geride ya da ileride olduğunuzu gösterir.
+      </p>
+    ),
+    keywords: ["iş programı", "gecikme", "sapma"],
+    screens: ["contracts"],
+    route: { view: "contracts" },
+  },
+  {
     id: "backup",
     title: "Yedek almak ve geri yüklemek",
     summary: "Ayarlar > Yedekleme: otomatik yedek, şimdi yedek al, geri yükle.",

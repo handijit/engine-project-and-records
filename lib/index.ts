@@ -113,6 +113,13 @@ export { FORMULA_NAMES, measuredQty, totalQty } from "./shared/rules/quantity";
 export type { Measure, MeasuredQty } from "./shared/rules/quantity";
 export { progressOf, workByMonth } from "./shared/rules/ledger";
 export type { LedgerEntry, LedgerLine, Progress } from "./shared/rules/ledger";
+export { scheduleVariance, workByMonths } from "./shared/rules/follow";
+export type {
+  OpeningWork,
+  SubCompareRow,
+  SubProgress,
+  VarianceMonth,
+} from "./shared/rules/follow";
 export {
   advanceOf,
   baseAmount,
@@ -143,5 +150,5 @@ export {
   RECORDS,
   SERVICE_RECORDS,
 } from "./shared/records";
-export { REPORT_GROUPS, REPORTS } from "./shared/reports";
 export { ENGINE_TERMS } from "./shared/terms";
+export type { Today, TodayGroup, TodayItem } from "./shared/today";

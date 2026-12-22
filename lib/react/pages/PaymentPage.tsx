@@ -48,11 +48,13 @@ const FIXES: Readonly<
   lines: { label: "Kalemleri aç", tab: "lines" },
   weights: { label: "Kalemleri aç", tab: "lines" },
   overLines: { label: "Yeşil defteri aç", tab: "ledger" },
+  minusLines: { label: "Ataşmanları aç", tab: "measurements" },
   deductions: { label: "Oranlara bak", tab: "summary" },
   noDeductions: { label: "Kesintileri aç", tab: "summary" },
   coefficients: { label: "Katsayıları aç", tab: "summary" },
   measurements: { label: "Ataşmanları aç", tab: "measurements" },
   schedule: { label: "İş programını aç", tab: "schedule" },
+  subOver: { label: "Karşılaştırmayı aç", tab: "subs" },
 };
 
 const paper = (output: string, about: string, hasExcel = false): Paper => ({
@@ -64,7 +66,13 @@ const paper = (output: string, about: string, hasExcel = false): Paper => ({
 });
 
 /** What of a calculated payment is printed; its report in the form the rules say. */
-const papersOf = (form: string, hasEscalation: boolean): readonly Paper[] => [
+const papersOf = (
+  form: string,
+  {
+    hasEscalation,
+    isFinal,
+  }: Readonly<Record<"hasEscalation" | "isFinal", boolean>>
+): readonly Paper[] => [
   paper(form, "Kapak, hesap özeti ve kesintiler; imzalanan belge."),
   paper(
     "work-done-list",
@@ -74,6 +82,15 @@ const papersOf = (form: string, hasEscalation: boolean): readonly Paper[] => [
   paper("summary", "İş gruplarının toplamı."),
   ...(hasEscalation
     ? [paper("escalation", "Her ayın endeksleri, Pn’i ve farkı.")]
+    : []),
+  ...(isFinal
+    ? [
+        paper(
+          "final-account",
+          "Her kalemde sözleşme, yapılan ve farkı; miktar ve tutar.",
+          true
+        ),
+      ]
     : []),
 ];
 
@@ -188,7 +205,11 @@ const PaymentPage = ({
           onClick: () =>
             navigation.navigate({
               view: "contract",
-              id: payment.contract,
+              // The subcontracts stand together on their main contract.
+              id:
+                code === "subOver"
+                  ? (contract?.parent as string)
+                  : payment.contract,
               tab: fix.tab,
             }),
         };
@@ -389,10 +410,10 @@ const PaymentPage = ({
                 </Alert>
               ) : (
                 <Papers
-                  papers={papersOf(
-                    form as string,
-                    contract?.price_escalation === true
-                  )}
+                  papers={papersOf(form as string, {
+                    hasEscalation: contract?.price_escalation === true,
+                    isFinal: payment.kind === "final",
+                  })}
                   record={id}
                 />
               )),

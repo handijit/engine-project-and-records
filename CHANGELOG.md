@@ -35,6 +35,9 @@ All notable changes to this package are documented here. The format follows
   an approved payment and its papers never change. The report in two forms, the works done, the
   summary, the price difference sheet, the analysis of a new unit price, and objections with their
   petition.
+- What is followed over the payments: a main contract's items beside what its subcontracts made of
+  them, the work month by month beside the schedule, the final account's paper, Bugün with what waits
+  on every site, and nine reports.
 - Needs domain-attachment ^1.12.0.
 - Needs decimal ^1.1.0 and formula ^1.0.0.
 - Requires @handijitcom/engine-kit ^2.18.0 and @handijitcom/app-kit ^8.9.0.

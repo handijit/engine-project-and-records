@@ -10,6 +10,7 @@ const OUTPUT_NAMES: Readonly<Record<string, string>> = Object.freeze({
   "work-done-list": "Yapılan işler listesi",
   summary: "Hakediş icmali",
   escalation: "Fiyat farkı hesap cetveli",
+  "final-account": "Kesin hesap cetveli",
   objection: "Hakedişe itiraz dilekçesi",
   analysis: "Birim fiyat analiz föyü",
 });

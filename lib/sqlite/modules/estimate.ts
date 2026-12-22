@@ -16,6 +16,7 @@ import {
   PRICE_LIST,
 } from "@handijitcom/engine-project-and-records";
 import type {
+  ItemDifference,
   EstimateSheet,
   SheetLine,
 } from "@handijitcom/engine-project-and-records";
@@ -428,7 +429,21 @@ const createRevision = (
 };
 
 /** What an estimate's analysed prices take of each material, hour of work and machine. */
-const materialsOf = (world: ConstructionWorld, estimate: string) => {
+const materialsOf = (
+  world: ConstructionWorld,
+  estimate: string
+): {
+  readonly rows: readonly {
+    readonly id: string;
+    readonly code: string;
+    readonly description: string;
+    readonly unit: string;
+    readonly kind: string;
+    readonly qty: number;
+  }[];
+  /** How many of the estimate's items have no analysis. */
+  readonly without: number;
+} => {
   const parts = world.data.db
     .prepare(
       `SELECT c.id AS id, c.code AS code, c.description AS description, c.unit AS unit,
@@ -463,6 +478,35 @@ const materialsOf = (world: ConstructionWorld, estimate: string) => {
     )
     .get(estimate) as { without: number };
   return { rows: [...needed.values()], without };
+};
+
+/** The estimates a report is of, the newest first. */
+const estimateChoices = (
+  { data: { db } }: ConstructionWorld,
+  where = ""
+): readonly { value: string; label: string }[] =>
+  db
+    .prepare(
+      `SELECT id AS value, code || ' · ' || name || ' (revizyon ' || revision || ')' AS label
+        FROM construction_estimate WHERE deleted_at IS NULL ${where}
+        ORDER BY code_key DESC, revision DESC`
+    )
+    .all() as { value: string; label: string }[];
+
+/** A revision beside the one it was opened out of. */
+const compareRevision = (
+  world: ConstructionWorld,
+  id: string
+): readonly ItemDifference[] => {
+  const { parent } = world.data.db
+    .prepare(
+      "SELECT parent_id AS parent FROM construction_estimate WHERE id = ?"
+    )
+    .get(id) as { parent: string };
+  return compareEstimates(
+    sheetOf(world, parent).lines,
+    sheetOf(world, id).lines
+  );
 };
 
 const asked = z.object({ estimate: z.string() });
@@ -579,4 +623,4 @@ const estimateModule = (world: ConstructionWorld): OperationTable => {
   };
 };
 
-export { estimateModule };
+export { compareRevision, estimateChoices, estimateModule, materialsOf };
