@@ -481,7 +481,7 @@ const EstimatePage = ({
                 tone: ESTIMATE_STATE_TONES[estimate.status],
               },
               meta: [
-                estimate.reference,
+                `${estimate.code}, ${String(estimate.revision)}. revizyon`,
                 data?.list?.title ?? "Fiyat listesi seçilmedi",
                 `${String(data?.sheet.lines.length ?? 0)} poz`,
                 `${moneyText(data?.sheet.total ?? 0)} (KDV hariç)`,

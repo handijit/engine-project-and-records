@@ -31,7 +31,8 @@ import type { Route } from "../routes";
 type Line = SheetLine & { readonly estimate: string };
 type Estimate = {
   readonly id: string;
-  readonly reference: string;
+  readonly code: string;
+  readonly revision: number;
   readonly name: string;
   readonly status: string;
 };
@@ -82,7 +83,7 @@ const TakeOffPage = ({ line }: { readonly line: string }): ReactElement => {
       {...(row === undefined || estimate === undefined
         ? {}
         : {
-            subtitle: `${row.description} · ${row.group_name} · ${estimate.reference} ${estimate.name}`,
+            subtitle: `${row.description} · ${row.group_name} · ${estimate.code}, ${String(estimate.revision)}. revizyon ${estimate.name}`,
           })}
       layout="scroll"
       testId="take-off"

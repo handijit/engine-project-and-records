@@ -106,7 +106,7 @@ const FIELDS: FieldMap = {
   announced_on: {
     kind: "date",
     label: "İlan tarihi",
-    help: "Kesin hesap kesintisinin oranı ilan tarihine göre değişir.",
+    help: "Kesinti oranı ilan tarihine göre değişir.",
   },
   tender_date: { kind: "date", label: "İhale tarihi" },
   signed_on: { kind: "date", label: "İmza tarihi", required: true },

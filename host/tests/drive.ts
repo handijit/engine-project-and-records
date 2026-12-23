@@ -50,11 +50,33 @@ export const openEstimate = async (page: Page): Promise<void> => {
   await page.getByRole("tab", { name: /Revizyonlar/ }).waitFor();
 };
 
+/** The work whose measurement is opened. */
+const MEASURED = "13,5 cm tuğla duvar";
+/** Sends the measurement back to its check when an earlier press approved or returned it. */
+const awaitCheck = async (page: Page): Promise<void> => {
+  const rows = (await listed(page, "measurement.measurement")).filter((row) =>
+    String(row["line_description"]).startsWith(MEASURED)
+  );
+  if (rows.some(({ status }) => status === "in_review")) return;
+  const row = rows.find(({ is_in_payment }) => is_in_payment !== true);
+  if (row === undefined) throw new Error(`no measurement of ${MEASURED}`);
+  // The list is read when it is opened: the program stands elsewhere meanwhile.
+  await leaveTo(page, "Bugün");
+  if (row["status"] === "approved")
+    await ask(page, "measurement.review", {
+      isApproved: false,
+      ids: [row.id],
+      note: "Yeniden bakılacak.",
+    });
+  await ask(page, "measurement.submit", { id: row.id });
+};
+
 /** Opens a measurement of the sample that waits for its check. */
 export const openMeasurement = async (page: Page): Promise<void> => {
+  await awaitCheck(page);
   await leaveTo(page, "Ataşmanlar");
   await page.getByRole("tab", { name: /Kontrolde/ }).click();
-  await page.getByText("13,5 cm tuğla duvar").first().click();
+  await page.getByText(MEASURED).first().click();
   await page.getByRole("tab", { name: "Ölçüler" }).waitFor();
 };
 
