@@ -36,15 +36,8 @@ import {
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import {
-  act,
-  labelIn,
-  LIST_LIMIT,
-  moneyText,
-  rateText,
-  ratioText,
-} from "../kit";
-import type { Page } from "../kit";
+import { act, labelIn, moneyText, rateText, ratioText } from "../kit";
+import { readAll } from "../more";
 import { DraftSheet } from "../parts/draft-sheet";
 import { pickColumns } from "../parts/pick-file";
 import { fileNumber, parseScaled, parseText, scaledText } from "../parts/sheet";
@@ -147,13 +140,12 @@ const DeductionsCard = ({
   >(null);
   const load = useLoad(
     () =>
-      call<Page<DeductionRow>>("contract.deduction:list", {
+      readAll<DeductionRow>(call, "contract.deduction:list", {
         filters: { contract: [contract.id] },
-        limit: LIST_LIMIT,
       }),
     [contract.id, contract.version]
   );
-  const rows = load.data?.rows ?? [];
+  const rows = load.data ?? [];
   const waiting = rows.filter(({ is_confirmed }) => !is_confirmed).length;
   const close = (): void => setDialog(null);
   const done = (): void => {

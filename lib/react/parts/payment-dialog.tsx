@@ -25,8 +25,8 @@ import {
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { LIST_LIMIT } from "../kit";
-import type { Page } from "../kit";
+import {} from "../kit";
+import { readAll } from "../more";
 
 type Choice = {
   readonly id: string;
@@ -86,11 +86,10 @@ const PaymentDialog = ({
     () =>
       isFixed
         ? Promise.resolve([])
-        : call<Page<Choice>>("contract.contract:list", {
+        : readAll<Choice>(call, "contract.contract:list", {
             filters: { status: ["active", "provisional_accepted"] },
             sort: { field: "code", direction: "asc" },
-            limit: LIST_LIMIT,
-          }).then(({ rows }) => rows),
+          }),
     []
   );
   // The oldest open job stands chosen: most offices have one.

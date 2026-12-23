@@ -24,8 +24,8 @@ import {
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { act, countText, LIST_LIMIT, qtyText } from "../kit";
-import type { Page } from "../kit";
+import { act, qtyText } from "../kit";
+import { ListCount, readAll, useMoreList } from "../more";
 import { measuredText, MeasurementDialog } from "../parts/measurement-dialog";
 import type { Measurement } from "../parts/measurement-dialog";
 import type { Route } from "../routes";
@@ -44,22 +44,24 @@ const MeasurementsTab = ({
   const navigation = useNavigation<Route>();
   const [dialog, setDialog] = useState<"add" | "approve" | null>(null);
   const [round, setRound] = useState(0);
-  const list = (more: object): Promise<Page<Measurement>> =>
-    call("measurement.measurement:list", { limit: LIST_LIMIT, ...more });
-  const load = useLoad(
-    async () => ({
-      all: await list({ filters: { contract: [contract.id] } }),
-      waiting: await list({
+  const load = useMoreList<Measurement>(
+    "measurement.measurement:list",
+    { filters: { contract: [contract.id] } },
+    [round]
+  );
+  // "Approve what waits" is said of all of them, on screen or not.
+  const inReview = useLoad(
+    () =>
+      readAll<Measurement>(call, "measurement.measurement:list", {
         filters: { contract: [contract.id], status: ["in_review"] },
       }),
-    }),
     [contract.id, round]
   );
-  const waiting = load.data?.waiting.rows ?? [];
+  const waiting = inReview.data ?? [];
   return (
     <TableCard
       title="Ataşmanlar"
-      footer={countText(load.data?.all ?? null, "ataşman")}
+      footer={<ListCount list={load} noun="ataşman" />}
       {...(isReadOnly || contract.line_count === 0
         ? {}
         : {
@@ -94,7 +96,7 @@ const MeasurementsTab = ({
       >
         <DataTable<Measurement>
           label="Ataşmanlar"
-          rows={[...(load.data?.all.rows ?? [])]}
+          rows={[...(load.data?.rows ?? [])]}
           getRowKey={(row) => row.id}
           onRowActivate={({ id }) =>
             navigation.navigate({ view: "measurement", id })

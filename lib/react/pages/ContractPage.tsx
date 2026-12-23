@@ -36,13 +36,12 @@ import { useState } from "react";
 import {
   act,
   labelIn,
-  LIST_LIMIT,
   moneyText,
   qtyText,
   ratioText,
   useLanding,
 } from "../kit";
-import type { Page } from "../kit";
+import { readAll } from "../more";
 import { Facts } from "../parts/facts";
 import type { ContractTab, Route } from "../routes";
 import { LedgerTab, MeasurementsTab } from "./ContractLedger";
@@ -401,9 +400,8 @@ const ContractPage = ({
       call<readonly ContractLine[]>("contract.sheet", { contract: id }),
       call<Terms>("contract.terms", { contract: id }),
       call<Opening | null>("contract.opening", { contract: id }),
-      call<Page<Contract>>("contract.contract:list", {
+      readAll<Contract>(call, "contract.contract:list", {
         filters: { parent: [id] },
-        limit: LIST_LIMIT,
       }),
     ]);
     const [employer, contractor, parent] = await Promise.all([
@@ -416,7 +414,7 @@ const ContractPage = ({
       lines,
       terms,
       opening,
-      subs: subs.rows,
+      subs,
       names: { employer, contractor, parent },
       drawn,
     };

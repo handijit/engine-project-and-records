@@ -26,14 +26,8 @@ import {
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import {
-  labelIn,
-  LIST_LIMIT,
-  moneyText,
-  refusedFields,
-  useLanding,
-} from "../kit";
-import type { Page } from "../kit";
+import { labelIn, moneyText, refusedFields, useLanding } from "../kit";
+import { readAll } from "../more";
 import type { FormShape } from "../parts/record-fields";
 import { useFields } from "../parts/record-fields";
 import type { Route } from "../routes";
@@ -324,9 +318,8 @@ const ContractNewPage = ({
 }): ReactElement => {
   const { call } = useEngine();
   const load = useLoad(async () => {
-    const { rows } = await call<Page<Estimate>>("estimate.estimate:list", {
+    const rows = await readAll<Estimate>(call, "estimate.estimate:list", {
       filters: { status: ["draft"] },
-      limit: LIST_LIMIT,
     });
     const from = rows.find(({ id }) => id === estimate);
     return {

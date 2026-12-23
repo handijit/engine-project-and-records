@@ -19,8 +19,8 @@ import {
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { act, countText, LIST_LIMIT, moneyText } from "../kit";
-import type { Page } from "../kit";
+import { act, countText, moneyText } from "../kit";
+import { readAll } from "../more";
 import { Facts } from "../parts/facts";
 import { PaymentDialog } from "../parts/payment-dialog";
 import type { Route } from "../routes";
@@ -115,13 +115,12 @@ const PaymentsTab = ({
   const [isAdding, setAdding] = useState(false);
   const load = useLoad(
     () =>
-      call<Page<PaymentRow>>("payment.payment:list", {
+      readAll<PaymentRow>(call, "payment.payment:list", {
         filters: { contract: [contract.id] },
-        limit: LIST_LIMIT,
       }),
     [contract.id, contract.version, opening === null]
   );
-  const rows = (load.data?.rows ?? []).filter(({ is_opening }) => !is_opening);
+  const rows = (load.data ?? []).filter(({ is_opening }) => !is_opening);
   const isWritable = !isReadOnly && contract.line_count > 0;
   // One payment at a time: the open one is finished first.
   const isWaiting = rows.some(({ status }) => status !== "approved");

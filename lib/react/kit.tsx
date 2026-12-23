@@ -31,7 +31,7 @@ const AttachmentsContext = createContext<AttachmentApi | null>(null);
 const useAttachmentApi = (): AttachmentApi | null =>
   useContext(AttachmentsContext);
 
-/** The most rows a list draws; past it the search narrows. */
+/** The rows a list reads at a time. */
 const LIST_LIMIT = 200;
 
 /** The count under a list: how many there are, and how many of them are drawn. */
@@ -39,7 +39,7 @@ const countText = (page: Page<unknown> | null, noun: string): string | null => {
   if (page === null) return null;
   const all = `${totalText(page)} ${noun}`;
   return page.rows.length < page.total
-    ? `${all}, ilk ${String(page.rows.length)} satır; gerisi için arayın`
+    ? `${all}, ilk ${String(page.rows.length)} satır`
     : all;
 };
 

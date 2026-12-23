@@ -350,7 +350,7 @@ const measurementModule = (world: ConstructionWorld): OperationTable => {
         input: z.discriminatedUnion("isApproved", [
           z.object({
             isApproved: z.literal(true),
-            ids: z.array(z.string()).min(1).max(1_000),
+            ids: z.array(z.string()).min(1).max(10_000),
           }),
           z.object({
             isApproved: z.literal(false),

@@ -27,7 +27,6 @@ import type { ReactElement, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import {
-  countText,
   labelIn,
   LIST_LIMIT,
   priceText,
@@ -36,6 +35,7 @@ import {
   UNIT_EDITOR,
 } from "../kit";
 import type { Named, Page } from "../kit";
+import { ListCount, useMoreList } from "../more";
 import { RemoveButton, SmallList } from "../parts/small-list";
 import type { ItemsTab, Route } from "../routes";
 
@@ -305,14 +305,13 @@ const ItemsPage = ({
       call<Page<PriceList>>("pricebook.price-list:list", { limit: LIST_LIMIT }),
     [tab]
   );
-  const page = useLoad(
-    () =>
-      call<Page<Item>>("pricebook.item:list", {
-        limit: LIST_LIMIT,
-        filters: priceList === "" ? {} : { "price-list": [priceList] },
-        ...(search === "" ? {} : { search, countLimit: LIST_COUNT_LIMIT }),
-      }),
-    [search, priceList, tab]
+  const page = useMoreList<Item>(
+    "pricebook.item:list",
+    {
+      filters: priceList === "" ? {} : { "price-list": [priceList] },
+      ...(search === "" ? {} : { search, countLimit: LIST_COUNT_LIMIT }),
+    },
+    [tab]
   );
   const open = async (id: string): Promise<void> => {
     try {
@@ -386,7 +385,7 @@ const ItemsPage = ({
           placeholder: "Poz no ya da tanım",
         }}
         footer={{
-          count: countText(page.data, "poz"),
+          count: <ListCount list={page} noun="poz" />,
           hint: "Fiyatlar KDV hariçtir.",
         }}
         isLoading={page.isLoading && page.data === null}
