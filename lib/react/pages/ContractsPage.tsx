@@ -220,7 +220,7 @@ const ContractsPage = ({
         },
       ]}
       noun="sözleşme"
-      placeholder="İşin adı, firma, sözleşme no ya da İKN"
+      placeholder="İş, firma, telefon, sözleşme no ya da İKN"
       onOpen={({ id }) => navigation.navigate({ view: "contract", id })}
       columns={[
         { key: "code", label: "No", render: (row) => row.code },

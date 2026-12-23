@@ -45,4 +45,7 @@ All notable changes to this package are documented here. The format follows
   on every site, and nine reports.
 - Needs domain-attachment ^1.12.0.
 - Needs decimal ^1.1.0 and formula ^1.0.0.
-- Requires @handijitcom/engine-kit ^2.21.1 and @handijitcom/app-kit ^8.12.2.
+- Requires @handijitcom/engine-kit ^2.22.0, @handijitcom/domain-party ^1.14.1, @handijitcom/report ^1.7.0,
+  @handijitcom/ui ^4.22.4 and @handijitcom/app-kit ^8.12.2.
+- Contracts, payments and measurements are found by the phone of their employer or subcontractor, however it is
+  typed, and by its last four digits.
