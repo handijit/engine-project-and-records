@@ -214,7 +214,7 @@ const OBJECTION_LETTER: TemplateDefinition = {
   source: `{{> letterhead}}
 <p>{{objection.petition_on | day}}</p>
 <p><strong>{{employer}}</strong></p>
-<p><strong>Konu:</strong> {{contract.name}} işi, {{no}} numaralı {{kindName}}</p>
+<p><strong>Konu:</strong> {{contract.name}}, {{no}} numaralı {{kindName}}</p>
 <p>{{no}} numaralı {{kindName}} için aşağıdaki nedenle itiraz ediyoruz.</p>
 <div class="hd-boxes">
 ${field("İtiraz edilen kalem", "{{objection.subject}}", FULL)}
