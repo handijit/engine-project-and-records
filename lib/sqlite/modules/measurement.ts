@@ -2,8 +2,10 @@ import { createSequences, createStore } from "@handijitcom/data/sqlite";
 import { uniqueKey } from "@handijitcom/data";
 import type { RecordService, RecordServiceRow } from "@handijitcom/engine-kit";
 import {
+  hasWord,
   operation,
   operationTable,
+  searchOver,
   tableRecord,
 } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
@@ -115,6 +117,19 @@ const takersOf = (
   return [...takers.values()];
 };
 
+/**
+ * Where a searched word of a measurement may stand: its own row, its line, its two contracts. The
+ * lines and contracts are looked through once each, not again for each of their measurements.
+ */
+const WORDS_IN: readonly string[] = [
+  hasWord("t.search"),
+  `t.contract_line_id IN (SELECT w.id FROM construction_contract_line w WHERE ${hasWord("w.search")})`,
+  ...["contract_id", "subcontract_id"].map(
+    (column) =>
+      `t.${column} IN (SELECT w.id FROM construction_contract w WHERE ${hasWord(searchSql("w"))})`
+  ),
+];
+
 const measurementRecord = (world: ConstructionWorld): RecordService => {
   const { clock, data } = world;
   const sequences = createSequences(data);
@@ -135,9 +150,6 @@ const measurementRecord = (world: ConstructionWorld): RecordService => {
       JOIN construction_contract_line l ON l.id = t.contract_line_id
       LEFT JOIN construction_contract s ON s.id = t.subcontract_id`,
     booleans: ["is_shared", "is_in_payment"],
-    search:
-      "t.search || ' ' || l.search || ' ' || " +
-      `${searchSql("k")} || IFNULL(' ' || ${searchSql("s")}, '')`,
     sorts: { code: "t.code_key", measured_on: "t.measured_on" },
     name: "t.code_key DESC",
     keys: { code: "code_key" },
@@ -145,6 +157,8 @@ const measurementRecord = (world: ConstructionWorld): RecordService => {
       status: "t.status",
       contract: "t.contract_id",
       line: "t.contract_line_id",
+      words: (text) =>
+        searchOver(WORDS_IN, (text as readonly string[]).join(" ")),
     },
     write: ({ value, previous }) => {
       const contract = needOpen(world, value("contract") as string);
@@ -226,6 +240,12 @@ const measurementRecord = (world: ConstructionWorld): RecordService => {
   });
   return {
     ...service,
+    list: ({ search, filters, ...query }) =>
+      service.list({
+        ...query,
+        search: "",
+        filters: search === "" ? filters : { ...filters, words: [search] },
+      }),
     restore: (item) => {
       const { contract, line, sub } = data.db
         .prepare(

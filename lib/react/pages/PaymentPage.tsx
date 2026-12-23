@@ -73,7 +73,7 @@ const papersOf = (
     isFinal,
   }: Readonly<Record<"hasEscalation" | "isFinal", boolean>>
 ): readonly Paper[] => [
-  paper(form, "Kapak, hesap özeti ve kesintiler; imzalanan belge."),
+  paper(form, "Kapak, tutarların özeti ve kesintiler; imzalanan belge."),
   paper(
     "work-done-list",
     "Kalem kalem önceki, bu dönem ve toplam; miktar ve tutar.",
@@ -229,7 +229,7 @@ const PaymentPage = ({
                 tone: PAYMENT_STATE_TONES[payment.status],
               },
               meta: [
-                `${String(payment.no)} no.lu ${
+                `${String(payment.no)}. ${
                   payment.is_last_interim
                     ? "son ara hakediş"
                     : labelIn(PAYMENT_KINDS, payment.kind).toLocaleLowerCase(
@@ -405,7 +405,10 @@ const PaymentPage = ({
             content:
               payment !== undefined &&
               (payment.status === "draft" || (isOpen && !isReady) ? (
-                <Alert tone="info" title="Belgeler hesaptan sonra basılır">
+                <Alert
+                  tone="info"
+                  title="Belgeler, hakediş hesaplanınca basılır"
+                >
                   Hakedişi hesaplayın; onaylanana kadar belgelerin üstünde
                   “Taslak” yazar.
                 </Alert>
@@ -448,7 +451,7 @@ const PaymentPage = ({
       {dialog === "approve" && sheet !== undefined && (
         <ConfirmDialog
           isOpen
-          title={`${String(sheet.payment.no)} no.lu hakediş onaylansın mı?`}
+          title={`${String(sheet.payment.no)}. hakediş onaylansın mı?`}
           description={`Ödenecek ${moneyText(sheet.totals.payable)}. Onaylanan hakediş değiştirilemez, onayı geri alınamaz. ${
             payment?.is_objected === true
               ? "Rapora ihtirazi kayıt cümlesi girer."
@@ -463,7 +466,7 @@ const PaymentPage = ({
         <ConfirmDialog
           isOpen
           variant="destructive"
-          title={`${String(payment.no)} no.lu hakediş silinsin mi?`}
+          title={`${String(payment.no)}. hakediş silinsin mi?`}
           description="Ataşmanlar kalır. Sildikten hemen sonra çıkan iletiden geri alabilirsiniz."
           confirmLabel="Sil"
           onClose={() => setDialog(null)}

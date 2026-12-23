@@ -70,7 +70,7 @@ const TotalsPanel = ({
 }: {
   readonly totals: PaymentTotals;
 }): ReactElement => (
-  <Panel title="Hakediş hesabı">
+  <Panel title="Hakediş tutarı">
     <TotalsList
       items={[
         ["Yapılan işin toplamı (A)", totals.a],

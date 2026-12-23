@@ -424,7 +424,7 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
           )
             throw constructionError(
               "BLOCKED",
-              "Hesaptan sonra ataşman, sözleşme ya da endeks değişti; hakedişi yeniden hesaplayın."
+              "Hesaplandıktan sonra ataşman, sözleşme ya da endeks değişti; hakedişi yeniden hesaplayın."
             );
           for (const { measurements: entries } of worked.ledger)
             for (const entry of entries) {

@@ -23,9 +23,9 @@ describe("Bugün", { timeout: 30_000 }, () => {
     );
     expect((await box(/İade edilen ataşman/)).textContent).toContain("1");
     expect((await box(/Onay bekleyen hakediş/)).textContent).toContain("1");
-    const line = (
-      await screen.findByText(/^4 no.lu hakediş onay bekliyor/)
-    ).closest("li") as HTMLElement;
+    const line = (await screen.findByText(/^4. hakediş onay bekliyor/)).closest(
+      "li"
+    ) as HTMLElement;
     fireEvent.click(within(line).getAllByRole("button")[0] as HTMLElement);
     await screen.findByRole("tab", { name: "Yapılan işler" });
   });
@@ -47,7 +47,7 @@ describe("Bugün", { timeout: 30_000 }, () => {
 describe("a contract's follow-up", { timeout: 30_000 }, () => {
   it("shows its subcontracts and its schedule beside the work", async () => {
     await openProgram("Sözleşmeler", { site: sampled() });
-    await screen.findByText("2 no.lunun dönemi geldi");
+    await screen.findByText("2. hakedişin dönemi geldi");
     fireEvent.click(
       await screen.findByText("24 derslikli okul binası yapım işi")
     );
@@ -63,7 +63,10 @@ describe("a contract's follow-up", { timeout: 30_000 }, () => {
     await waitFor(() =>
       expect(within(table).getAllByRole("row").length).toBeGreaterThan(18)
     );
-    expect(within(table).getAllByText(/geride|ileride/)).toHaveLength(8);
+    expect(within(table).getByText("Geride")).toBeTruthy();
+    expect(within(table).getByText("İleride")).toBeTruthy();
+    // Every month up to today is behind the program or ahead of it.
+    expect(within(table).queryByText(/geride|ileride/)).toBeNull();
   });
 
   it("opens a report with its rows", async () => {

@@ -48,7 +48,7 @@ const HELP: readonly HelpArticle<Route>[] = [
           girebilirsiniz.
         </p>
         <p>
-          Metrajda boş bıraktığınız ölçü hesaba girmez. Kendi formülünüzü ADET,
+          Metrajda boş bıraktığınız ölçü sonuca girmez. Kendi formülünüzü ADET,
           BOY, EN ve YÜKSEKLİK adlarıyla yazabilirsiniz: ADET * (BOY + EN) *
           YÜKSEKLİK. Kapı ve pencere gibi boşlukları düşüm yapın. Ctrl+D üst
           satırdaki değeri kopyalar.
@@ -99,7 +99,7 @@ const HELP: readonly HelpArticle<Route>[] = [
   {
     id: "deductions",
     title: "Kesinti oranlarını onaylamak",
-    summary: "Şablonun oranları öneridir; onaylamadan hesaba girmez.",
+    summary: "Şablonun oranları öneridir; onaylamadan hakedişe girmez.",
     body: (
       <p>
         Sözleşmenin Özet sekmesinde şablonu uygulayın, her oranı sözleşmenizle

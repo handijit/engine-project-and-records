@@ -95,7 +95,7 @@ const sheetOf = (
             {
               level: "error" as const,
               code: "stale",
-              text: "Hesaptan sonra ataşman, sözleşme ya da endeks değişti; yeniden hesaplayın.",
+              text: "Hesaplandıktan sonra ataşman, sözleşme ya da endeks değişti; yeniden hesaplayın.",
             },
           ]
         : []),

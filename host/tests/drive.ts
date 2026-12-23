@@ -17,8 +17,19 @@ export const answerDialogs = (
 export const menu = (page: Page, name: string) =>
   page.getByRole("link", { name, exact: true }).first().click();
 
+/** Goes to a menu item from any screen: one left half filled asks first, and is left. */
+export const leaveTo = async (page: Page, name: string): Promise<void> => {
+  await menu(page, name);
+  const leave = page.getByRole("button", { name: "Kaydetmeden devam et" });
+  // Nothing on the screen says that no question will come.
+  await leave.waitFor({ timeout: 1_500 }).then(
+    () => leave.click(),
+    () => undefined
+  );
+};
+
 export const settings = async (page: Page, section: string): Promise<void> => {
-  await menu(page, "Ayarlar");
+  await leaveTo(page, "Ayarlar");
   await page
     .getByRole("navigation", { name: "Ayar bölümleri" })
     .getByRole("button", { name: section, exact: true })
@@ -27,21 +38,21 @@ export const settings = async (page: Page, section: string): Promise<void> => {
 
 /** Opens the sample's main contract. */
 export const openContract = async (page: Page): Promise<void> => {
-  await menu(page, "Sözleşmeler");
+  await leaveTo(page, "Sözleşmeler");
   await page.getByText("24 derslikli okul binası").first().click();
   await page.getByRole("tab", { name: "İş programı" }).waitFor();
 };
 
 /** Opens the sample's estimate being worked on. */
 export const openEstimate = async (page: Page): Promise<void> => {
-  await menu(page, "Keşifler");
+  await leaveTo(page, "Keşifler");
   await page.getByText("KŞF-000001").first().click();
   await page.getByRole("tab", { name: /Revizyonlar/ }).waitFor();
 };
 
 /** Opens a measurement of the sample that waits for its check. */
 export const openMeasurement = async (page: Page): Promise<void> => {
-  await menu(page, "Ataşmanlar");
+  await leaveTo(page, "Ataşmanlar");
   await page.getByRole("tab", { name: /Kontrolde/ }).click();
   await page.getByText("13,5 cm tuğla duvar").first().click();
   await page.getByRole("tab", { name: "Ölçüler" }).waitFor();
@@ -49,7 +60,7 @@ export const openMeasurement = async (page: Page): Promise<void> => {
 
 /** Opens the sample's payment that waits for its approval. */
 export const openPayment = async (page: Page): Promise<void> => {
-  await menu(page, "Hakedişler");
+  await leaveTo(page, "Hakedişler");
   await page.getByRole("tab", { name: /Hesaplandı/ }).click();
   await page.getByText("24 derslikli okul binası").first().click();
   await page.getByRole("tab", { name: "Yapılan işler" }).waitFor();
@@ -57,7 +68,7 @@ export const openPayment = async (page: Page): Promise<void> => {
 
 /** Opens the sample's electric subcontract, which has no payment yet. */
 export const openUnpaid = async (page: Page): Promise<void> => {
-  await menu(page, "Sözleşmeler");
+  await leaveTo(page, "Sözleşmeler");
   await page
     .getByText(/elektrik/i)
     .first()

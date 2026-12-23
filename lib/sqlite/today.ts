@@ -34,7 +34,7 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
       group: "due",
       id,
       title,
-      text: `${String((last_payment ?? 0) + 1)} no.lu hakedişin dönemi geldi`,
+      text: `${String((last_payment ?? 0) + 1)}. hakedişin dönemi geldi`,
       tone: "warning",
     }));
   const late = contracts.flatMap(
@@ -64,7 +64,7 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
     group: status === "draft" ? "draft" : "approval",
     id,
     title: name,
-    text: `${String(no)} no.lu hakediş ${status === "draft" ? "hesaplanmadı" : "onay bekliyor"}`,
+    text: `${String(no)}. hakediş ${status === "draft" ? "hesaplanmadı" : "onay bekliyor"}`,
     tone: status === "draft" ? "info" : "warning",
   }));
   const measurements = (
@@ -124,7 +124,7 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
     group: "objection",
     id,
     title: name,
-    text: `${String(no)} no.lu hakedişe itiraz ${String(daysBetween(since, day))} gündür sonuç bekliyor`,
+    text: `${String(no)}. hakedişe itiraz ${String(daysBetween(since, day))} gündür sonuç bekliyor`,
     tone: "info",
   }));
   const items = [...late, ...payments, ...due, ...measurements, ...objections];

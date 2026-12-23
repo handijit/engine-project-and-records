@@ -168,16 +168,20 @@ const VarianceCard = ({
                 row.actual_total === null ? "" : moneyText(row.actual_total),
             },
             {
-              key: "variance",
-              label: "Sapma",
+              key: "behind",
+              label: "Geride",
               isMoney: true,
               isAlwaysVisible: true,
               render: ({ variance }) =>
-                variance === null
-                  ? ""
-                  : variance === 0
-                    ? "Programda"
-                    : `${moneyText(Math.abs(variance))} ${variance < 0 ? "geride" : "ileride"}`,
+                variance !== null && variance < 0 ? moneyText(-variance) : "",
+            },
+            {
+              key: "ahead",
+              label: "İleride",
+              isMoney: true,
+              isAlwaysVisible: true,
+              render: ({ variance }) =>
+                variance !== null && variance > 0 ? moneyText(variance) : "",
             },
           ]}
         />

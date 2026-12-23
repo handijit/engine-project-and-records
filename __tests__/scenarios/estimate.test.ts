@@ -89,7 +89,7 @@ describe("an estimate", () => {
       { total: 138_499, line_count: 3 },
     ]);
     expect(site.call("shell.search", { text: "okul" })).toMatchObject([
-      { kind: "estimate", title: "KŞF-000001 R1" },
+      { kind: "estimate", title: "KŞF-000001, 1. revizyon" },
     ]);
   });
 

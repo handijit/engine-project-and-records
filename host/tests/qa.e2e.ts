@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import {
   assertQaPassed,
+  DEFAULT_ALLOW,
   defineQa,
   electronHooks,
   runQa,
@@ -15,7 +16,7 @@ import type { Page } from "@playwright/test";
 
 import { PROGRAM } from "../program";
 import {
-  menu as press,
+  leaveTo,
   openContract,
   openEstimate,
   openMeasurement,
@@ -32,23 +33,9 @@ const asPage = (page: QaPage): Page => page as unknown as Page;
 
 const section = (name: string) => ({
   name: `Ayarlar: ${name}`,
-  open: async (page: QaPage) => {
-    await menu(asPage(page), "Ayarlar");
-    await settings(asPage(page), name);
-  },
+  open: (page: QaPage) => settings(asPage(page), name),
 });
 
-/** Leaves a half-filled screen; it names no screen itself, as "Aç" does not. */
-const LEAVE = "Kaydetmeden devam et";
-
-/** A menu item; a screen left with something entered on it asks first. */
-const menu = async (page: Page, item: string): Promise<void> => {
-  await press(page, item);
-  // The question is drawn with the next frame.
-  await page.waitForTimeout(50);
-  const leave = page.getByRole("button", { name: LEAVE });
-  if (await leave.isVisible()) await leave.click();
-};
 const click = (page: Page, name: string | RegExp) =>
   page
     .getByRole("button", { name, exact: typeof name === "string" })
@@ -80,7 +67,7 @@ const through =
     await open(asPage(page));
     for (const name of names) await click(asPage(page), name);
   };
-const list = (item: string) => (page: Page) => menu(page, item);
+const list = (item: string) => (page: Page) => leaveTo(page, item);
 
 const REPORTS = [
   "Hakediş özeti",
@@ -247,13 +234,31 @@ const ROUTES = [
   ...REPORTS.map((name) => ({
     name: `Rapor: ${name}`,
     open: async (page: QaPage) => {
-      await menu(asPage(page), "Raporlar");
+      await leaveTo(asPage(page), "Raporlar");
       await click(asPage(page), new RegExp(`^${name}`));
     },
   })),
   ...["Firma", "İçe ve dışa aktarma", "Yedekleme", "Örnek veri", "Lisans"].map(
     (name) => ({ ...section(name), dialogs: [] })
   ),
+];
+
+/** Opened by a button that writes, which the read-only program greys: the shell test's. */
+const WRITING = new Set([
+  "Yeni sözleşme",
+  "Yeni taşeron sözleşmesi",
+  "Önceki hakedişler",
+  "Pozları dosyadan al",
+]);
+
+/** The regulation's own terms, by their exact phrases: none of them is a customer's account. */
+const allow = [
+  ...DEFAULT_ALLOW,
+  "Kesin hesap kesintisi",
+  "Kesin hesabı verilmemiş imalat",
+  "Kesin hesap cetveli",
+  "kesin hesap cetveli",
+  "Fiyat farkı hesap cetveli",
 ];
 
 /** Where a tile of Bugün lands: the list its number counts, whatever the number is that day. */
@@ -277,6 +282,7 @@ test("QA gates", async () => {
   await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
   const qa = defineQa({
     app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+    allow,
     routes: ROUTES,
   });
   const report = await runQa(page, qa, {
@@ -298,6 +304,7 @@ for (let from = 0; from < ROUTES.length; from += GROUP) {
     await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
     const qa = defineQa({
       app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+      allow,
       routes: group,
       targets: TARGETS,
       viewports: [{ width: 1280, height: 800 }],
@@ -320,12 +327,12 @@ test("QA imports", async () => {
     on(list(item), name)(each);
   const qa = defineQa({
     app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+    allow,
     routes: [{ name: "Bugün", open: { menu: "Bugün" } }],
     viewports: [{ width: 1280, height: 800 }],
     themes: ["light"],
     imports: {
       open: async (each) => {
-        await menu(asPage(each), "Ayarlar");
         await settings(asPage(each), "İçe ve dışa aktarma");
         await click(asPage(each), "İçe aktarmayı başlat");
       },
@@ -359,6 +366,7 @@ test("QA guided tours", async () => {
   await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
   const qa = defineQa({
     app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+    allow,
     routes: [{ name: "Bugün", open: { menu: "Bugün" } }],
     viewports: [{ width: 1280, height: 800 }],
     themes: ["light"],
@@ -381,7 +389,11 @@ test("QA gates of the read-only program", async () => {
   const { app, page } = await launchReadOnlyHost("Demir Ticaret");
   const qa = defineQa({
     app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
-    routes: ROUTES.map((route) => ({ ...route, dialogs: [] })),
+    allow,
+    routes: ROUTES.filter(({ name }) => !WRITING.has(name)).map((route) => ({
+      ...route,
+      dialogs: [],
+    })),
   });
   const report = await runQa(page, qa, {
     out: join(import.meta.dirname, "../qa-report/read-only"),

@@ -214,9 +214,9 @@ const NewPrices = (): ReactElement => (
       { key: "unit", label: "Birim", render: (row) => row.unit },
       {
         key: "price",
-        label: "Birim fiyat (TL)",
+        label: "Birim fiyat",
         isMoney: true,
-        render: (row) => priceText(row.unit_price),
+        render: (row) => `${priceText(row.unit_price)} TL`,
       },
     ]}
   />
@@ -427,9 +427,9 @@ const ItemsPage = ({
             { key: "unit", label: "Birim", render: (row) => row.unit },
             {
               key: "price",
-              label: "Birim fiyat (TL)",
+              label: "Birim fiyat",
               isMoney: true,
-              render: (row) => priceText(row.unit_price),
+              render: (row) => `${priceText(row.unit_price)} TL`,
             },
             {
               key: "kind",

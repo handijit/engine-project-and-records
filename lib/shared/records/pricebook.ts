@@ -213,7 +213,7 @@ const NEW_PRICE = defineRecord({
       label: "Birim fiyat (KDV hariç)",
       scale: "price4",
       min: 0,
-      help: "Analiz yazarsanız fiyatı program hesaplar.",
+      help: "Analiz yazarsanız fiyatı program çıkarır.",
     },
   },
   title: "code",

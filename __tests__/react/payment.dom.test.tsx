@@ -89,7 +89,7 @@ it("makes the month's payment: indices, calculation, approval, report", async ()
   fireEvent.click(
     (await screen.findAllByRole("button", { name: "Yeni hakediş" }))[0]!
   );
-  await screen.findByText(/3 no\.lu hakediş; dönem 01\.11\.2026/);
+  await screen.findByText(/3\. hakediş; dönem 01\.11\.2026/);
   await click("Devam et");
   await screen.findByText(/Endeksi yazılmamış: Endeks 11\.2026/);
   await click("Endeksleri yaz");
@@ -242,7 +242,7 @@ it("says when a payment is out of date and writes an objection to it", async () 
   expect(screen.queryByRole("button", { name: "Yeni hakediş" })).toBeNull();
   const table = await screen.findByRole("table", { name: "Hakedişler" });
   fireEvent.click(await within(table).findByText("Hesaplandı"));
-  await screen.findByText(/^Hesaptan sonra/);
+  await screen.findByText(/^Hesaplandıktan sonra/);
   await click("Yeniden hesapla");
   await screen.findByRole("button", { name: "Onayla" });
   expect(sheetOf(site).totals.e).toBe(lira(110_000));

@@ -247,7 +247,7 @@ const ContractsPage = ({
           render: (row) =>
             row.is_payment_due ? (
               <StatusBadge tone="warning">
-                {`${String((row.last_payment ?? 0) + 1)} no.lunun dönemi geldi`}
+                {`${String((row.last_payment ?? 0) + 1)}. hakedişin dönemi geldi`}
               </StatusBadge>
             ) : (
               (row.last_payment ?? "")

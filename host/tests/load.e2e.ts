@@ -136,7 +136,7 @@ test("a payment of two thousand lines", async () => {
   });
   await took("its lines left", 1_500, async () => {
     await tab(page, "Özet");
-    await said(page, "Hakediş hesabı");
+    await said(page, "Hakediş tutarı");
   });
   await took("approved", 10_000, async () => {
     await button(page, "Onayla").click();

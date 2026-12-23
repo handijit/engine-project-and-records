@@ -1,6 +1,6 @@
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import type { ImportOutcome } from "@handijitcom/app-kit/program-react";
-import { Page, PatternState } from "@handijitcom/app-kit/react";
+import { ContentCard, Page, PatternState } from "@handijitcom/app-kit/react";
 import {
   createRecordClient,
   ImportWizard,
@@ -105,7 +105,11 @@ const ImportInto = ({
       pickImport={() => pickFile(client.transfer)}
       onDone={end}
       onCancel={onCancel}
-      intro={<p>{introOf(name)}</p>}
+      intro={
+        <ContentCard>
+          <p className="construction-intro">{introOf(name)}</p>
+        </ContentCard>
+      }
     />
   );
 };

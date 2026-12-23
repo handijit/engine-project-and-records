@@ -435,7 +435,7 @@ const schedule = (
   group: "ledger",
   title: "İş programı sapması",
   description:
-    "Ay ay planlanan ve onaylı ataşmanlarla yapılan iş; eksi sapma programın gerisidir.",
+    "Ay ay planlanan ve onaylı ataşmanlarla yapılan iş; programın ne kadar gerisinde ya da ilerisinde olduğu.",
   keywords: "iş programı sapma gecikme planlanan gerçekleşen",
   source: (values) =>
     rowsAs(
@@ -446,10 +446,16 @@ const schedule = (
         "actual",
         "planned_total",
         "actual_total",
-        "variance",
+        "behind",
+        "ahead",
       ],
       varianceOf(world, asked(values, "contract"), world.clock.today()).map(
-        (row) => ({ ...row, name: monthText(row.month) })
+        ({ variance, ...row }) => ({
+          ...row,
+          name: monthText(row.month),
+          behind: variance !== null && variance < 0 ? -variance : null,
+          ahead: variance !== null && variance > 0 ? variance : null,
+        })
       )
     ),
   rowKey: "month",
@@ -459,7 +465,8 @@ const schedule = (
     { key: "actual", label: "Yapılan", kind: "money", total: "sum" },
     { key: "planned_total", label: "Planlanan toplam", kind: "money" },
     { key: "actual_total", label: "Yapılan toplam", kind: "money" },
-    { key: "variance", label: "Sapma", kind: "money" },
+    { key: "behind", label: "Geride", kind: "money" },
+    { key: "ahead", label: "İleride", kind: "money" },
   ],
   filters: [contracts],
   sort: { key: "name", direction: "asc" },

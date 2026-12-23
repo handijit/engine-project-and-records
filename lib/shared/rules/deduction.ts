@@ -34,9 +34,9 @@ type DeductionBase = (typeof DEDUCTION_BASES)[number]["value"];
 const DEDUCTION_TEMPLATES = Object.freeze([
   {
     value: "public_2025",
-    label: "Kamu yapım işi (ilanı 1.9.2025 ve sonrası)",
+    label: "Kamu yapım işi (ilanı 01.09.2025 ve sonrası)",
   },
-  { value: "public_old", label: "Kamu yapım işi (ilanı 1.9.2025 öncesi)" },
+  { value: "public_old", label: "Kamu yapım işi (ilanı 01.09.2025 öncesi)" },
   { value: "private", label: "Özel iş ve taşeron" },
 ] as const);
 type DeductionTemplate = (typeof DEDUCTION_TEMPLATES)[number]["value"];
@@ -95,7 +95,7 @@ const publicSet = (finalAccount: number): readonly Deduction[] => [
     base: "finished_work",
     rate: finalAccount,
     basis:
-      "Tip sözleşme md. 30: ilanı 1.9.2025 ve sonrası olan ihalede %3, öncesinde %5",
+      "Tip sözleşme md. 30: ilanı 01.09.2025 ve sonrası olan ihalede %3, öncesinde %5",
   },
   {
     kind: "escalation_bond",

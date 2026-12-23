@@ -17,7 +17,7 @@ it("lists the items of every list and removes one, to be taken back", async () =
   await screen.findByRole("button", { name: "Yeni birim" });
   tab(/Pozlar/);
   const row = (await screen.findByText("15.7")).closest("tr") as HTMLElement;
-  expect(within(row).getByText("12,50")).toBeTruthy();
+  expect(within(row).getByText("12,50 TL")).toBeTruthy();
   expect(within(row).getByText("Deneme Kurumu 2026")).toBeTruthy();
   fireEvent.click(within(row).getByRole("button", { name: "Sil" }));
   const dialog = await screen.findByRole("dialog");

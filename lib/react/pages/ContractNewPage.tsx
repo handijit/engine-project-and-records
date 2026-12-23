@@ -164,7 +164,7 @@ const ContractForm = ({
             label: "Taraflar",
             validate: () => form.check(parties),
             render: () => (
-              <>
+              <div className="construction-stack">
                 {form.draw(parties)}
                 <span className="construction-row-actions">
                   <WriteButton
@@ -176,7 +176,7 @@ const ContractForm = ({
                     Yeni firma
                   </WriteButton>
                 </span>
-              </>
+              </div>
             ),
           },
           {

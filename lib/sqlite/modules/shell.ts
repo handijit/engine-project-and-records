@@ -86,7 +86,7 @@ const shellModule = (world: ConstructionWorld): OperationTable => {
             rows(ESTIMATE, text, limit).map((row) => ({
               kind: ESTIMATE.id,
               id: row.id,
-              title: row["reference"] as string,
+              title: `${row["code"] as string}, ${String(row["revision"])}. revizyon`,
               subtitle: row["name"] as string,
             })),
         },

@@ -74,7 +74,7 @@ const OpeningPanel = ({
     >
       <Facts
         items={[
-          ["Son hakediş", `${String(opening.no)} no.lu`],
+          ["Son hakediş", `${String(opening.no)}. hakediş`],
           ["Dönem sonu", formatDay(opening.periodEnd)],
           ["Yapılan iş (A)", moneyText(opening.a)],
           ["Fiyat farkı (B)", moneyText(opening.b)],

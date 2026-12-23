@@ -86,6 +86,6 @@ test("closing takes a backup, and it brings the files back", async () => {
   await expect(other.page.getByText("Dosyası yok")).toHaveCount(0);
   expect(await payable(other.page)).toBe(before);
   await menu(other.page, "Bugün");
-  await said(other.page, "4 no.lu hakediş onay bekliyor");
+  await said(other.page, "4. hakediş onay bekliyor");
   await other.app.close();
 });

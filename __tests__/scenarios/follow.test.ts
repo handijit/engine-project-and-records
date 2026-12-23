@@ -235,14 +235,14 @@ describe("the work beside the schedule", () => {
     ]);
     expect(
       report(site, "schedule-variance", { contract: main.id }).map(
-        ({ name, variance }) => [name, variance]
+        ({ name, behind, ahead }) => [name, behind, ahead]
       )
     ).toEqual([
-      ["09.2026", lira(30_000)],
-      ["10.2026", lira(20_000)],
-      ["11.2026", lira(20_000)],
-      ["12.2026", lira(-22_000)],
-      ["01.2027", null],
+      ["09.2026", null, lira(30_000)],
+      ["10.2026", null, lira(20_000)],
+      ["11.2026", null, lira(20_000)],
+      ["12.2026", lira(22_000), null],
+      ["01.2027", null, null],
     ]);
   });
 
@@ -347,7 +347,7 @@ describe("Bugün", () => {
       measured_on: "2026-11-30",
       qty: four(5),
     });
-    const DUE = ["due", "1 no.lu hakedişin dönemi geldi", "warning"];
+    const DUE = ["due", "1. hakedişin dönemi geldi", "warning"];
     // Work of a month that is over, though it is not approved yet.
     expect(waiting(site)).toEqual([DUE]);
     site.call("measurement.submit", { id: entry.id });
@@ -377,11 +377,11 @@ describe("Bugün", () => {
       period_end: "2026-11-30",
     });
     expect(waiting(site)).toEqual([
-      ["draft", "1 no.lu hakediş hesaplanmadı", "info"],
+      ["draft", "1. hakediş hesaplanmadı", "info"],
     ]);
     site.call("payment.calculate", { id: payment.id });
     expect(waiting(site)).toEqual([
-      ["approval", "1 no.lu hakediş onay bekliyor", "warning"],
+      ["approval", "1. hakediş onay bekliyor", "warning"],
     ]);
     expect(today(site).figures.approval).toBe(1);
     approve(site, payment);
@@ -393,7 +393,7 @@ describe("Bugün", () => {
       reason: "Eksik ölçüldü",
     });
     expect(waiting(site)).toEqual([
-      ["objection", "1 no.lu hakedişe itiraz 3 gündür sonuç bekliyor", "info"],
+      ["objection", "1. hakedişe itiraz 3 gündür sonuç bekliyor", "info"],
     ]);
     site.change("payment.objection", objection, {
       closed_on: "2026-12-22",
@@ -408,7 +408,7 @@ describe("Bugün", () => {
     expect(waiting(site)).toEqual([]);
     site.clock.now = Date.parse("2026-12-31T09:00:00Z");
     expect(waiting(site)).toEqual([
-      ["due", "1 no.lu hakedişin dönemi geldi", "warning"],
+      ["due", "1. hakedişin dönemi geldi", "warning"],
     ]);
     site.clock.now = Date.parse("2027-03-02T09:00:00Z");
     expect(waiting(site)[0]).toEqual([

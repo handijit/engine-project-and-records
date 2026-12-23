@@ -135,9 +135,7 @@ const PaymentDialog = ({
     <WriteFormDialog
       isOpen
       onClose={onClose}
-      title={
-        row === undefined ? "Yeni hakediş" : `${String(row.no)} no.lu hakediş`
-      }
+      title={row === undefined ? "Yeni hakediş" : `${String(row.no)}. hakediş`}
       description="Tutarlar onaylı ataşmanlardan ve sözleşmeden hesaplanır."
       submitLabel={
         open !== null
@@ -203,7 +201,7 @@ const PaymentDialog = ({
             {...(next === null
               ? {}
               : {
-                  hint: `${String(next.no)} no.lu hakediş; dönem ${formatDay(next.period_start)} günü başlıyor.`,
+                  hint: `${String(next.no)}. hakediş; dönem ${formatDay(next.period_start)} günü başlıyor.`,
                 })}
           >
             {(control) => (

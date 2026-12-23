@@ -174,7 +174,7 @@ it("takes the payments before the program with their file", async () => {
   await type("1:5", "Kümülatif miktar", "5");
   await screen.findByText("Kalemlerin toplamı hakedişin iş tutarını tutuyor.");
   await click("Kaydet");
-  await screen.findByText("4 no.lu");
+  await screen.findByText("4. hakediş");
   expect(site.get("contract.contract", contract.id)).toMatchObject({
     done_amount: 425_000,
     last_payment: 4,

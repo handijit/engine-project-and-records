@@ -37,7 +37,7 @@ test("the screens open over the sample", async () => {
     await page.screenshot({ path: join(OUT, `${name}.png`) });
   };
   await menu(page, "Bugün");
-  await seen("today", page.getByText("4 no.lu hakediş onay bekliyor"));
+  await seen("today", page.getByText("4. hakediş onay bekliyor"));
   await menu(page, "Raporlar");
   await seen("reports", page.getByText("Hakediş özeti"));
   for (const [file, name] of [

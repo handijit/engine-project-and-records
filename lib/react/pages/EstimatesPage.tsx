@@ -77,7 +77,7 @@ const EstimatesPage = ({
           empty: {
             title: none,
             description:
-              "Keşifte işin pozlarını ve metrajını yazarsınız; yaklaşık maliyeti program hesaplar.",
+              "Keşifte işin pozlarını ve metrajını yazarsınız; yaklaşık maliyeti program çıkarır.",
             ...(id === "draft" || id === "all" ? { action: add } : {}),
           },
         }))}
