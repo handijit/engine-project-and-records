@@ -19,6 +19,7 @@ import type {
 } from "@handijitcom/report";
 
 import { needContract } from "./contract";
+import { doerSql, titleSql } from "./firm";
 import { subCompareOf, varianceOf } from "./follow";
 import { ledgerOf } from "./ledger";
 import {
@@ -67,7 +68,7 @@ const contractChoices = (
 ): readonly { value: string; label: string }[] =>
   db
     .prepare(
-      `SELECT t.id AS value, t.code || ' · ' || t.name AS label FROM construction_contract t
+      `SELECT t.id AS value, t.code || ' · ' || ${titleSql("t")} AS label FROM construction_contract t
         WHERE t.deleted_at IS NULL ${where}
         ORDER BY t.status <> 'active', t.role <> 'main', t.code_key DESC`
     )
@@ -292,7 +293,7 @@ const contractTotals = (): ReportDefinition => ({
   keywords: "genel özet sözleşme ödenecek tahakkuk kalan",
   source: `SELECT x.*, x.amount - x.done AS remaining,
       CAST(ROUND(x.done * 10000.0 / x.amount) AS INTEGER) AS share
-    FROM (SELECT t.id AS id, t.code AS code, t.code_key AS code_sort, t.name AS name,
+    FROM (SELECT t.id AS id, t.code AS code, t.code_key AS code_sort, ${titleSql("t")} AS name,
         ${words("t.role", CONTRACT_ROLES)} AS role, ${words("t.status", CONTRACT_STATES)} AS status,
         t.amount AS amount, IFNULL(l.no, 0) AS payments, IFNULL(l.a_amount, 0) AS done,
         IFNULL(l.b_amount, 0) AS escalation, ${paid("g_amount")} AS g, ${paid("h_amount")} AS h,
@@ -473,9 +474,9 @@ const waitingMeasurements = (): ReportDefinition => ({
     "Kontrole gönderilmeyi ya da onayı bekleyen ve iade edilen ataşmanlar, iade nedenleriyle.",
   keywords: "ataşman onay kontrol iade bekleyen",
   source: `SELECT m.id AS id, m.code AS code, m.code_key AS code_sort, m.measured_on AS measured_on,
-      m.contract_id AS contract_id, k.name AS contract, l.code AS line, l.description AS description,
+      m.contract_id AS contract_id, ${titleSql("k")} AS contract, l.code AS line, l.description AS description,
       m.qty AS qty, CASE WHEN k.kind = 'lump_sum' AND l.is_addition = 0 THEN '%' ELSE l.unit END AS unit,
-      IFNULL(s.name, '') AS subcontract, ${words("m.status", WAITING)} AS status, m.return_note AS note
+      CASE WHEN s.id IS NULL THEN '' ELSE ${doerSql("s")} END AS subcontract, ${words("m.status", WAITING)} AS status, m.return_note AS note
     FROM construction_measurement m
     JOIN construction_contract k ON k.id = m.contract_id AND k.deleted_at IS NULL
     JOIN construction_contract_line l ON l.id = m.contract_line_id

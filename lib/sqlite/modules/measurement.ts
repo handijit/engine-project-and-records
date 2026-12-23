@@ -24,6 +24,7 @@ import { z } from "zod";
 import { needContract, needOpen } from "../contract";
 import type { Contract } from "../contract";
 import { ledgerOf } from "../ledger";
+import { doerSql, searchSql, titleSql } from "../firm";
 import { registerMeasurementOutput } from "../outputs/measurement";
 import { CONSTRUCTION_TABLE } from "../schema";
 import type { ConstructionWorld } from "../world";
@@ -81,7 +82,7 @@ const needLine = (
   return line as RecordServiceRow & Pick<ContractLine, "is_addition">;
 };
 
-/** A subcontract with the lines of the main contract it does. */
+/** A subcontract, by its firm and its work, with the lines of the main contract it does. */
 type Taker = {
   readonly id: string;
   readonly name: string;
@@ -94,7 +95,7 @@ const takersOf = (
 ): readonly Taker[] => {
   const rows = db
     .prepare(
-      `SELECT k.id AS id, k.name AS name, l.parent_line_id AS line
+      `SELECT k.id AS id, ${titleSql("k")} AS name, l.parent_line_id AS line
         FROM construction_contract k
         JOIN construction_contract_line l ON l.contract_id = k.id AND l.deleted_at IS NULL
         WHERE k.parent_contract_id = ? AND k.deleted_at IS NULL
@@ -122,9 +123,10 @@ const measurementRecord = (world: ConstructionWorld): RecordService => {
     select: `t.code AS code, t.contract_id AS contract, t.contract_line_id AS line,
       t.measured_on AS measured_on, t.qty AS qty, t.subcontract_id AS subcontract,
       t.status AS status, NULLIF(t.return_note, '') AS return_note, t.reviewed_at AS reviewed_at,
-      k.name AS contract_name, k.code AS contract_code, l.code AS line_code,
+      ${titleSql("k")} AS contract_name, k.code AS contract_code, l.code AS line_code,
       l.description AS line_description, l.unit AS unit, l.group_name AS group_name,
-      s.name AS subcontract_name,
+      CASE WHEN s.id IS NOT NULL THEN ${doerSql("s")} END AS subcontract_name,
+      s.name AS subcontract_work,
       k.kind = 'lump_sum' AND l.is_addition = 0 AS is_shared,
       t.payment_id IS NOT NULL OR t.sub_payment_id IS NOT NULL AS is_in_payment,
       (SELECT COUNT(*) FROM construction_quantity_line q WHERE q.owner_id = t.id
@@ -133,7 +135,9 @@ const measurementRecord = (world: ConstructionWorld): RecordService => {
       JOIN construction_contract_line l ON l.id = t.contract_line_id
       LEFT JOIN construction_contract s ON s.id = t.subcontract_id`,
     booleans: ["is_shared", "is_in_payment"],
-    search: "t.search || ' ' || l.search || ' ' || k.search",
+    search:
+      "t.search || ' ' || l.search || ' ' || " +
+      `${searchSql("k")} || IFNULL(' ' || ${searchSql("s")}, '')`,
     sorts: { code: "t.code_key", measured_on: "t.measured_on" },
     name: "t.code_key DESC",
     keys: { code: "code_key" },

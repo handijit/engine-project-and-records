@@ -32,6 +32,7 @@ import type {
 } from "@handijitcom/engine-project-and-records";
 import { z } from "zod";
 
+import { doerSql, searchSql, titleSql } from "../firm";
 import { isPaid, needContract, needOpen } from "../contract";
 import type { Contract } from "../contract";
 import {
@@ -126,7 +127,9 @@ const contractRecord = (world: ConstructionWorld): RecordService => {
   const service = tableRecord(data, {
     table: CONSTRUCTION_TABLE.contract,
     select: `t.code AS code, t.name AS name, t.role AS role, t.parent_contract_id AS parent,
-      t.employer_id AS employer, t.contractor_id AS contractor, t.kind AS kind,
+      t.employer_id AS employer, t.contractor_id AS contractor,
+      ${titleSql("t")} AS title,
+      CASE WHEN t.role = 'subcontract' THEN ${doerSql("t")} END AS doer, t.kind AS kind,
       t.is_public AS is_public, NULLIF(t.contract_no, '') AS contract_no,
       NULLIF(t.tender_no, '') AS tender_no, t.announced_on AS announced_on,
       t.tender_date AS tender_date, t.signed_on AS signed_on,
@@ -182,6 +185,7 @@ const contractRecord = (world: ConstructionWorld): RecordService => {
     }),
     sorts: { code: "t.code_key" },
     name: "t.code_key",
+    search: searchSql("t"),
     keys: { code: "code_key" },
     filters: {
       status: "t.status",

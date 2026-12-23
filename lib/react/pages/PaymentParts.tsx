@@ -1,12 +1,15 @@
+import type { ProgramPrintable } from "@handijitcom/app-kit";
 import { formatDay } from "@handijitcom/app-kit";
 import {
   ProgramRecordDialog,
   sayError,
+  useDocumentActions,
   useEngine,
   useFormSave,
   useLoad,
 } from "@handijitcom/app-kit/program-react";
 import {
+  DocumentPreview,
   PatternState,
   TableCard,
   WriteButton,
@@ -522,6 +525,12 @@ const EscalationCard = ({
             render: (row) => moneyText(row.advance_amount),
           },
           {
+            key: "b",
+            label: "B",
+            isNumeric: true,
+            render: (row) => ratioText(row.b),
+          },
+          {
             key: "pn",
             label: "Pn",
             isNumeric: true,
@@ -955,9 +964,13 @@ type Objection = Readonly<Record<string, unknown>> & {
   readonly petition_on: string;
   readonly subject: string;
   readonly claimed_amount: number | null;
+  readonly reason: string;
   readonly closed_on: string | null;
   /** The report was approved with it. */
   readonly is_in_report: boolean;
+  readonly is_printed: boolean;
+  /** The day of the petition written in its place. */
+  readonly replaced_on: string | null;
 };
 
 const copySentence = async (text: string): Promise<void> => {
@@ -972,7 +985,7 @@ const copySentence = async (text: string): Promise<void> => {
 /** The sentence of a petition the approved report does not carry: it is written by hand. */
 const HandSentence = ({ text }: { readonly text: string }): ReactElement => (
   <Alert tone="info" title="Onaylı rapor değişmez">
-    <p>Raporu henüz imzalamadıysanız imzanızın yanına şu cümleyi elle yazın:</p>
+    <p>Raporu imzalarken şu cümleyi yazabilirsiniz:</p>
     <p>
       <strong>{text}</strong>
     </p>
@@ -986,6 +999,73 @@ const HandSentence = ({ text }: { readonly text: string }): ReactElement => (
     </Button>
   </Alert>
 );
+
+/**
+ * A petition as it prints. Once it goes to the printer or a PDF it is kept as it is; a look at it
+ * alone keeps nothing.
+ */
+const PetitionPreview = ({
+  id,
+  document,
+  onClose,
+  onPrinted,
+}: {
+  readonly id: string;
+  readonly document: ProgramPrintable;
+  readonly onClose: () => void;
+  readonly onPrinted: () => void;
+}): ReactElement => {
+  const { call } = useEngine();
+  const actions = useDocumentActions();
+  const keep = async (): Promise<void> => {
+    try {
+      await call("payment.petitionPrinted", { id });
+      onPrinted();
+    } catch (cause) {
+      toast.error(sayError(cause));
+    }
+  };
+  return (
+    <DocumentPreview
+      isOpen
+      title={document.title}
+      document={document}
+      fileName={document.title}
+      {...actions}
+      onPrint={async (request) => {
+        const answer = await actions.onPrint(request);
+        if (answer.printed) await keep();
+        return answer;
+      }}
+      onSavePdf={async (request) => {
+        const answer = await actions.onSavePdf(request);
+        if (answer.fileName !== null) await keep();
+        return answer;
+      }}
+      onClose={onClose}
+      testId="petition-preview"
+    />
+  );
+};
+
+const objectionState = ({
+  closed_on,
+  replaced_on,
+}: Objection): {
+  readonly tone: "neutral" | "success" | "warning";
+  readonly text: string;
+} =>
+  replaced_on !== null
+    ? {
+        tone: "neutral",
+        text: `Yerine ${formatDay(replaced_on)} tarihli dilekçe yazıldı`,
+      }
+    : closed_on === null
+      ? { tone: "warning", text: "Sonuç bekliyor" }
+      : { tone: "success", text: `Sonuçlandı, ${formatDay(closed_on)}` };
+
+const PETITION_FIELDS = ["petition_on", "subject", "claimed_amount", "reason"];
+const RESULT_FIELDS = ["closed_on", "result"];
 
 /** İtirazlar: the petitions against a payment and how they ended. */
 const ObjectionsCard = ({
@@ -1002,8 +1082,14 @@ const ObjectionsCard = ({
   readonly isReadOnly: boolean;
   readonly onChanged: () => void;
 }): ReactElement => {
-  const { call, print } = useEngine();
+  const { call, client } = useEngine();
   const [dialog, setDialog] = useState<Objection | "add" | null>(null);
+  /** The printed petition a new one is written in the place of. */
+  const [replaced, setReplaced] = useState<Objection | null>(null);
+  const [petition, setPetition] = useState<{
+    readonly id: string;
+    readonly document: ProgramPrintable;
+  } | null>(null);
   const load = useLoad(
     async () => ({
       ...(await call<Page<Objection>>("payment.objection:list", {
@@ -1016,9 +1102,23 @@ const ObjectionsCard = ({
   );
   const done = (): void => {
     setDialog(null);
+    setReplaced(null);
     load.reload();
     onChanged();
   };
+  const show = async (id: string): Promise<void> => {
+    try {
+      const { document, error } = await client.outputs.render([
+        { output: "objection", record: id },
+      ]);
+      if (document === null) toast.error(error ?? "Dilekçe hazırlanamadı.");
+      else setPetition({ id, document });
+    } catch (cause) {
+      toast.error(sayError(cause));
+    }
+  };
+  const isKept = (row: Objection): boolean =>
+    row.is_printed || row.is_in_report;
   const isDraft = status === "draft";
   const isApproved = status === "approved";
   const add = isApproved ? "İtiraz yaz" : "İtirazım var";
@@ -1026,7 +1126,8 @@ const ObjectionsCard = ({
   const byHand =
     load.data?.status === "approved"
       ? load.data.rows.filter(
-          ({ closed_on, is_in_report }) => !is_in_report && closed_on === null
+          ({ closed_on, is_in_report, replaced_on }) =>
+            !is_in_report && closed_on === null && replaced_on === null
         )
       : [];
   return (
@@ -1038,8 +1139,8 @@ const ObjectionsCard = ({
         title="İtirazlar"
         footer={
           isApproved
-            ? "Onaydan sonra yazılan dilekçe ayrı belgedir; rapor onaylandığı gibi kalır."
-            : "Onaydan önce yazılan itirazın ihtirazi kayıt cümlesi, onayla birlikte rapora girer."
+            ? "Onaydan sonra yazılan dilekçe ayrı belgedir; rapor onaylandığı gibi kalır. Basılan dilekçe değişmez, düzeltmesi yeni dilekçedir."
+            : "Onaydan önce yazılan itirazın ihtirazi kayıt cümlesi, onayla birlikte rapora girer. Basılan dilekçe değişmez, düzeltmesi yeni dilekçedir."
         }
         {...(isDraft || isReadOnly
           ? {}
@@ -1065,7 +1166,14 @@ const ObjectionsCard = ({
             label="İtirazlar"
             rows={[...(load.data?.rows ?? [])]}
             getRowKey={(row) => row.id}
-            {...(isReadOnly ? {} : { onRowActivate: setDialog })}
+            {...(isReadOnly
+              ? {}
+              : {
+                  // One another was written in the place of is only read.
+                  onRowActivate: (row: Objection) => {
+                    if (row.replaced_on === null) setDialog(row);
+                  },
+                })}
             emptyMessage={
               isDraft
                 ? "İtiraz, hesaplanmış hakedişe yazılır."
@@ -1095,15 +1203,10 @@ const ObjectionsCard = ({
               {
                 key: "state",
                 label: "Durum",
-                render: (row) => (
-                  <StatusBadge
-                    tone={row.closed_on === null ? "warning" : "success"}
-                  >
-                    {row.closed_on === null
-                      ? "Sonuç bekliyor"
-                      : `Sonuçlandı, ${formatDay(row.closed_on)}`}
-                  </StatusBadge>
-                ),
+                render: (row) => {
+                  const { text, tone } = objectionState(row);
+                  return <StatusBadge tone={tone}>{text}</StatusBadge>;
+                },
               },
               {
                 key: "actions",
@@ -1116,12 +1219,28 @@ const ObjectionsCard = ({
                       size={UISize.XSMALL}
                       onClick={(event) => {
                         event.stopPropagation();
-                        void print({ output: "objection", record: row.id });
+                        void show(row.id);
                       }}
                     >
                       Dilekçeyi yazdır
                     </Button>
-                    {!isReadOnly && !row.is_in_report && (
+                    {!isReadOnly &&
+                      isKept(row) &&
+                      row.closed_on === null &&
+                      row.replaced_on === null && (
+                        <WriteButton
+                          type="button"
+                          variant={UIVariant.SECONDARY}
+                          size={UISize.XSMALL}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setReplaced(row);
+                          }}
+                        >
+                          Yerine yenisini yaz
+                        </WriteButton>
+                      )}
+                    {!isReadOnly && !isKept(row) && (
                       <RemoveButton
                         channel="payment.objection"
                         row={row}
@@ -1139,18 +1258,51 @@ const ObjectionsCard = ({
           <ProgramRecordDialog
             record="objection"
             row={dialog === "add" ? null : dialog}
-            fields={[
-              "petition_on",
-              "subject",
-              "claimed_amount",
-              "reason",
-              ...(dialog === "add" ? [] : ["closed_on", "result"]),
-            ]}
-            omitted={["payment"]}
+            fields={
+              dialog === "add"
+                ? PETITION_FIELDS
+                : isKept(dialog)
+                  ? RESULT_FIELDS
+                  : [...PETITION_FIELDS, ...RESULT_FIELDS]
+            }
+            omitted={["payment", "replaces"]}
             initial={{ payment }}
-            title={dialog === "add" ? add : "İtirazı düzenle"}
+            title={
+              dialog === "add"
+                ? add
+                : isKept(dialog)
+                  ? "Sonucu yaz"
+                  : "İtirazı düzenle"
+            }
             onClose={() => setDialog(null)}
             onSaved={done}
+          />
+        )}
+        {replaced !== null && (
+          <ProgramRecordDialog
+            record="objection"
+            fields={PETITION_FIELDS}
+            omitted={["payment", "replaces"]}
+            initial={{
+              payment,
+              replaces: replaced.id,
+              subject: replaced.subject,
+              claimed_amount: replaced.claimed_amount,
+              reason: replaced.reason,
+            }}
+            title="Yerine yenisini yaz"
+            onClose={() => setReplaced(null)}
+            onSaved={done}
+          />
+        )}
+        {petition !== null && (
+          <PetitionPreview
+            {...petition}
+            onClose={() => setPetition(null)}
+            onPrinted={() => {
+              load.reload();
+              onChanged();
+            }}
           />
         )}
       </TableCard>

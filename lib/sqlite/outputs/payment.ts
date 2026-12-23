@@ -22,6 +22,7 @@ import type {
 import { needContract } from "../contract";
 import { contractLines } from "../contract-lines";
 import type { Contract } from "../contract";
+import { openObjectionSql } from "../objection";
 import { needPayment, termsOf } from "../payment";
 import { sheetOf } from "../payment-sheet";
 import type { ConstructionWorld } from "../world";
@@ -98,8 +99,8 @@ const registerPaymentOutputs = (
   const reservationOf = ({ contract_role, id }: PaymentRow): string | null => {
     const { petition_on } = data.db
       .prepare(
-        `SELECT MIN(petition_on) AS petition_on FROM construction_objection
-          WHERE payment_id = ? AND closed_on IS NULL AND deleted_at IS NULL`
+        `SELECT MIN(o.petition_on) AS petition_on FROM construction_objection o
+          WHERE o.payment_id = ? AND ${openObjectionSql("o")}`
       )
       .get(id) as { petition_on: string | null };
     return petition_on === null
@@ -370,8 +371,10 @@ const registerPaymentOutputs = (
   outputs.register({
     code: "objection",
     layouts: { A4: OBJECTION_LETTER },
-    // The petition the approved report speaks of stays with it.
-    frozen: (id) => needObjection(id)["is_in_report"] === true,
+    frozen: (id) => {
+      const { is_in_report, is_printed } = needObjection(id);
+      return is_in_report === true || is_printed === true;
+    },
     title: (id) =>
       `${nameOf("objection")} ${String(needPayment(world, needObjection(id)["payment"] as string).no)}`,
     data: (id, company) => {

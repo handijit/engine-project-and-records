@@ -249,8 +249,10 @@ const HELP: readonly HelpArticle<Route>[] = [
         gerekçesini yazın. “Dilekçeyi yazdır” dilekçeyi hazırlar. İtirazı
         hakedişi onaylamadan önce yazarsanız ihtirazi kayıt cümlesi rapora
         girer. Onaylanan rapor değişmez: sonradan yazdığınız dilekçe ayrı
-        belgedir, cümleyi raporu imzalarken elle yazarsınız. Sonuç gelince
-        itirazı açıp sonuçlandığı günü yazın.
+        belgedir; dilerseniz cümleyi raporu imzalarken elle yazabilirsiniz.
+        Basılan ya da PDF olarak kaydedilen dilekçe değişmez; “Yerine yenisini
+        yaz” ile yeni dilekçe hazırlarsınız. Sonuç gelince itirazı açıp
+        sonuçlandığı günü yazın.
       </p>
     ),
     keywords: ["itiraz", "dilekçe", "ihtirazi kayıt"],

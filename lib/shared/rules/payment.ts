@@ -185,6 +185,8 @@ type EscalationRow = {
   readonly index_month: string;
   readonly work_amount: number;
   readonly advance_amount: number;
+  /** The contract's B as the row was worked out with it. */
+  readonly b: number;
   readonly pn: number | null;
   readonly amount: number | null;
   readonly status: "calculated" | "deferred";

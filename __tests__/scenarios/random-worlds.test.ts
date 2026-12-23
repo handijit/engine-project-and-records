@@ -315,7 +315,7 @@ const keptOf = (world: World, id: string): string =>
     ),
     all(
       world,
-      `SELECT work_month, index_month, work_amount, advance_amount, pn, amount, status, settles_id
+      `SELECT work_month, index_month, work_amount, advance_amount, b, pn, amount, status, settles_id
         FROM construction_payment_escalation WHERE payment_id = ? AND deleted_at IS NULL
         ORDER BY work_month, settles_id`,
       id

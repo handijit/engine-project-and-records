@@ -63,9 +63,12 @@ const openProgram = async (
   {
     site = openSite(),
     sheet = [],
+    printer = () => ({ printed: true, error: null }),
   }: {
     readonly site?: Site;
     readonly sheet?: readonly (readonly string[])[];
+    /** What the system's print dialog answers. */
+    readonly printer?: () => { printed: boolean; error: string | null };
   } = {}
 ): Promise<Site> => {
   site.call("shell.firstRun.done");
@@ -84,6 +87,22 @@ const openProgram = async (
         });
       if (channel === "encryption:state")
         return Promise.resolve({ status: "off" });
+      if (channel === "outputs:render") {
+        const [item] = (input as { items: unknown[] }).items;
+        const { ok, value } = site.answer("outputs.render", item) as {
+          ok: boolean;
+          value: object;
+        };
+        return Promise.resolve({
+          document: ok ? value : null,
+          error: ok ? null : "Belge hazırlanamadı.",
+        });
+      }
+      if (channel === "document:preview")
+        return Promise.resolve({ url: "about:blank" });
+      if (channel === "document:print") return Promise.resolve(printer());
+      if (channel === "document:save-pdf")
+        return Promise.resolve({ fileName: "Dilekçe.pdf", error: null });
       if (channel === "program:seen")
         return Promise.resolve(["first-run", "tour-offer"]);
       if (channel === "transfer:read-sheet")

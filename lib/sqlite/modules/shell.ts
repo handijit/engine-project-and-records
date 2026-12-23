@@ -96,7 +96,7 @@ const shellModule = (world: ConstructionWorld): OperationTable => {
             rows(CONTRACT, text, limit).map((row) => ({
               kind: CONTRACT.id,
               id: row.id,
-              title: row["name"] as string,
+              title: row["title"] as string,
               subtitle: row["code"] as string,
             })),
         },

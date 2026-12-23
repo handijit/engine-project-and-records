@@ -321,9 +321,14 @@ const SubsTab = ({
         columns={[
           { key: "code", label: "No", render: (row) => row.code },
           {
+            key: "firm",
+            label: "Taşeron",
+            isAlwaysVisible: true,
+            render: (row) => row.doer,
+          },
+          {
             key: "name",
             label: "İşin adı",
-            isAlwaysVisible: true,
             render: (row) => row.name,
           },
           {

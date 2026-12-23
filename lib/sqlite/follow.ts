@@ -14,6 +14,7 @@ import type {
 } from "@handijitcom/engine-project-and-records";
 
 import { needContract } from "./contract";
+import { doerSql } from "./firm";
 import { ledgerOf } from "./ledger";
 import type { ConstructionWorld } from "./world";
 
@@ -83,14 +84,20 @@ const subCompareOf = (
     );
   const own = world.data.db
     .prepare(
-      `SELECT l.id AS line, l.parent_line_id AS main, k.id AS contract
+      `SELECT l.id AS line, l.parent_line_id AS main, k.id AS contract, ${doerSql("k")} AS firm
         FROM construction_contract k
         JOIN construction_contract_line l ON l.contract_id = k.id AND l.deleted_at IS NULL
         WHERE k.parent_contract_id = ? AND k.deleted_at IS NULL AND l.parent_line_id IS NOT NULL
         ORDER BY k.code_key`
     )
-    .all(id) as { line: string; main: string; contract: string }[];
+    .all(id) as {
+    line: string;
+    main: string;
+    contract: string;
+    firm: string;
+  }[];
   const mainOf = new Map(own.map((row) => [row.line, row.main]));
+  const firmOf = new Map(own.map((row) => [row.contract, row.firm]));
   const parts = [...new Set(own.map(({ contract }) => contract))].flatMap(
     (sub) => {
       const contract = needContract(world, sub);
@@ -99,7 +106,7 @@ const subCompareOf = (
         .map((line) => ({
           line: mainOf.get(line.id),
           contract: sub,
-          name: contract.name,
+          name: firmOf.get(sub) as string,
           cum: line.cum,
           amount: doneAmount(contract, line, line.cum),
         }));

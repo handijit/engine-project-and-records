@@ -20,13 +20,15 @@ const PETITION = [
   "subject",
   "claimed_amount",
   "reason",
+  "replaces_id",
   "deleted_at",
 ] as const;
 
-/** Whether a write touches a petition the approved report speaks of. */
+/** Whether a write touches a petition that was printed or that the approved report speaks of. */
 const isPetitionKept = (previous: Row, row: Row): boolean =>
-  previous["is_in_report"] === 1 &&
-  PETITION.some((field) => previous[field] !== row[field]);
+  (previous["is_printed"] === 1 || previous["is_in_report"] === 1) &&
+  (PETITION.some((field) => previous[field] !== row[field]) ||
+    (previous["is_printed"] === 1 && row["is_printed"] !== 1));
 
 /** The tables whose rows stand under a payment. */
 const PARTS: ReadonlySet<string> = new Set([
@@ -38,7 +40,8 @@ const PARTS: ReadonlySet<string> = new Set([
 /**
  * Runs before every write of the open file, the undo's and the import's among them: a locked row
  * is not changed, removed or brought back, whoever writes. The engine's own are an approved
- * payment with all under it and the petition its report speaks of; what was paid before the program is one too once a payment follows.
+ * payment with all under it, and a petition once it is printed or its report speaks of it; what was
+ * paid before the program is one too once a payment follows.
  */
 const createWriteLock = (
   db: Pick<Database, "prepare">,
@@ -56,7 +59,7 @@ const createWriteLock = (
       isPetitionKept(previous, row)
     )
       throw new DataError(
-        "Hakediş raporu bu dilekçeyle onaylandı; dilekçe değiştirilemez ve silinemez. Yalnız sonucunu yazın.",
+        "Basılan ya da onaylı rapora giren dilekçe değiştirilemez ve silinemez; düzeltmek için yerine yenisini yazın.",
         "DOCUMENT_FINAL"
       );
     const payment =

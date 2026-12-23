@@ -45,6 +45,8 @@ const CONSTRUCTION_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "payment.sheet": "read",
     "payment.calculate": "write",
     "payment.approve": "write",
+    // Keeps what was printed, as every print does: a read-only program prints too.
+    "payment.petitionPrinted": "read",
     "payment.subCompare": "read",
     "payment.scheduleVariance": "read",
     "dashboard.today": "read",

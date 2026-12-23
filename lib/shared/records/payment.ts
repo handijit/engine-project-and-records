@@ -130,6 +130,13 @@ const OBJECTION = defineRecord({
       table: "construction_payment",
       required: true,
     },
+    replaces: {
+      kind: "ref",
+      label: "Yerine yazıldığı dilekçe",
+      record: "objection",
+      display: "subject",
+      table: "construction_objection",
+    },
     petition_on: { kind: "date", label: "Dilekçe tarihi", required: true },
     subject: {
       kind: "text",

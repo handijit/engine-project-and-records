@@ -36,7 +36,10 @@ All notable changes to this package are documented here. The format follows
   summary, the price difference sheet, the analysis of a new unit price, and objections with their
   petition. An objection written before the approval puts the reservation sentence into the report;
   the approved report never changes, and the page gives the sentence to write by hand for a petition
-  that comes later.
+  that comes later. A petition stands as it is once it is printed or saved as a PDF; a new one is
+  written in its place and the old one says so.
+- A subcontractor goes by its firm's name on every list, report, paper and search, its work beside
+  it; the price difference shows its B coefficient.
 - What is followed over the payments: a main contract's items beside what its subcontracts made of
   them, the work month by month beside the schedule, the final account's paper, Bugün with what waits
   on every site, and nine reports.

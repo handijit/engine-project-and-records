@@ -161,6 +161,7 @@ describe("an interim payment", () => {
         index_month: "2026-06",
         work_amount: lira(1_500_000),
         advance_amount: lira(225_000),
+        b: six(0.9),
         pn: six(1.08),
         amount: lira(91_800),
         status: "calculated",
@@ -913,6 +914,71 @@ describe("the papers", () => {
       result: "Kabul edildi",
     });
     expect(papers()).toEqual(before);
+  });
+
+  it("keep a petition as it was printed, and take a new one in its place", () => {
+    const { site, contract, line } = openWall();
+    measured(site, contract, line, 100);
+    const payment = pay(site, contract);
+    calculate(site, payment);
+    const values = {
+      payment: payment.id,
+      petition_on: "2026-07-04",
+      subject: "Miktar",
+      claimed_amount: lira(88_000),
+      reason: "Eksik ölçüm",
+    };
+    const first = site.add(OBJECTION, values);
+    // Looking at it keeps nothing: what is written still changes.
+    print(site, "objection", first);
+    site.change(OBJECTION, first, { subject: "Duvar miktarı" });
+    // It has to be printed before another is written in its place.
+    expect(
+      site.problem(`${OBJECTION}:save`, { ...values, replaces: first.id })
+        ?.fields[0]?.field
+    ).toBe("replaces");
+    site.call("payment.petitionPrinted", { id: first.id });
+    site.call("payment.petitionPrinted", { id: first.id });
+    const before = print(site, "objection", first);
+    expect(before).toContain("Duvar miktarı");
+    for (const more of [
+      { petition_on: "2026-07-05" },
+      { subject: "Başka" },
+      { claimed_amount: null },
+      { reason: "Başka" },
+    ])
+      expect(site.changeProblem(OBJECTION, first, more)?.code).toBe(
+        "DOCUMENT_FINAL"
+      );
+    expect(site.remove(OBJECTION, first)).toBe("DOCUMENT_FINAL");
+    expect(site.remove(PAYMENT, payment)).toBe("CONFLICT");
+    const next = { ...values, petition_on: "2026-07-05", replaces: first.id };
+    const second = site.add(OBJECTION, next);
+    expect(site.get(OBJECTION, first.id)).toMatchObject({
+      is_printed: true,
+      replaced_on: "2026-07-05",
+    });
+    expect(site.problem(`${OBJECTION}:save`, next)?.fields[0]?.field).toBe(
+      "replaces"
+    );
+    // The report speaks of the one that stands.
+    site.call("payment.approve", { id: payment.id });
+    expect(print(site, "payment-report", payment)).toContain(
+      "İdareye verilen 05.07.2026 tarihli"
+    );
+    expect(site.get(OBJECTION, first.id)).toMatchObject({
+      is_in_report: false,
+    });
+    // Neither a new letterhead nor a new name of the work reaches a printed petition.
+    site.change("contract.contract", contract, { name: "Adı değişen iş" });
+    expect(print(site, "objection", first)).toBe(before);
+    // One of the report is printed after the approval too, and answered.
+    site.call("payment.petitionPrinted", { id: second.id });
+    site.change(OBJECTION, second, { closed_on: "2026-08-01" });
+    expect(site.get(PAYMENT, payment.id)).toMatchObject({ is_objected: false });
+    expect(site.refusal("payment.petitionPrinted", { id: "yok" })).toBe(
+      "NOT_FOUND"
+    );
   });
 
   it("name the employer in the sentence of a subcontract", () => {

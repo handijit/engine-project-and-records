@@ -200,6 +200,11 @@ const ROUTES = [
     dialogs: [dialog("Kesileni iade et")],
   },
   {
+    name: "Hakediş: İtirazlar",
+    open: on(openPayment, "İtirazlar"),
+    dialogs: [dialog("İtirazım var")],
+  },
+  {
     name: "Keşifler",
     open: { menu: "Keşifler" },
     tabs: ["Taslak", "Sözleşmeye aktarıldı", "Önceki revizyonlar", "Tümü"],

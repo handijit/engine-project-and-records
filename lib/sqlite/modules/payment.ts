@@ -19,6 +19,8 @@ import { z } from "zod";
 
 import { needContract, needOpen } from "../contract";
 import { subCompareOf, varianceOf } from "../follow";
+import { searchSql, titleSql } from "../firm";
+import { openObjectionSql } from "../objection";
 import { registerPaymentOutputs } from "../outputs/payment";
 import {
   givenOf,
@@ -80,14 +82,14 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
       t.period_start AS period_start, t.period_end AS period_end, t.a_amount AS a,
       t.b_amount AS b, t.c_amount AS c, t.d_amount AS d, t.e_amount AS e, t.f_amount AS f,
       t.g_amount AS g, t.h_amount AS h, t.payable_amount AS payable, t.status AS status,
-      t.approved_at AS approved_at, k.name AS contract_name, k.code AS contract_code,
+      t.approved_at AS approved_at, ${titleSql("k")} AS contract_name, k.code AS contract_code,
       k.role AS contract_role,
       EXISTS (SELECT 1 FROM construction_objection o WHERE o.payment_id = t.id
-        AND o.closed_on IS NULL AND o.deleted_at IS NULL) AS is_objected`,
+        AND ${openObjectionSql("o")}) AS is_objected`,
     joins:
       "JOIN construction_contract k ON k.id = t.contract_id AND k.deleted_at IS NULL",
     booleans: ["is_last_interim", "is_opening", "is_objected"],
-    search: "k.search",
+    search: searchSql("k"),
     sorts: { period_end: "t.period_end" },
     name: "t.no DESC",
     filters: { status: "t.status", contract: "t.contract_id" },
@@ -150,16 +152,18 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
     canRemove: ({ contract, id, status }) => {
       if (status === "approved") throw paymentFinal();
       needOpen(world, contract as string);
-      if (
-        data.db
-          .prepare(
-            "SELECT 1 FROM construction_objection WHERE payment_id = ? AND deleted_at IS NULL"
-          )
-          .get(id) !== undefined
-      )
+      const { count, printed } = data.db
+        .prepare(
+          `SELECT COUNT(*) AS count, IFNULL(MAX(is_printed), 0) AS printed
+            FROM construction_objection WHERE payment_id = ? AND deleted_at IS NULL`
+        )
+        .get(id) as { count: number; printed: number };
+      if (count > 0)
         throw constructionError(
           "CONFLICT",
-          "Bu hakedişe itiraz yazılmış; önce itirazı silin."
+          printed === 1
+            ? "Bu hakedişin itiraz dilekçesi basıldı; hakediş silinemez, değiştirip yeniden hesaplayın."
+            : "Bu hakedişe itiraz yazılmış; önce itirazı silin."
         );
     },
   });
@@ -191,8 +195,11 @@ const objectionRecord = (world: ConstructionWorld): RecordService => {
     table: CONSTRUCTION_TABLE.objection,
     select: `t.payment_id AS payment, t.petition_on AS petition_on, t.subject AS subject,
       t.claimed_amount AS claimed_amount, t.reason AS reason, t.closed_on AS closed_on,
-      NULLIF(t.result, '') AS result, t.is_in_report AS is_in_report`,
-    booleans: ["is_in_report"],
+      NULLIF(t.result, '') AS result, t.is_in_report AS is_in_report,
+      t.is_printed AS is_printed, t.replaces_id AS replaces,
+      (SELECT n.petition_on FROM construction_objection n
+        WHERE n.replaces_id = t.id AND n.deleted_at IS NULL) AS replaced_on`,
+    booleans: ["is_in_report", "is_printed"],
     sorts: { petition_on: "t.petition_on" },
     name: "t.created_at",
     filters: { payment: "t.payment_id" },
@@ -209,6 +216,22 @@ const objectionRecord = (world: ConstructionWorld): RecordService => {
           "WRONG_STATUS",
           "İtiraz, hesaplanmış bir hakedişe yazılır."
         );
+      const replaces = value("replaces") as string | null;
+      if (previous === null && replaces !== null) {
+        const old = world.record(OBJECTION.id).get(replaces);
+        if (
+          old === null ||
+          old["payment"] !== payment.id ||
+          old["closed_on"] !== null ||
+          old["replaced_on"] !== null ||
+          (old["is_printed"] !== true && old["is_in_report"] !== true)
+        )
+          throw constructionError(
+            "CONFLICT",
+            "Bu dilekçenin yerine yenisi yazılamaz.",
+            "replaces"
+          );
+      }
       const petition_on = value("petition_on") as string;
       const closed_on = value("closed_on") as string | null;
       const wrong = [
@@ -234,6 +257,7 @@ const objectionRecord = (world: ConstructionWorld): RecordService => {
       if (wrong.length > 0) throw fieldErrors(wrong);
       return {
         payment_id: payment.id,
+        replaces_id: previous === null ? replaces : previous["replaces"],
         petition_on,
         subject: value("subject"),
         claimed_amount: value("claimed_amount"),
@@ -314,8 +338,8 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
   const measurements = createStore(data, CONSTRUCTION_TABLE.measurement);
   const objections = createStore(data, CONSTRUCTION_TABLE.objection);
   const openObjections = data.db.prepare(
-    `SELECT id, version FROM construction_objection
-      WHERE payment_id = ? AND closed_on IS NULL AND deleted_at IS NULL`
+    `SELECT o.id AS id, o.version AS version FROM construction_objection o
+      WHERE o.payment_id = ? AND ${openObjectionSql("o")}`
   );
   const papersOf = registerPaymentOutputs(world);
   return {
@@ -423,6 +447,17 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
             objections.update(row.id, row.version, { is_in_report: 1 });
           for (const output of papersOf(id))
             outputs.render({ output, record: id });
+          return {};
+        },
+      }),
+      /** The petition went to the printer or a PDF: it is kept as it is from then on. */
+      "payment.petitionPrinted": operation({
+        input: one,
+        run: ({ id }) => {
+          const row = objections.require(id);
+          if (row["is_printed"] === 1) return {};
+          objections.update(id, row["version"] as number, { is_printed: 1 });
+          outputs.render({ output: "objection", record: id });
           return {};
         },
       }),

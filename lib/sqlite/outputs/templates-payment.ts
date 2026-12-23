@@ -196,7 +196,7 @@ const ESCALATION: TemplateDefinition = {
 </table>
 <table class="hd-table">
 <thead><tr><th class="num">Yapılan iş (An)</th><th class="num">Avans mahsubu</th><th class="num">B</th><th class="num">Pn</th><th class="num">Fiyat farkı</th></tr></thead>
-<tbody><tr><td class="num">{{month.work_amount | money}}</td><td class="num">{{month.advance_amount | money}}</td><td class="num">{{contract.escalation_b | scaled:6:2:6}}</td><td class="num">{{month.pn | scaled:6:6:6}}</td><td class="num"><strong>{{month.amount | money}}</strong></td></tr></tbody>
+<tbody><tr><td class="num">{{month.work_amount | money}}</td><td class="num">{{month.advance_amount | money}}</td><td class="num">{{month.b | scaled:6:2:6}}</td><td class="num">{{month.pn | scaled:6:6:6}}</td><td class="num"><strong>{{month.amount | money}}</strong></td></tr></tbody>
 </table>
 {{/each}}
 <div class="hd-boxes">

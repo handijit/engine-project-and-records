@@ -73,9 +73,10 @@ const openConcrete = () => {
     contract_qty: four(10),
     unit_price: four(1),
   });
+  // The firm and its work go by different names: the firm is what is shown.
   const sub = (name: string, price: number): readonly [Row, Row] => {
     const contract = site.contract({
-      name,
+      name: `${name} betonu`,
       role: "subcontract",
       parent: main.id,
       contractor: site.firm(name, "subcontractor").id,

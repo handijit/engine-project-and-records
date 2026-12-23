@@ -35,7 +35,9 @@ type Measurement = {
   readonly measured_on: string;
   readonly qty: number;
   readonly subcontract: string | null;
+  /** The firm that did it, and the work it does. */
   readonly subcontract_name: string | null;
+  readonly subcontract_work: string | null;
   readonly status: MeasurementState;
   readonly return_note: string | null;
   /** Whether the line is paid by its percent and not by its quantity. */

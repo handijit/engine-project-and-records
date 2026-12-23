@@ -69,7 +69,12 @@ const LineFacts = ({
           items={[
             ["Sözleşme", row.contract_name],
             ["İş grubu", row.group_name],
-            ["İşi yapan", row.subcontract_name ?? "Kendi ekibimiz"],
+            [
+              "İşi yapan",
+              row.subcontract_name === null
+                ? "Kendi ekibimiz"
+                : `${row.subcontract_name} (${String(row.subcontract_work)})`,
+            ],
             [
               row.is_shared ? "Bugüne kadar gerçekleşen" : "Bu ataşman",
               measuredText(qty, row),

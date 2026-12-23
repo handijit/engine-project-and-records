@@ -345,6 +345,7 @@ const TABLES = {
       index_month: sortText,
       work_amount: signed("kurus"),
       advance_amount: scaled("kurus"),
+      b: scaled("ratio6"),
       pn: optionalScaled("ratio6"),
       amount: optionalSigned("kurus"),
       status: choice(["calculated", "deferred"]),
@@ -360,6 +361,10 @@ const TABLES = {
       payment_id: ref("construction_payment"),
       // Written before the approval: the report was approved with its sentence.
       is_in_report: flag(),
+      // Printed or saved as a PDF: what it says stands from then on.
+      is_printed: flag(),
+      // The petition this one is written in the place of.
+      replaces_id: optionalRef("construction_objection"),
       petition_on: day,
       subject: required,
       claimed_amount: optionalScaled("kurus"),
@@ -368,6 +373,7 @@ const TABLES = {
       result: text,
     },
     search: ["subject"],
+    unique: [["replaces_id"]],
     index: [["payment_id"]],
   },
   // measurement

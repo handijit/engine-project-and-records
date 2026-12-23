@@ -2,6 +2,8 @@ import type { RecordServiceRow } from "@handijitcom/engine-kit";
 import { CONTRACT } from "@handijitcom/engine-project-and-records";
 import type { Today, TodayItem } from "@handijitcom/engine-project-and-records";
 
+import { titleSql } from "./firm";
+import { openObjectionSql } from "./objection";
 import type { ConstructionWorld } from "./world";
 
 /** A measurement waits this many days for its check before it is told. */
@@ -20,7 +22,7 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
     offset: 0,
     limit: Number.MAX_SAFE_INTEGER,
   }).rows as readonly (RecordServiceRow & {
-    readonly name: string;
+    readonly title: string;
     readonly status: string;
     readonly due_on: string | null;
     readonly is_payment_due: boolean;
@@ -28,30 +30,31 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
   })[];
   const due = contracts
     .filter(({ is_payment_due }) => is_payment_due)
-    .map(({ id, last_payment, name }): TodayItem => ({
+    .map(({ id, last_payment, title }): TodayItem => ({
       group: "due",
       id,
-      title: name,
+      title,
       text: `${String((last_payment ?? 0) + 1)} no.lu hakedişin dönemi geldi`,
       tone: "warning",
     }));
-  const late = contracts.flatMap(({ due_on, id, name, status }): TodayItem[] =>
-    status === "active" && due_on !== null && due_on < day
-      ? [
-          {
-            group: "late",
-            id,
-            title: name,
-            text: `İşin süresi ${String(daysBetween(due_on, day))} gün önce doldu`,
-            tone: "danger",
-          },
-        ]
-      : []
+  const late = contracts.flatMap(
+    ({ due_on, id, status, title }): TodayItem[] =>
+      status === "active" && due_on !== null && due_on < day
+        ? [
+            {
+              group: "late",
+              id,
+              title,
+              text: `İşin süresi ${String(daysBetween(due_on, day))} gün önce doldu`,
+              tone: "danger",
+            },
+          ]
+        : []
   );
   const payments = (
     db
       .prepare(
-        `SELECT p.id AS id, p.no AS no, p.status AS status, k.name AS name
+        `SELECT p.id AS id, p.no AS no, p.status AS status, ${titleSql("k")} AS name
           FROM construction_payment p JOIN construction_contract k ON k.id = p.contract_id
           WHERE p.status <> 'approved' AND p.deleted_at IS NULL AND k.deleted_at IS NULL
           ORDER BY p.status, p.period_end, k.code_key`
@@ -110,11 +113,11 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
   const objections = (
     db
       .prepare(
-        `SELECT p.id AS id, p.no AS no, k.name AS name, o.petition_on AS since
+        `SELECT p.id AS id, p.no AS no, ${titleSql("k")} AS name, o.petition_on AS since
           FROM construction_objection o
           JOIN construction_payment p ON p.id = o.payment_id AND p.deleted_at IS NULL
           JOIN construction_contract k ON k.id = p.contract_id AND k.deleted_at IS NULL
-          WHERE o.closed_on IS NULL AND o.deleted_at IS NULL ORDER BY o.petition_on`
+          WHERE ${openObjectionSql("o")} ORDER BY o.petition_on`
       )
       .all() as { id: string; no: number; name: string; since: string }[]
   ).map(({ id, name, no, since }): TodayItem => ({

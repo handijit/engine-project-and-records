@@ -239,7 +239,9 @@ describe("a subcontractor's share", () => {
     const { site, main, wall, sub, subWall } = openWalls();
     expect(site.call("measurement.context", { contract: main.id })).toEqual({
       lines: [expect.objectContaining({ code: "D.1", cum: 0 })],
-      subcontracts: [{ id: sub.id, name: "Duvar taşeronu", lines: [wall.id] }],
+      subcontracts: [
+        { id: sub.id, name: "Usta Duvar · Duvar taşeronu", lines: [wall.id] },
+      ],
     });
     approve(
       site,
@@ -251,7 +253,23 @@ describe("a subcontractor's share", () => {
     expect(made(site, sub)).toEqual([[0, four(65), four(65)]]);
     expect(
       ledger(site, main)[0]?.measurements.map(({ subcontract }) => subcontract)
-    ).toEqual(["Duvar taşeronu", null]);
+    ).toEqual(["Usta Duvar", null]);
+    // It is known by its firm wherever it is listed, looked for or counted.
+    expect(
+      site.list("measurement.measurement", { search: "usta duv" }).rows
+    ).toContainEqual(
+      expect.objectContaining({
+        subcontract_name: "Usta Duvar",
+        subcontract_work: "Duvar taşeronu",
+      })
+    );
+    expect(site.call("shell.search", { text: "usta duv" })).toContainEqual(
+      expect.objectContaining({
+        kind: "contract",
+        id: sub.id,
+        title: "Usta Duvar · Duvar taşeronu",
+      })
+    );
     expect(
       ledger(site, sub)[0]?.measurements.map(({ subcontract }) => subcontract)
     ).toEqual([null, null]);
@@ -381,7 +399,7 @@ describe("the papers", () => {
       "Zemin, A",
       "Kapı (BOY * 2)",
       "28",
-      "Duvar taşeronu",
+      "Usta Duvar",
       "Selin Aydın",
       "Girildi",
       "KROKİ VE FOTOĞRAFLAR",

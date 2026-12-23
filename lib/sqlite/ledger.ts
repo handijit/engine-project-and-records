@@ -6,17 +6,18 @@ import { progressOf } from "@handijitcom/engine-project-and-records";
 
 import { needContract } from "./contract";
 import { contractLines } from "./contract-lines";
+import { doerSql } from "./firm";
 import type { ConstructionWorld } from "./world";
 
 type World = Pick<ConstructionWorld, "data" | "record">;
 
 /**
  * The approved measurements a contract's payments go by until a day: its own, and those of its main
- * contract given to it. The subcontract's name stands on the main contract's own.
+ * contract given to it. The subcontractor's name stands on the main contract's own.
  */
 const ENTRIES = `SELECT m.id AS id, m.code AS code, m.measured_on AS measured_on, m.qty AS qty,
     m.contract_line_id AS line, m.contract_id = ?1 AS is_own,
-    CASE WHEN m.contract_id = ?1 THEN s.name END AS subcontract,
+    CASE WHEN m.contract_id = ?1 THEN ${doerSql("s")} END AS subcontract,
     p.id IS NOT NULL AS is_paid
   FROM construction_measurement m
   LEFT JOIN construction_contract s ON s.id = m.subcontract_id

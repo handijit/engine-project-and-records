@@ -284,6 +284,63 @@ it("says when a payment is out of date and writes an objection to it", async () 
   vi.unstubAllGlobals();
 });
 
+it("keeps a petition once it is printed, and writes another in its place", async () => {
+  const { site, contract, line } = openWall({ price_escalation: false });
+  measure(site, contract, line, "2026-11-10", 100);
+  const { id } = site.add("payment.payment", {
+    contract: contract.id,
+    period_end: "2026-11-30",
+  });
+  site.call("payment.calculate", { id });
+  site.add("payment.objection", {
+    payment: id,
+    petition_on: "2026-12-01",
+    subject: "Duvar metrajı",
+    reason: "Eksik ölçüm.",
+  });
+  let isPrinted = false;
+  await openProgram("Hakedişler", {
+    site,
+    printer: () => ({ printed: isPrinted, error: null }),
+  });
+  fireEvent.click(await screen.findByRole("tab", { name: /Tümü/ }));
+  fireEvent.click(await screen.findByText("01.11.2026 – 30.11.2026"));
+  await openTab("İtirazlar");
+  const kept = () => site.list("payment.objection").rows;
+  // A cancelled print keeps nothing: it can still be removed.
+  await click("Dilekçeyi yazdır");
+  await click("Yazdır");
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Sil" })).not.toBeNull()
+  );
+  expect(kept()[0]).toMatchObject({ is_printed: false });
+  isPrinted = true;
+  await click("Yazdır");
+  await screen.findByRole("button", { name: "Yerine yenisini yaz" });
+  fireEvent.click(
+    (await inDialog()).getAllByRole("button", {
+      name: "Kapat",
+    })[0] as HTMLElement
+  );
+  await click("Yerine yenisini yaz");
+  expect(kept()[0]).toMatchObject({ is_printed: true });
+  expect(screen.queryByRole("button", { name: "Sil" })).toBeNull();
+  await write(/Dilekçe tarihi/, "2026-12-02");
+  await click("Kaydet");
+  await screen.findByText("Yerine 02.12.2026 tarihli dilekçe yazıldı");
+  // The one in its place is kept by a PDF as well.
+  await screen.findByRole("button", { name: "Sil" });
+  fireEvent.click(
+    within(
+      screen.getByText("02.12.2026").closest("tr") as HTMLElement
+    ).getByRole("button", { name: "Dilekçeyi yazdır" })
+  );
+  await click(/PDF kaydet/);
+  await waitFor(() =>
+    expect(kept().every(({ is_printed }) => is_printed === true)).toBe(true)
+  );
+});
+
 it("leads to the payment that is not finished yet", async () => {
   const { site, contract } = openWall();
   site.add("payment.payment", {

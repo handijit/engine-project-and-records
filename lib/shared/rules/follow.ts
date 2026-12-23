@@ -89,6 +89,7 @@ const scheduleVariance = (
 /** What one subcontract has come to of a main contract's line. */
 type SubProgress = {
   readonly contract: string;
+  /** The subcontractor's. */
   readonly name: string;
   readonly cum: number;
   readonly amount: number;

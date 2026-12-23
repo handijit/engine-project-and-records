@@ -23,6 +23,8 @@ type Contract = Readonly<Record<string, unknown>> & {
   readonly version: number;
   readonly code: string;
   readonly name: string;
+  /** The firm of a subcontract. */
+  readonly doer: string | null;
   readonly role: "main" | "subcontract";
   readonly parent: string | null;
   readonly employer: string | null;
@@ -232,7 +234,7 @@ const ContractsPage = ({
           key: "role",
           label: "Sözleşme",
           render: (row) =>
-            `${labelIn(CONTRACT_ROLES, row.role)}, ${labelIn(CONTRACT_KINDS, row.kind).toLocaleLowerCase("tr")}`,
+            `${row.doer === null ? labelIn(CONTRACT_ROLES, row.role) : `Taşeron: ${row.doer}`}, ${labelIn(CONTRACT_KINDS, row.kind).toLocaleLowerCase("tr")}`,
         },
         {
           key: "done",

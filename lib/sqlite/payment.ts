@@ -246,7 +246,7 @@ const keptOf = (
     .all(id) as PaidLine[],
   escalation: db
     .prepare(
-      `SELECT work_month, index_month, work_amount, advance_amount, pn, amount, status, settles_id
+      `SELECT work_month, index_month, work_amount, advance_amount, b, pn, amount, status, settles_id
         FROM construction_payment_escalation WHERE payment_id = ? AND deleted_at IS NULL
         ORDER BY settles_id IS NULL, work_month, settles_id`
     )
@@ -519,6 +519,7 @@ const workPayment = (
         else
           escalation.push({
             ...row,
+            b,
             pn: found.pn,
             amount: escalationOf(
               { work: row.work_amount, advance: row.advance_amount },
@@ -554,6 +555,7 @@ const workPayment = (
           index_month,
           work_amount: share.work,
           advance_amount: share.advance,
+          b,
           pn,
           amount: pn === null ? null : escalationOf(share, b, pn),
           status: isDeferred ? "deferred" : "calculated",
@@ -717,6 +719,7 @@ const isCurrent = (
         row.work_month,
         row.index_month,
         row.work_amount,
+        row.b,
         row.pn,
         row.amount,
         row.settles_id,
