@@ -55,21 +55,25 @@ it("reads a contract's measurements to the last and approves every one that wait
   });
 });
 
-it("offers every open contract to a measurement, the newest too", async () => {
-  const site = openSite();
-  const employer = site.firm("İdare").id;
-  for (let index = 1; index <= MANY; index += 1)
-    site.contract({ name: `İş ${String(index)}`, employer });
-  await openProgram("Ataşmanlar", { site });
-  fireEvent.click(
-    (await screen.findAllByRole("button", { name: "Ataşman gir" }))[0]!
-  );
-  const dialog = await screen.findByRole("dialog");
-  fireEvent.click(
-    await within(dialog).findByRole("combobox", { name: /Sözleşme/ })
-  );
-  await screen.findByRole("option", { name: /İş 205/ });
-});
+it.each([
+  ["measurement", "Ataşmanlar", "Ataşman gir"],
+  ["payment", "Hakedişler", "Yeni hakediş"],
+])(
+  "offers every open contract to a %s, the newest too",
+  async (_, menu, add) => {
+    const site = openSite();
+    const employer = site.firm("İdare").id;
+    for (let index = 1; index <= MANY; index += 1)
+      site.contract({ name: `İş ${String(index)}`, employer });
+    await openProgram(menu, { site });
+    fireEvent.click((await screen.findAllByRole("button", { name: add }))[0]!);
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      await within(dialog).findByRole("combobox", { name: /Sözleşme/ })
+    );
+    await screen.findByRole("option", { name: /İş 205/ });
+  }
+);
 
 it("opens a contract out of the oldest of many drafts", async () => {
   const site = openSite();
