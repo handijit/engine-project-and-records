@@ -124,7 +124,6 @@ const MeasurementsPage = ({
             ...(id === "entered" || id === "all" ? { action: add } : {}),
           },
         }))}
-        noun="ataşman"
         placeholder="Ataşman no, poz, sözleşme ya da firma"
         onOpen={({ id }) => navigation.navigate({ view: "measurement", id })}
         columns={[

@@ -383,7 +383,7 @@ const ItemsPage = ({
           placeholder: "Poz no ya da tanım",
         }}
         footer={{
-          count: <ListCount list={page} noun="poz" />,
+          count: <ListCount list={page} />,
           hint: "Fiyatlar KDV hariçtir.",
         }}
         isLoading={page.isLoading && page.data === null}

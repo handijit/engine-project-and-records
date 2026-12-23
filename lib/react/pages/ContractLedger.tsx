@@ -66,7 +66,7 @@ const MeasurementsTab = ({
   return (
     <TableCard
       title="Ataşmanlar"
-      footer={<ListCount list={load} noun="ataşman" />}
+      footer={<ListCount list={load} />}
       {...(isReadOnly || contract.line_count === 0
         ? {}
         : {

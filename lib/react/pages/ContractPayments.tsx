@@ -179,12 +179,7 @@ const PaymentsTab = ({
         <>
           <TableCard
             title="Hakedişler"
-            footer={
-              <ListCount
-                list={{ data: { rows, total: rows.length } }}
-                noun="hakediş"
-              />
-            }
+            footer={<ListCount list={{ data: { rows, total: rows.length } }} />}
             {...(isWritable && !isWaiting
               ? { toolbar: add(UIVariant.PRIMARY) }
               : {})}

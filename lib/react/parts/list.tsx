@@ -30,7 +30,6 @@ const TabbedList = <Row extends AnyRow>({
   tabs,
   tab,
   onTab,
-  noun,
   placeholder,
   columns,
   onOpen,
@@ -45,8 +44,6 @@ const TabbedList = <Row extends AnyRow>({
   /** The tab on screen; none is the first. */
   readonly tab: string | undefined;
   readonly onTab: (id: string) => void;
-  /** What is counted under the table ("keşif"). */
-  readonly noun: string;
   readonly placeholder: string;
   readonly columns: readonly DataTableColumn<Row>[];
   readonly onOpen: (row: Row) => void;
@@ -104,7 +101,7 @@ const TabbedList = <Row extends AnyRow>({
         },
       }}
       search={{ value: search, onChange: setSearch, placeholder }}
-      footer={{ count: <ListCount list={list} noun={noun} /> }}
+      footer={{ count: <ListCount list={list} /> }}
       isLoading={list.isLoading && list.data === null}
       error={list.error}
       onRetry={list.reload}

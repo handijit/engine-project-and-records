@@ -81,7 +81,6 @@ const EstimatesPage = ({
             ...(id === "draft" || id === "all" ? { action: add } : {}),
           },
         }))}
-        noun="keşif"
         placeholder="Keşif no ya da işin adı"
         onOpen={({ id }) => navigation.navigate({ view: "estimate", id })}
         columns={[

@@ -4,8 +4,14 @@ import { expect, it } from "vitest";
 import { four, openSite } from "../support/construction";
 import { click, openProgram } from "../support/screen";
 
-/** More than one page of a list. */
+/** Two full pages of a list, and some more. */
 const MANY = 205;
+/** Asks for the next page until there is none. */
+const readToTheEnd = async (): Promise<void> => {
+  await click("Daha fazla göster");
+  await screen.findByText(/ kayıttan ilk 200 tanesi/);
+  await click("Daha fazla göster");
+};
 
 it("reads a contract's measurements to the last and approves every one that waits", async () => {
   const site = openSite();
@@ -30,9 +36,9 @@ it("reads a contract's measurements to the last and approves every one that wait
   }
   await openProgram("Ataşmanlar", { site });
   fireEvent.click(await screen.findByRole("tab", { name: /Kontrolde/ }));
-  await screen.findByText(/205 ataşman, ilk 200 satır/);
+  await screen.findByText(/205 kayıttan ilk 100 tanesi/);
   expect(screen.queryByText("ATŞ-000001")).toBeNull();
-  await click("Daha fazla göster");
+  await readToTheEnd();
   await screen.findByText("ATŞ-000001");
   expect(
     screen.queryByRole("button", { name: "Daha fazla göster" })
@@ -41,7 +47,7 @@ it("reads a contract's measurements to the last and approves every one that wait
   fireEvent.click(screen.getByRole("link", { name: "Sözleşmeler" }));
   fireEvent.click(await screen.findByText("Okul binası"));
   fireEvent.click(await screen.findByRole("tab", { name: "Ataşmanlar" }));
-  await click("Daha fazla göster");
+  await readToTheEnd();
   await screen.findByText("ATŞ-000001");
   await click("Kontroldekileri onayla (205)");
   await click("Onayla");
@@ -80,7 +86,7 @@ it("opens a contract out of the oldest of many drafts", async () => {
   for (let index = 1; index <= MANY; index += 1)
     site.add("estimate.estimate", { name: `Keşif ${String(index)}` });
   await openProgram("Keşifler", { site });
-  await click("Daha fazla göster");
+  await readToTheEnd();
   fireEvent.click(await screen.findByText("Keşif 1"));
   await click("Diğer işlemler");
   fireEvent.click(
@@ -98,6 +104,6 @@ it("reads the firms to the last one", async () => {
   fireEvent.click(await screen.findByRole("tab", { name: /Firmalar/ }));
   await screen.findByText("Firma 001");
   expect(screen.queryByText("Firma 205")).toBeNull();
-  await click("Daha fazla göster");
+  await readToTheEnd();
   await screen.findByText("Firma 205");
 });

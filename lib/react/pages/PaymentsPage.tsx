@@ -196,7 +196,6 @@ const PaymentsPage = ({
           },
         }))}
         panels={[{ id: "rules", label: "Kurallar", content: <PaymentRules /> }]}
-        noun="hakediş"
         placeholder="İş, firma, telefon ya da sözleşme no"
         onOpen={(row) => navigation.navigate(paymentRoute(row))}
         columns={[
