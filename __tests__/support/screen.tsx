@@ -3,7 +3,7 @@
 import { wireRows } from "@handijitcom/data";
 import { defineConstructionProgram } from "@handijitcom/engine-project-and-records";
 import { ConstructionProgram } from "@handijitcom/engine-project-and-records/react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { openSite } from "./construction";
 import type { Site } from "./construction";
@@ -42,6 +42,15 @@ const WINDOW: Readonly<Record<string, unknown>> = {
   "license:get-state": LICENSE,
   "update:get-state": UPDATE,
   "core-theme:get": { preference: "light", resolved: "light" },
+};
+/** Who hears that the licence's state changed. */
+const licenceListeners = new Set<(state: unknown) => void>();
+/** The licence is taken back while the program is open: from then on it is read-only. */
+const revokeLicence = (): void => {
+  act(() => {
+    for (const listener of licenceListeners)
+      listener({ ...LICENSE, status: "revoked" });
+  });
 };
 /** The channels the preload exposes, each answered by `answer`. */
 const channels = (answer: (channel: string) => unknown): object =>
@@ -119,7 +128,11 @@ const openProgram = async (
       invoke: channels(
         (channel) => () => Promise.resolve(WINDOW[channel] ?? null)
       ),
-      on: channels(() => () => () => undefined),
+      on: channels((channel) => (listener: (state: unknown) => void) => {
+        if (channel !== "license:state-changed") return () => undefined;
+        licenceListeners.add(listener);
+        return () => licenceListeners.delete(listener);
+      }),
     },
   });
   render(<ConstructionProgram program={PROGRAM} bridge={bridge} />);
@@ -144,4 +157,4 @@ const type = async (at: string, label: string, value: string) => {
   fireEvent.keyDown(editor, { key: "Tab" });
 };
 
-export { cell, click, openProgram, type };
+export { cell, click, openProgram, revokeLicence, type };

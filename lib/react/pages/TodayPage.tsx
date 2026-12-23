@@ -9,6 +9,7 @@ import {
   HomePage,
   StartChecklist,
   useNavigation,
+  useReadOnly,
 } from "@handijitcom/app-kit/react";
 import type { HomeTile } from "@handijitcom/app-kit/react";
 import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
@@ -65,6 +66,7 @@ const TodayPage = (): ReactElement => {
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
   const checklistSeen = useSeen("checklist");
+  const isReadOnly = useReadOnly() !== null;
   const [isAdding, setAdding] = useState(false);
   const count = (channel: string) => (): Promise<Page<unknown>> =>
     call<Page<unknown>>(`${channel}:list`, { limit: 1 });
@@ -134,6 +136,8 @@ const TodayPage = (): ReactElement => {
   const isStarting =
     data !== null &&
     checklistSeen.isSeen === false &&
+    // Its steps all write.
+    !isReadOnly &&
     checklist.some(({ isDone }) => !isDone);
   return (
     <>

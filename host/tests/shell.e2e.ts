@@ -1,15 +1,18 @@
 // The parts every program shares, driven in the built host as a user does.
 import { readdirSync } from "node:fs";
 
+import { CONSTRUCTION_CHANNELS } from "@handijitcom/engine-project-and-records";
 import { expect, test } from "@playwright/test";
 
 import {
+  ask,
   button,
   menu,
   openContract,
   openEstimate,
   openMeasurement,
   openPayment,
+  openUnpaid,
   settings,
   tab,
 } from "./drive";
@@ -107,6 +110,66 @@ test("the program is read-only while its license is not valid", async () => {
   await tab(page, "Kesintiler");
   await greyed("Kesileni iade et");
   await openEstimate(page);
-  await greyedItems(["Revizyon aç", "Yeniden fiyatla", "Sözleşmeye aktar"]);
+  await greyedItems([
+    "Revizyon aç",
+    "Yeniden fiyatla",
+    "Sözleşmeye aktar",
+    "Pozları dosyadan al",
+  ]);
+  await openUnpaid(page);
+  await greyed("Önceki hakedişleri gir");
+
+  // The screens those buttons open have no other way in: the search opens records alone, whose own
+  // buttons are greyed too, and the way back leads to what was open.
+  const WRITING =
+    /^(Yeni sözleşme|Yeni taşeron sözleşmesi|Önceki hakedişler|Keşfi dosyadan al)$/;
+  const elsewhere = () =>
+    expect(page.getByRole("heading", { name: WRITING })).toHaveCount(0);
+  for (const text of ["yeni sözleşme", "taşeron", "önceki", "dosyadan", "okul"])
+    for (const { kind } of await ask<readonly { kind: string }[]>(
+      page,
+      "shell.search",
+      { text }
+    ))
+      expect(["contract", "estimate", "item", "measurement"]).toContain(kind);
+  const search = page.getByPlaceholder(/keşif ya da poz ara/);
+  await search.fill("KŞF-000001");
+  await page.getByRole("option").first().waitFor();
+  await search.press("Enter");
+  await page.getByRole("tab", { name: /Revizyonlar/ }).waitFor();
+  await greyedItems(["Sözleşmeye aktar", "Pozları dosyadan al"]);
+  for (const key of ["Control+n", "Alt+n", "Control+Enter", "Alt+ArrowLeft"]) {
+    await page.keyboard.press(key);
+    await elsewhere();
+  }
+
+  // Whatever asks for it, main refuses every write there is, before it is read.
+  const refusals = await page.evaluate((channels) => {
+    const { invoke } = (
+      globalThis as unknown as {
+        desktop: {
+          invoke: Record<string, (message: unknown) => Promise<unknown>>;
+        };
+      }
+    ).desktop;
+    return Promise.all(
+      channels.map(async (channel) => {
+        const sent = (await invoke["program:invoke"]?.({
+          channel,
+          input: {},
+        })) as { code?: string; value?: { code?: string } };
+        return [channel, sent.code ?? sent.value?.code] as const;
+      })
+    );
+  }, CONSTRUCTION_CHANNELS.writes);
+  expect(refusals.filter(([, code]) => code !== "READ_ONLY")).toEqual([]);
+  expect(refusals.map(([channel]) => channel)).toEqual(
+    expect.arrayContaining([
+      "contract.contract:save",
+      "contract.importPriorCumulatives",
+      "estimate.toContract",
+      "estimate.line:import-commit",
+    ])
+  );
   await app.close();
 });

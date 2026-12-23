@@ -10,7 +10,7 @@ import {
   electronHooks,
   runQa,
 } from "@handijitcom/qa";
-import type { QaPage } from "@handijitcom/qa";
+import type { QaPage, QaReport } from "@handijitcom/qa";
 import { test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -251,6 +251,14 @@ const WRITING = new Set([
   "Pozları dosyadan al",
 ]);
 
+/** The screens that show the regulation's own terms below; every other is measured without them. */
+const TERM_SCREENS = new Set([
+  "Kesinti şablonları",
+  "Sözleşme",
+  "Hakediş",
+  "Hakediş: Kesintiler",
+  "Rapor: Kesinti dökümü",
+]);
 /** The regulation's own terms, by their exact phrases: none of them is a customer's account. */
 const allow = [
   ...DEFAULT_ALLOW,
@@ -276,21 +284,52 @@ const TARGETS = Object.fromEntries(
   )
 );
 
-test("QA gates", async () => {
-  test.setTimeout(30 * 60_000);
-  const { app, page } = await launchHost();
-  await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
-  const qa = defineQa({
-    app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
-    allow,
-    routes: ROUTES,
-  });
-  const report = await runQa(page, qa, {
-    out: join(import.meta.dirname, "../qa-report"),
-    checks: ["tour"],
-  });
+/** The gates of these screens: those that show the regulation's terms apart from the others. */
+const passGates = async (
+  { app, page }: Pick<Awaited<ReturnType<typeof launchHost>>, "app" | "page">,
+  routes: typeof ROUTES,
+  folder: string
+): Promise<void> => {
+  const reports: QaReport[] = [];
+  for (const isTerms of [false, true])
+    reports.push(
+      await runQa(
+        page,
+        defineQa({
+          app: {
+            name: PROGRAM.name,
+            surface: "desktop",
+            ...electronHooks(app),
+          },
+          routes: routes.filter(
+            ({ name }) => TERM_SCREENS.has(name) === isTerms
+          ),
+          ...(isTerms ? { allow } : {}),
+        }),
+        {
+          out: join(
+            import.meta.dirname,
+            "../qa-report",
+            folder,
+            isTerms ? "terms" : "screens"
+          ),
+          checks: ["tour"],
+        }
+      )
+    );
   await app.close();
-  assertQaPassed(report);
+  // Both are read before either fails.
+  for (const report of reports) assertQaPassed(report);
+};
+
+test("QA gates", async () => {
+  test.setTimeout(45 * 60_000);
+  const host = await launchHost();
+  await passFirstStart(host.page, {
+    company: "Demir Ticaret",
+    isSample: true,
+  });
+  await passGates(host, ROUTES, "gates");
 });
 
 // Every button of every screen, a few screens at a time: pressing them changes the data, so each
@@ -304,6 +343,7 @@ for (let from = 0; from < ROUTES.length; from += GROUP) {
     await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
     const qa = defineQa({
       app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+      // A press goes from any screen to one with the terms: which has them, the gates above say.
       allow,
       routes: group,
       targets: TARGETS,
@@ -327,7 +367,6 @@ test("QA imports", async () => {
     on(list(item), name)(each);
   const qa = defineQa({
     app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
-    allow,
     routes: [{ name: "Bugün", open: { menu: "Bugün" } }],
     viewports: [{ width: 1280, height: 800 }],
     themes: ["light"],
@@ -366,7 +405,6 @@ test("QA guided tours", async () => {
   await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
   const qa = defineQa({
     app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
-    allow,
     routes: [{ name: "Bugün", open: { menu: "Bugün" } }],
     viewports: [{ width: 1280, height: 800 }],
     themes: ["light"],
@@ -384,22 +422,15 @@ test("QA guided tours", async () => {
   assertQaPassed(report);
 });
 
+// Its buttons are the shell test's: which are greyed, which stay open.
 test("QA gates of the read-only program", async () => {
-  test.setTimeout(30 * 60_000);
-  const { app, page } = await launchReadOnlyHost("Demir Ticaret");
-  const qa = defineQa({
-    app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
-    allow,
-    routes: ROUTES.filter(({ name }) => !WRITING.has(name)).map((route) => ({
+  test.setTimeout(45 * 60_000);
+  await passGates(
+    await launchReadOnlyHost("Demir Ticaret"),
+    ROUTES.filter(({ name }) => !WRITING.has(name)).map((route) => ({
       ...route,
       dialogs: [],
     })),
-  });
-  const report = await runQa(page, qa, {
-    out: join(import.meta.dirname, "../qa-report/read-only"),
-    // Its buttons are the shell test's: which are greyed, which stay open.
-    checks: ["tour"],
-  });
-  await app.close();
-  assertQaPassed(report);
+    "read-only"
+  );
 });
