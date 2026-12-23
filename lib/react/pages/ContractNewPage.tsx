@@ -1,6 +1,7 @@
 import { todayIso } from "@handijitcom/app-kit";
 import {
   ProgramRecordDialog,
+  readAll,
   sayError,
   useEngine,
   useLoad,
@@ -27,7 +28,6 @@ import type { ReactElement } from "react";
 import { useState } from "react";
 
 import { labelIn, moneyText, refusedFields, useLanding } from "../kit";
-import { readAll } from "../more";
 import type { FormShape } from "../parts/record-fields";
 import { useFields } from "../parts/record-fields";
 import type { Route } from "../routes";

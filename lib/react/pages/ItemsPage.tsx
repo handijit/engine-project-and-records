@@ -5,10 +5,13 @@ import {
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import {
+  ListCount,
   ProgramRecordDialog,
+  readAll,
   sayError,
   useEngine,
   useLoad,
+  useMoreList,
 } from "@handijitcom/app-kit/program-react";
 import { LIST_COUNT_LIMIT } from "@handijitcom/engine-kit";
 import {
@@ -28,14 +31,12 @@ import { useEffect, useState } from "react";
 
 import {
   labelIn,
-  LIST_LIMIT,
   priceText,
   ratioText,
   SOURCE_EDITOR,
   UNIT_EDITOR,
 } from "../kit";
-import type { Named, Page } from "../kit";
-import { ListCount, useMoreList } from "../more";
+import type { Named } from "../kit";
 import { RemoveButton, SmallList } from "../parts/small-list";
 import type { ItemsTab, Route } from "../routes";
 
@@ -301,8 +302,7 @@ const ItemsPage = ({
     null
   );
   const lists = useLoad(
-    () =>
-      call<Page<PriceList>>("pricebook.price-list:list", { limit: LIST_LIMIT }),
+    () => readAll<PriceList>(call, "pricebook.price-list:list"),
     [tab]
   );
   const page = useMoreList<Item>(
@@ -340,10 +340,8 @@ const ItemsPage = ({
       }
     );
   }, [call, item]);
-  const owned = (lists.data?.rows ?? []).filter(
-    ({ kind }) => kind === "private"
-  );
-  const hasLists = (lists.data?.rows.length ?? 0) > 0;
+  const owned = (lists.data ?? []).filter(({ kind }) => kind === "private");
+  const hasLists = (lists.data?.length ?? 0) > 0;
   const newOne = {
     label: "Yeni poz",
     onClick: () => setDialog({ row: null }),
@@ -371,7 +369,7 @@ const ItemsPage = ({
               onChange={setPriceList}
               options={[
                 { value: "", label: "Bütün listeler" },
-                ...(lists.data?.rows ?? []).map(({ id, title }) => ({
+                ...(lists.data ?? []).map(({ id, title }) => ({
                   value: id,
                   label: title,
                 })),
@@ -442,8 +440,8 @@ const ItemsPage = ({
               key: "list",
               label: "Liste",
               render: (row) =>
-                lists.data?.rows.find(({ id }) => id === row.price_list)
-                  ?.title ?? labelIn(ITEM_SOURCES, row.source),
+                lists.data?.find(({ id }) => id === row.price_list)?.title ??
+                labelIn(ITEM_SOURCES, row.source),
             },
             {
               key: "actions",

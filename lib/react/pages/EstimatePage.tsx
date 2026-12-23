@@ -1,5 +1,6 @@
 import {
   ProgramRecordDialog,
+  readAll,
   useEngine,
   useFormSave,
   useLoad,
@@ -34,13 +35,11 @@ import { useState } from "react";
 import {
   act,
   labelIn,
-  LIST_LIMIT,
   moneyText,
   priceText,
   qtyText,
   useLanding,
 } from "../kit";
-import type { Page } from "../kit";
 import { Papers } from "../parts/papers";
 import type { Paper } from "../parts/papers";
 import type { EstimateTab, Route } from "../routes";
@@ -63,8 +62,7 @@ const RepriceDialog = ({
   const [list, setList] = useState("");
   const save = useFormSave(["priceList"]);
   const lists = useLoad(
-    () =>
-      call<Page<PriceList>>("pricebook.price-list:list", { limit: LIST_LIMIT }),
+    () => readAll<PriceList>(call, "pricebook.price-list:list"),
     []
   );
   return (
@@ -114,7 +112,7 @@ const RepriceDialog = ({
             onChange={setList}
             options={[
               { value: "", label: "Seçin" },
-              ...(lists.data?.rows ?? []).map(({ id, title }) => ({
+              ...(lists.data ?? []).map(({ id, title }) => ({
                 value: id,
                 label:
                   id === estimate.price_list ? `${title} (şimdiki)` : title,

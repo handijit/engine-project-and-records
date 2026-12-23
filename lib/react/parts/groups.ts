@@ -1,8 +1,11 @@
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  readAll,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
 import type { GridColumn } from "@handijitcom/app-kit/react";
 
-import { LIST_LIMIT } from "../kit";
-import type { Named, Page } from "../kit";
+import type { Named } from "../kit";
 
 type Grouped = { readonly group_name: string };
 
@@ -12,13 +15,13 @@ const lower = (text: string): string => text.trim().toLocaleLowerCase("tr");
 const useGroupNames = (rows: readonly Grouped[]): readonly string[] => {
   const { call } = useEngine();
   const groups = useLoad(
-    () => call<Page<Named>>("pricebook.work-group:list", { limit: LIST_LIMIT }),
+    () => readAll<Named>(call, "pricebook.work-group:list"),
     []
   );
   return [
     ...new Set([
       ...rows.map(({ group_name }) => group_name),
-      ...(groups.data?.rows ?? []).map(({ name }) => name),
+      ...(groups.data ?? []).map(({ name }) => name),
     ]),
   ].filter((name) => name !== "");
 };

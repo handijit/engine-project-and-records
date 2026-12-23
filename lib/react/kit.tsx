@@ -1,11 +1,8 @@
-import {
-  formatMoney,
-  ProgramRefusalError,
-  totalText,
-} from "@handijitcom/app-kit";
+import { formatMoney, ProgramRefusalError } from "@handijitcom/app-kit";
 import { useNavigation, useOnScreen } from "@handijitcom/app-kit/react";
 import type { FieldRenderer } from "@handijitcom/app-kit/records";
 import {
+  readAll,
   sayError,
   useEngine,
   useLoad,
@@ -30,18 +27,6 @@ type Named = { readonly id: string; readonly name: string };
 const AttachmentsContext = createContext<AttachmentApi | null>(null);
 const useAttachmentApi = (): AttachmentApi | null =>
   useContext(AttachmentsContext);
-
-/** The rows a list reads at a time. */
-const LIST_LIMIT = 200;
-
-/** The count under a list: how many there are, and how many of them are drawn. */
-const countText = (page: Page<unknown> | null, noun: string): string | null => {
-  if (page === null) return null;
-  const all = `${totalText(page)} ${noun}`;
-  return page.rows.length < page.total
-    ? `${all}, ilk ${String(page.rows.length)} satır`
-    : all;
-};
 
 /** A price in lira with as many decimals as it was given, at least two: `3.925,80`. */
 const priceText = (price4: number): string =>
@@ -115,10 +100,10 @@ const NameSelect = ({
 }): ReactElement => {
   const { call } = useEngine();
   const names = useLoad(
-    () => call<Page<Named>>(`${channel}:list`, { limit: LIST_LIMIT }),
+    () => readAll<Named>(call, `${channel}:list`),
     [channel]
   );
-  const known = (names.data?.rows ?? []).map(({ name }) => name);
+  const known = (names.data ?? []).map(({ name }) => name);
   const shown =
     value === "" || known.includes(value) ? known : [value, ...known];
   return (
@@ -154,9 +139,7 @@ export type { Named, Page };
 export {
   act,
   AttachmentsContext,
-  countText,
   labelIn,
-  LIST_LIMIT,
   moneyText,
   priceText,
   qtyText,

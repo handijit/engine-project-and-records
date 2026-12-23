@@ -1,5 +1,6 @@
 import {
   ProgramRecordDialog,
+  readAll,
   sayError,
   useEngine,
   useFormSave,
@@ -37,7 +38,6 @@ import type { ReactElement } from "react";
 import { useState } from "react";
 
 import { act, labelIn, moneyText, rateText, ratioText } from "../kit";
-import { readAll } from "../more";
 import { DraftSheet } from "../parts/draft-sheet";
 import { pickColumns } from "../parts/pick-file";
 import { fileNumber, parseScaled, parseText, scaledText } from "../parts/sheet";

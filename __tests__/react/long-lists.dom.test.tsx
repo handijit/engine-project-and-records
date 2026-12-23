@@ -89,3 +89,15 @@ it("opens a contract out of the oldest of many drafts", async () => {
   // The draft it came from is known, though 204 are newer.
   await screen.findByDisplayValue("Keşif 1");
 });
+
+it("reads the firms to the last one", async () => {
+  const site = openSite();
+  for (let index = 1; index <= MANY; index += 1)
+    site.firm(`Firma ${String(index).padStart(3, "0")}`);
+  await openProgram("Sözleşmeler", { site });
+  fireEvent.click(await screen.findByRole("tab", { name: /Firmalar/ }));
+  await screen.findByText("Firma 001");
+  expect(screen.queryByText("Firma 205")).toBeNull();
+  await click("Daha fazla göster");
+  await screen.findByText("Firma 205");
+});

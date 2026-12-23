@@ -1,5 +1,10 @@
 import { formatDay } from "@handijitcom/app-kit";
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  ListCount,
+  readAll,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
 import {
   PatternState,
   TableCard,
@@ -19,8 +24,7 @@ import {
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { act, countText, moneyText } from "../kit";
-import { readAll } from "../more";
+import { act, moneyText } from "../kit";
 import { Facts } from "../parts/facts";
 import { PaymentDialog } from "../parts/payment-dialog";
 import type { Route } from "../routes";
@@ -175,7 +179,12 @@ const PaymentsTab = ({
         <>
           <TableCard
             title="Hakedişler"
-            footer={countText({ rows, total: rows.length }, "hakediş")}
+            footer={
+              <ListCount
+                list={{ data: { rows, total: rows.length } }}
+                noun="hakediş"
+              />
+            }
             {...(isWritable && !isWaiting
               ? { toolbar: add(UIVariant.PRIMARY) }
               : {})}
