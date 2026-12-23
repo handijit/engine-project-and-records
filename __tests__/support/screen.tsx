@@ -4,6 +4,7 @@ import { wireRows } from "@handijitcom/data";
 import { defineConstructionProgram } from "@handijitcom/engine-project-and-records";
 import { ConstructionProgram } from "@handijitcom/engine-project-and-records/react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { onTestFinished, vi } from "vitest";
 
 import { openSite } from "./construction";
 import type { Site } from "./construction";
@@ -80,6 +81,11 @@ const openProgram = async (
     readonly printer?: () => { printed: boolean; error: string | null };
   } = {}
 ): Promise<Site> => {
+  // The page's day is the file's: the computer's own would be another from the next midnight on.
+  vi.useFakeTimers({ toFake: ["Date"], now: site.clock.now });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
   site.call("shell.firstRun.done");
   const bridge = {
     invoke: (channel: string, input?: unknown): Promise<unknown> => {
