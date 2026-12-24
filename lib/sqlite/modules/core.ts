@@ -1,4 +1,8 @@
 import {
+  DOCUMENT_CHOICE_CHANNELS,
+  documentChoiceOps,
+} from "@handijitcom/doc-template/sqlite";
+import {
   operation,
   operationTable,
   settingsOps,
@@ -32,20 +36,36 @@ const coreModule = ({
   outputs,
   program,
   settings,
-}: ConstructionWorld): OperationTable => ({
-  ...settingsOps(operations, {
-    settings,
-    schemaOf,
-    terms: program.terms,
-  }),
-  ...operationTable(operations, "core", {
-    "outputs.render": operation({ input: outputItem, run: outputs.render }),
-    "outputs.merge": operation({
-      input: z.object({ items: z.array(outputItem).min(1) }),
-      run: ({ items }) => outputs.merge(items),
+}: ConstructionWorld): OperationTable => {
+  const choices = documentChoiceOps(outputs);
+  return {
+    ...settingsOps(operations, {
+      settings,
+      schemaOf,
+      terms: program.terms,
     }),
-    "outputs.excel": operation({ input: outputItem, run: outputs.excel }),
-  }),
-});
+    ...operationTable(operations, "core", {
+      /**
+       * Ayarlar's document choices: the logo, the phone and the note. The signatures of a payment's
+       * papers and the sketches of a measurement's are always printed.
+       */
+      [DOCUMENT_CHOICE_CHANNELS.get]: operation({
+        input: z.unknown(),
+        run: choices.get,
+      }),
+      [DOCUMENT_CHOICE_CHANNELS.save]: operation({
+        input: z.unknown(),
+        undo: "Belge seçenekleri değişti",
+        run: choices.save,
+      }),
+      "outputs.render": operation({ input: outputItem, run: outputs.render }),
+      "outputs.merge": operation({
+        input: z.object({ items: z.array(outputItem).min(1) }),
+        run: ({ items }) => outputs.merge(items),
+      }),
+      "outputs.excel": operation({ input: outputItem, run: outputs.excel }),
+    }),
+  };
+};
 
 export { coreModule };

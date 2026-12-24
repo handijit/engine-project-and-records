@@ -10,7 +10,9 @@ import type { Page } from "@playwright/test";
 import {
   answerDialogs,
   button,
+  dialog,
   field,
+  listed,
   menu,
   openMeasurement,
   openPayment,
@@ -87,5 +89,22 @@ test("closing takes a backup, and it brings the files back", async () => {
   expect(await payable(other.page)).toBe(before);
   await menu(other.page, "Bugün");
   await said(other.page, "4. hakediş onay bekliyor");
+
+  // Everything is deleted: the program starts anew, with its ready lists and no contract.
+  await settings(other.page, "Yedekleme");
+  await button(other.page, "Tüm verileri sil").click();
+  await button(dialog(other.page), "Devam et").click();
+  await dialog(other.page)
+    .getByRole("textbox", { name: /SİL yazın/ })
+    .fill("SİL");
+  await button(dialog(other.page), "Hepsini sil").click();
+  await passFirstStart(other.page, { company: "Yeni Yapı", isSample: false });
+  expect(await listed(other.page, "contract.contract")).toEqual([]);
+  expect((await listed(other.page, "pricebook.unit")).length).toBeGreaterThan(
+    5
+  );
+  expect(
+    (await listed(other.page, "contract.deduction-template")).length
+  ).toBeGreaterThan(5);
   await other.app.close();
 });

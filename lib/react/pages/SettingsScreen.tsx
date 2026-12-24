@@ -7,6 +7,7 @@ import {
   LicenseSettingsSection,
   SampleSettings,
   useCompanySettings,
+  useDocumentChoiceSettings,
   useMessageTextSettings,
 } from "@handijitcom/app-kit/program-react";
 import { SettingsPage, useNavigation } from "@handijitcom/app-kit/react";
@@ -38,11 +39,13 @@ const SettingsScreen: FC<SettingsScreenProps> = ({
 }) => {
   const navigation = useNavigation<Route>();
   const company = useCompanySettings();
+  const documents = useDocumentChoiceSettings();
   const messages = useMessageTextSettings({ texts: MESSAGE_TEXTS });
   return (
     <SettingsPage
       sections={[
         { id: "company", ...company },
+        { id: "documents", ...documents },
         ...(MESSAGE_TEXTS.length === 0
           ? []
           : [

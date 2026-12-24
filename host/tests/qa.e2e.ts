@@ -238,9 +238,15 @@ const ROUTES = [
       await click(asPage(page), new RegExp(`^${name}`));
     },
   })),
-  ...["Firma", "İçe ve dışa aktarma", "Yedekleme", "Örnek veri", "Lisans"].map(
-    (name) => ({ ...section(name), dialogs: [] })
-  ),
+  ...[
+    "Firma",
+    "Belge seçenekleri",
+    "İçe ve dışa aktarma",
+    "Yedekleme",
+    "Örnek veri",
+    "Lisans",
+    "Görünüm",
+  ].map((name) => ({ ...section(name), dialogs: [] })),
 ];
 
 /** Opened by a button that writes, which the read-only program greys: the shell test's. */
