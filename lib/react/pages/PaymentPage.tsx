@@ -9,13 +9,14 @@ import {
   useNavigation,
 } from "@handijitcom/app-kit/react";
 import {
-  OUTPUT_NAMES,
+  paymentPaperName,
   PAYMENT_KINDS,
   PAYMENT_STATE_TONES,
   PAYMENT_STATES,
 } from "@handijitcom/engine-project-and-records";
 import type {
   PaymentCheck,
+  PaymentRow,
   PaymentSheet,
 } from "@handijitcom/engine-project-and-records";
 import { Alert, ConfirmDialog, toast } from "@handijitcom/ui";
@@ -57,42 +58,44 @@ const FIXES: Readonly<
   subOver: { label: "Karşılaştırmayı aç", tab: "subs" },
 };
 
-const paper = (output: string, about: string, hasExcel = false): Paper => ({
-  key: output,
-  name: OUTPUT_NAMES[output] as string,
-  about,
-  output,
-  hasExcel,
-});
-
 /** What of a calculated payment is printed; its report in the form the rules say. */
 const papersOf = (
   form: string,
+  role: PaymentRow["contract_role"],
   {
     hasEscalation,
     isFinal,
   }: Readonly<Record<"hasEscalation" | "isFinal", boolean>>
-): readonly Paper[] => [
-  paper(form, "Kapak, tutarların özeti ve kesintiler; imzalanan belge."),
-  paper(
-    "work-done-list",
-    "Kalem kalem önceki, bu dönem ve toplam; miktar ve tutar.",
-    true
-  ),
-  paper("summary", "İş gruplarının toplamı."),
-  ...(hasEscalation
-    ? [paper("escalation", "Her ayın endeksleri, Pn’i ve farkı.")]
-    : []),
-  ...(isFinal
-    ? [
-        paper(
-          "final-account",
-          "Her kalemde sözleşme, yapılan ve farkı; miktar ve tutar.",
-          true
-        ),
-      ]
-    : []),
-];
+): readonly Paper[] => {
+  const paper = (output: string, about: string, hasExcel = false): Paper => ({
+    key: output,
+    name: paymentPaperName(output, role),
+    about,
+    output,
+    hasExcel,
+  });
+  return [
+    paper(form, "Kapak, tutarların özeti ve kesintiler; imzalanan belge."),
+    paper(
+      "work-done-list",
+      "Kalem kalem önceki, bu dönem ve toplam; miktar ve tutar.",
+      true
+    ),
+    paper("summary", "İş gruplarının toplamı."),
+    ...(hasEscalation
+      ? [paper("escalation", "Her ayın endeksleri, Pn’i ve farkı.")]
+      : []),
+    ...(isFinal
+      ? [
+          paper(
+            "final-account",
+            "Her kalemde sözleşme, yapılan ve farkı; miktar ve tutar.",
+            true
+          ),
+        ]
+      : []),
+  ];
+};
 
 /** A payment: its amounts, what stands in its way, and its way to the approval and the papers. */
 const PaymentPage = ({
@@ -414,7 +417,7 @@ const PaymentPage = ({
                 </Alert>
               ) : (
                 <Papers
-                  papers={papersOf(form as string, {
+                  papers={papersOf(form as string, payment.contract_role, {
                     hasEscalation: contract?.price_escalation === true,
                     isFinal: payment.kind === "final",
                   })}

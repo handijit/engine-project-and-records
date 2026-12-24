@@ -30,9 +30,13 @@ const registerMeasurementOutput = (
     data: (id, company, { images }) => {
       const row = need(id);
       const contract = needContract(world, row["contract"] as string);
+      const photos = (images as readonly PrintedImage[] | undefined) ?? [];
       return {
         company,
-        document: headOf("measurement-sheet"),
+        document: headOf(
+          "measurement-sheet",
+          photos.length > 0 ? "Krokili " : ""
+        ),
         ...row,
         contract,
         subcontract: row["subcontract_name"],
@@ -54,7 +58,9 @@ const registerMeasurementOutput = (
           less: measure.is_deduction ? measure.qty : null,
           more: measure.is_deduction ? null : measure.qty,
         })),
-        photos: (images as readonly PrintedImage[] | undefined) ?? [],
+        photos,
+        // Drawn by hand when none is attached; a percent of the work has none.
+        hasSketchBox: photos.length === 0 && row["is_shared"] !== true,
         signs: signsOf(contract),
       };
     },
@@ -67,7 +73,10 @@ const registerLedgerOutput = (world: ConstructionWorld): void => {
   const linesOf = (
     id: string,
     until: unknown
-  ): readonly (LedgerLine & { readonly planned: number })[] => {
+  ): readonly (LedgerLine & {
+    readonly is_shared: boolean;
+    readonly planned: number;
+  })[] => {
     const contract = needContract(world, id);
     return ledgerOf(
       world,
@@ -77,6 +86,7 @@ const registerLedgerOutput = (world: ConstructionWorld): void => {
       .filter(({ cum, measurements }) => cum !== 0 || measurements.length > 0)
       .map((line) => ({
         ...line,
+        is_shared: isShared(contract, line),
         planned: isShared(contract, line) ? 1_000_000 : line.contract_qty,
       }));
   };
@@ -97,8 +107,10 @@ const registerLedgerOutput = (world: ConstructionWorld): void => {
           ...line,
           entries: line.measurements.map((entry) => ({
             ...entry,
-            before: entry.is_paid ? entry.qty : null,
-            now: entry.is_paid ? null : entry.qty,
+            before: entry.is_paid ? entry.part : null,
+            now: entry.is_paid ? null : entry.part,
+            // A percent is all that was made until its day; beside it, what it added.
+            until: line.is_shared ? entry.qty : null,
           })),
         })),
       };

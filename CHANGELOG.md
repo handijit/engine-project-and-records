@@ -10,6 +10,12 @@ All notable changes to this package are documented here. The format follows
 
 - The general tour is built from the program's menu and tells of Ayarlar too, on its own screen; a test
   ties the two together.
+- The green book and a line's measurements say what each percent of a lump sum added, with all that is
+  made until its day beside it: the lines come to the period's figure.
+- A measurement's sheet is "Krokili ataşman föyü" only with a sketch or a picture; without one it leaves
+  the place to draw it by hand.
+- A subcontractor's payment report names its two parties as they are; a main contract's never says
+  "Taşeron", whichever form is chosen.
 
 ## [1.0.0] - 2026-12-24
 

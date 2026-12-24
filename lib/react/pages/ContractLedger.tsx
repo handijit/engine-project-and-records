@@ -148,10 +148,13 @@ const MeasurementsTab = ({
 /** The measurements a line of the ledger comes from. */
 const EntriesDialog = ({
   line,
+  isPercent,
   textOf,
   onClose,
 }: {
   readonly line: LedgerLine;
+  /** Each measurement says all that is made until its day: beside it, what it added. */
+  readonly isPercent: boolean;
   readonly textOf: (qty: number) => string;
   readonly onClose: () => void;
 }): ReactElement => {
@@ -195,12 +198,22 @@ const EntriesDialog = ({
             render: (row) => (row.is_paid ? "Önceki" : "Bu dönem"),
           },
           {
-            key: "qty",
-            label: "Miktar",
+            key: "part",
+            label: isPercent ? "Eklenen" : "Miktar",
             isNumeric: true,
             isAlwaysVisible: true,
-            render: (row) => textOf(row.qty),
+            render: (row) => textOf(row.part),
           },
+          ...(isPercent
+            ? [
+                {
+                  key: "qty",
+                  label: "Bugüne kadar",
+                  isNumeric: true,
+                  render: (row: LedgerEntry) => textOf(row.qty),
+                },
+              ]
+            : []),
         ]}
       />
     </Modal>
@@ -332,6 +345,7 @@ const LedgerTab = ({
       {opened !== null && (
         <EntriesDialog
           line={opened}
+          isPercent={isShared(contract, opened)}
           textOf={textIn(opened)}
           onClose={() => setOpened(null)}
         />

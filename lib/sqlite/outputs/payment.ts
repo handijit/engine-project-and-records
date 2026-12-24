@@ -10,6 +10,7 @@ import {
   monthText,
   NEW_PRICE,
   OBJECTION,
+  paymentPaperName,
   readMonth,
   reservationText,
 } from "@handijitcom/engine-project-and-records";
@@ -79,10 +80,13 @@ const registerPaymentOutputs = (
         : ((record(FIRM.id).get(id as string) as RecordServiceRow)[
             "name"
           ] as string);
+    const isSub = contract["role"] === "subcontract";
     return {
       contract,
       employer: name(contract["employer"]),
+      employerLabel: isSub ? "Ana yüklenici" : "İdare / işveren",
       contractor: name(contract["contractor"]),
+      contractorLabel: isSub ? "Taşeron" : "Yüklenici",
     };
   };
   /** The payment once it is worked out: a draft has nothing to print. */
@@ -122,8 +126,10 @@ const registerPaymentOutputs = (
       ...partiesOf(contract, own),
       document: {
         title:
-          code === "payment-report"
-            ? upper(`${letterKind(payment.kind)} raporu`)
+          code === "payment-report" || code === "sub-payment"
+            ? upper(
+                `${contract["role"] === "subcontract" ? "taşeron " : ""}${letterKind(payment.kind)} raporu`
+              )
             : headOf(code).title,
         subtitle:
           payment.status === "approved"
@@ -149,8 +155,10 @@ const registerPaymentOutputs = (
     };
   };
   const common = {
-    title: (code: string) => (id: string) =>
-      `${nameOf(code)} ${String(needPayment(world, id).no)}`,
+    title: (code: string) => (id: string) => {
+      const { contract_role, no } = needPayment(world, id);
+      return `${paymentPaperName(code, contract_role)} ${String(no)}`;
+    },
     frozen: (id: string) => needPayment(world, id).status === "approved",
   };
   for (const [code, layouts] of [

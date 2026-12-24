@@ -10,6 +10,8 @@ type LedgerEntry = {
   readonly measured_on: string;
   /** Qty4: a quantity, or a lump sum's percent made until that day. */
   readonly qty: number;
+  /** Qty4: what it adds to those before it; the parts of a period come to its figure. */
+  readonly part: number;
   /** The subcontract that did it, when it is not the ledger's own. */
   readonly subcontract: string | null;
   /** Whether an approved payment has it already: it is in the earlier column. */
@@ -45,6 +47,26 @@ const progressOf = (
 };
 
 /**
+ * What each measurement adds: a quantity all of itself, a lump sum's percent only what it goes
+ * beyond the one before it. What is not paid yet starts from what was (`prev`).
+ */
+const partsOf = (
+  contract: Pick<ContractValue, "kind">,
+  line: Pick<ContractLine, "is_addition">,
+  prev: number,
+  entries: readonly Pick<LedgerEntry, "is_paid" | "qty">[]
+): readonly number[] => {
+  if (!isShared(contract, line)) return entries.map(({ qty }) => qty);
+  const made = { paid: 0, fresh: prev };
+  return entries.map(({ is_paid, qty }) => {
+    const side = is_paid ? "paid" : "fresh";
+    const before = made[side];
+    made[side] = Math.max(before, qty);
+    return made[side] - before;
+  });
+};
+
+/**
  * The work of a period (kuruş) over its months, by the days it was measured on; what was measured
  * before the period is its first month's. The months come to `work` exactly.
  */
@@ -77,4 +99,4 @@ const workByMonth = (
 };
 
 export type { LedgerEntry, LedgerLine, Progress };
-export { progressOf, workByMonth };
+export { partsOf, progressOf, workByMonth };

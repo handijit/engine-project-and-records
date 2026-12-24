@@ -2,7 +2,7 @@ import type {
   LedgerEntry,
   LedgerLine,
 } from "@handijitcom/engine-project-and-records";
-import { progressOf } from "@handijitcom/engine-project-and-records";
+import { partsOf, progressOf } from "@handijitcom/engine-project-and-records";
 
 import { needContract } from "./contract";
 import { contractLines } from "./contract-lines";
@@ -43,7 +43,8 @@ const OWN_LINES = `SELECT l.parent_line_id AS main, l.id AS id
     AND (k.kind = 'unit_price' OR l.is_addition = 1)
   ORDER BY l.is_addition DESC, l.sort_order DESC, l.id DESC`;
 
-type EntryRow = Omit<LedgerEntry, "is_paid"> & {
+type Entry = Omit<LedgerEntry, "part">;
+type EntryRow = Omit<Entry, "is_paid"> & {
   readonly line: string;
   readonly is_own: number;
   readonly is_paid: number;
@@ -71,7 +72,7 @@ const ledgerOf = (
       (row) => [row.main, row.id]
     )
   );
-  const entries = new Map<string | undefined, LedgerEntry[]>();
+  const entries = new Map<string | undefined, Entry[]>();
   for (const { is_own, is_paid, line, ...entry } of db
     .prepare(ENTRIES)
     .all(id, until, only) as EntryRow[]) {
@@ -81,11 +82,16 @@ const ledgerOf = (
     entries.set(key, known);
   }
   return contractLines(world, id, only).map((line) => {
-    const measurements = entries.get(line.id) ?? [];
+    const made = entries.get(line.id) ?? [];
+    const prev = before.get(line.id) ?? 0;
+    const parts = partsOf(contract, line, prev, made);
     return {
       ...line,
-      ...progressOf(contract, line, before.get(line.id) ?? 0, measurements),
-      measurements,
+      ...progressOf(contract, line, prev, made),
+      measurements: made.map((entry, index) => ({
+        ...entry,
+        part: parts[index] as number,
+      })),
     };
   });
 };

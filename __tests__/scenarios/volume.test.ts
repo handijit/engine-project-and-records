@@ -18,7 +18,7 @@ const say = (text: string): void => {
   process.stdout.write(`${text}\n`);
 };
 
-it.runIf(process.env["VOLUME"] === "1")(
+it(
   "works a payment of a large contract out and answers its screens in time",
   { timeout: 600_000 },
   () => {

@@ -820,6 +820,58 @@ describe("the papers", () => {
   const print = (site: Site, output: string, { id }: Row): string =>
     site.call<{ html: string }>("outputs.render", { output, record: id }).html;
 
+  it("name a subcontractor's report and its two parties in either form, and never the main job's", () => {
+    const { site, contract, line } = openTurnkey();
+    index(site, "06.2026", 1_080);
+    measured(site, contract, line, 35);
+    const main = pay(site, contract);
+    calculate(site, main);
+    const sub = site.contract({
+      name: "Duvar işleri",
+      role: "subcontract",
+      parent: contract.id,
+      employer: null,
+      contractor: site.firm("Usta Duvar", "subcontractor").id,
+      is_public: false,
+    });
+    const wall = site.add("contract.line", {
+      contract: sub.id,
+      group_name: "Duvar işleri",
+      code: "D.1",
+      description: "Tuğla duvar",
+      unit: "m²",
+      contract_qty: four(400),
+      unit_price: four(600),
+    });
+    measured(site, sub, wall, 10);
+    site.call("contract.confirmDeductions", { contract: sub.id });
+    const own = pay(site, sub);
+    calculate(site, own);
+    for (const output of ["payment-report", "sub-payment"]) {
+      const ofSub = print(site, output, own);
+      for (const text of [
+        "TAŞERON GEÇİCİ HAKEDİŞ RAPORU",
+        "Ana yüklenici",
+        "Usta Duvar",
+        "6.000,00 TL",
+      ])
+        expect(ofSub).toContain(text);
+      expect(ofSub).not.toContain("İdare / işveren");
+      const ofMain = print(site, output, main);
+      expect(ofMain).toContain("GEÇİCİ HAKEDİŞ RAPORU");
+      expect(ofMain).toContain("İdare / işveren");
+      expect(ofMain.toLocaleLowerCase("tr")).not.toContain("taşeron");
+    }
+    expect(
+      site.engine().outputs.render({ output: "sub-payment", record: main.id })
+        .title
+    ).toBe("Hakediş raporu 4");
+    expect(
+      site.engine().outputs.render({ output: "sub-payment", record: own.id })
+        .title
+    ).toBe("Taşeron hakediş raporu 1");
+  });
+
   it("are kept as they were when the payment was approved", () => {
     const { site, contract, line } = openTurnkey({ extension_days: 10 });
     measured(site, contract, line, 35);

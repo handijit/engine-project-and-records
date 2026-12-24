@@ -5,8 +5,8 @@ import { SIGNS } from "./signs";
 
 /** The two parties and the job, as every paper of a payment says them. */
 const JOB = `${field("İşin adı", "{{contract.name}}", FULL)}
-${field("İdare / işveren", "{{employer}}", " hd-field--2")}
-${field("Yüklenici", "{{contractor}}", " hd-field--2")}`;
+${field("{{employerLabel}}", "{{employer}}", " hd-field--2")}
+${field("{{contractorLabel}}", "{{contractor}}", " hd-field--2")}`;
 const PERIOD = `${field("Hakediş no", "{{no}}")}
 ${field("Dönem", "{{payment.period_start | day}} – {{payment.period_end | day}}")}`;
 
@@ -84,7 +84,7 @@ ${DEDUCTIONS}
 
 const SUB_PAYMENT: TemplateDefinition = {
   key: "construction.sub-payment",
-  name: "Taşeron hakediş raporu",
+  name: "Hakediş raporu, ana yüklenici biçimi",
   kind: "form",
   paper: "A4",
   source: `${HEAD}
@@ -223,7 +223,7 @@ ${field("Olması gereken tutar", "{{objection.claimed_amount | money}}", " hd-fi
 ${field("Gerekçesi ve dayanağı", '<span class="hd-text">{{objection.reason}}</span>', FULL)}
 </div>
 <p>Bu itirazımız saklıdır; hakedişin düzeltilmesini talep ederiz.</p>
-<div class="hd-signs"><div><div class="hd-sign__title">Yüklenici</div><div class="hd-sign__caption">{{contractor}}, kaşe ve imza</div></div></div>
+<div class="hd-signs"><div><div class="hd-sign__title">{{contractorLabel}}</div><div class="hd-sign__caption">{{contractor}}, kaşe ve imza</div></div></div>
 {{> footer}}`,
 };
 

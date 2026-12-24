@@ -329,6 +329,89 @@ describe("a lump sum", () => {
   });
 });
 
+describe("a percent in the ledger", () => {
+  it("stands as what each measurement added, so that the lines come to the period and to the payment", () => {
+    const site = openSite();
+    site.call("shell.day.start");
+    const lump = site.contract({ kind: "lump_sum", amount: 20_000_000 });
+    const line = lineOf(site, lump, {
+      code: "1",
+      unit: "%",
+      weight: 1_000_000,
+    });
+    const at = (measured_on: string, percent: number): Row =>
+      measure(site, lump, line, { measured_on, qty: four(percent) });
+    const parts = () =>
+      ledger(site, lump)[0]?.measurements.map(({ is_paid, part }) => [
+        is_paid,
+        part,
+      ]);
+    const rows = [at("2026-05-20", 25), at("2026-06-10", 60)];
+    approve(site, ...rows, at("2026-06-20", 85));
+    expect(made(site, lump)).toEqual([[0, four(85), four(85)]]);
+    expect(parts()).toEqual([
+      [false, four(25)],
+      [false, four(35)],
+      [false, four(25)],
+    ]);
+    const html = site
+      .engine()
+      .outputs.render({ output: "green-book", record: lump.id }).html;
+    const cells = [
+      ...html.matchAll(
+        /<td>ATŞ-\d+<\/td>.*?<\/td><td><\/td><td class="num">(.*?)<\/td><td class="num">(.*?)<\/td><td class="num">(.*?)<\/td>/gu
+      ),
+    ].map(([, before, now, until]) => [before, now, until]);
+    expect(cells).toEqual([
+      ["–", "25", "25"],
+      ["–", "35", "60"],
+      ["–", "25", "85"],
+    ]);
+    site.call("contract.confirmDeductions", { contract: lump.id });
+    const pay = (period_end: string): string => {
+      const { id } = site.add("payment.payment", {
+        contract: lump.id,
+        period_end,
+      });
+      site.call("payment.calculate", { id });
+      return id;
+    };
+    const figures = (id: string) => {
+      const { lines, totals } = site.call<{
+        lines: { prev: number; period: number; cum: number }[];
+        totals: { a: number; e: number };
+      }>("payment.sheet", { id });
+      const [{ cum, period, prev } = { cum: 0, period: 0, prev: 0 }] = lines;
+      return { prev, period, cum, a: totals.a, e: totals.e };
+    };
+    // 85 % of 200.000 TL, not the 170 % the measurements' own figures would come to.
+    const first = pay("2026-06-30");
+    expect(figures(first)).toEqual({
+      prev: 0,
+      period: four(85),
+      cum: four(85),
+      a: 17_000_000,
+      e: 17_000_000,
+    });
+    site.call("payment.approve", { id: first });
+    approve(site, at("2026-07-10", 90), at("2026-07-20", 100));
+    expect(parts()).toEqual([
+      [true, four(25)],
+      [true, four(35)],
+      [true, four(25)],
+      [false, four(5)],
+      [false, four(10)],
+    ]);
+    expect(figures(pay("2026-07-31"))).toEqual({
+      prev: four(85),
+      period: four(15),
+      cum: four(100),
+      a: 20_000_000,
+      e: 3_000_000,
+    });
+  });
+});
+
 describe("the payments before", () => {
   it("are the ledger's earlier column", () => {
     const { site, main, wall } = openWalls();
@@ -394,7 +477,7 @@ describe("the papers", () => {
       images: [{ title: "Kroki", image: "data:image/png;base64,iVBORw0KGgo=" }],
     });
     expect(missing).toEqual([]);
-    expect(title).toBe("Krokili ataşman föyü ATŞ-000001");
+    expect(title).toBe("Ataşman föyü ATŞ-000001");
     for (const text of [
       "Zemin, A",
       "Kapı (BOY * 2)",
@@ -402,19 +485,26 @@ describe("the papers", () => {
       "Usta Duvar",
       "Selin Aydın",
       "Girildi",
+      "KROKİLİ ATAŞMAN FÖYÜ",
       "KROKİ VE FOTOĞRAFLAR",
     ])
       expect(html).toContain(text);
-    expect(print().html).not.toContain("KROKİ VE FOTOĞRAFLAR");
+    expect(html).not.toContain("elle çizilir");
+    // None attached: the paper does not say that it has one, and leaves its place.
+    const bare = print().html;
+    expect(bare).toContain("ATAŞMAN FÖYÜ");
+    expect(bare).not.toContain("KROKİLİ");
+    expect(bare).not.toContain("KROKİ VE FOTOĞRAFLAR");
+    expect(bare).toContain("buraya elle çizilir");
     const lump = site.contract({ kind: "lump_sum" });
     const all = lineOf(site, lump, { code: "1", weight: 1_000_000 });
     const percent = measure(site, lump, all, { qty: four(50) });
-    expect(
-      site.engine().outputs.render({
-        output: "measurement-sheet",
-        record: percent.id,
-      }).html
-    ).toContain("Bugüne kadar gerçekleşen");
+    const share = site.engine().outputs.render({
+      output: "measurement-sheet",
+      record: percent.id,
+    }).html;
+    expect(share).toContain("Bugüne kadar gerçekleşen");
+    expect(share).not.toContain("elle çizilir");
     approve(site, percent);
     expect(
       site.engine().outputs.render({ output: "green-book", record: lump.id })

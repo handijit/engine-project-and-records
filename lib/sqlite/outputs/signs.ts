@@ -5,9 +5,10 @@ const nameOf = (code: string): string => OUTPUT_NAMES[code] as string;
 const upper = (text: string): string => text.toLocaleUpperCase("tr-TR");
 /** What a paper is called beside the letterhead. */
 const headOf = (
-  code: string
+  code: string,
+  before = ""
 ): { readonly title: string; readonly subtitle: string } => ({
-  title: upper(nameOf(code)),
+  title: upper(`${before}${nameOf(code)}`),
   subtitle: "",
 });
 

@@ -5,7 +5,7 @@ import { SIGNS } from "./signs";
 
 const MEASUREMENT_SHEET: TemplateDefinition = {
   key: "construction.measurement-sheet",
-  name: "Krokili ataşman föyü",
+  name: "Ataşman föyü",
   kind: "form",
   paper: "A4",
   source: `{{> letterhead}}
@@ -39,8 +39,13 @@ ${field("{{qtyLabel}}", "<strong>{{qty | quantity:4:unit}}</strong>", FULL)}
 {{/each}}
 </div>
 {{/if}}
+{{#if hasSketchBox}}
+<div class="hd-section">KROKİ</div>
+<div class="sketch">Ekli kroki yoksa buraya elle çizilir.</div>
+{{/if}}
 ${SIGNS}
 {{> footer}}`,
+  css: `.sketch{height:75mm;border:.3mm solid currentColor;padding:2mm;font-size:8pt}`,
 };
 
 const GREEN_BOOK: TemplateDefinition = {
@@ -60,7 +65,7 @@ ${field("Şu tarihe kadar", "{{until | day}}")}
 {{#each lines as line}}
 <tr><td><strong>{{line.code}}</strong></td><td colspan="3"><strong>{{line.description}}</strong> ({{line.group_name}})</td><td class="num">{{line.planned | quantity:4:line.unit}}</td><td class="num">{{line.prev | quantity:4}}</td><td class="num">{{line.period | quantity:4}}</td><td class="num"><strong>{{line.cum | quantity:4}}</strong></td></tr>
 {{#each line.entries as entry}}
-<tr><td></td><td>{{entry.subcontract}}</td><td>{{entry.code}}</td><td>{{entry.measured_on | day}}</td><td></td><td class="num">{{entry.before | quantity:4}}</td><td class="num">{{entry.now | quantity:4}}</td><td></td></tr>
+<tr><td></td><td>{{entry.subcontract}}</td><td>{{entry.code}}</td><td>{{entry.measured_on | day}}</td><td></td><td class="num">{{entry.before | quantity:4}}</td><td class="num">{{entry.now | quantity:4}}</td><td class="num">{{entry.until | quantity:4}}</td></tr>
 {{/each}}
 {{/each}}
 </tbody>

@@ -10,7 +10,7 @@ export { MESSAGE_TEXTS, SETTING_DEFAULTS } from "./shared/messages";
 export { MODULE_LIST, MODULE_NEEDS } from "./shared/modules";
 export type { ConstructionModule } from "./shared/modules";
 export { omit } from "./shared/omit";
-export { OUTPUT_NAMES } from "./shared/outputs";
+export { OUTPUT_NAMES, paymentPaperName } from "./shared/outputs";
 export { defineConstructionProgram, MENU_ITEMS } from "./shared/program";
 export type {
   MenuItemId,
@@ -111,7 +111,7 @@ export type {
 } from "./shared/rules/estimate";
 export { FORMULA_NAMES, measuredQty, totalQty } from "./shared/rules/quantity";
 export type { Measure, MeasuredQty } from "./shared/rules/quantity";
-export { progressOf, workByMonth } from "./shared/rules/ledger";
+export { partsOf, progressOf, workByMonth } from "./shared/rules/ledger";
 export type { LedgerEntry, LedgerLine, Progress } from "./shared/rules/ledger";
 export { scheduleVariance, workByMonths } from "./shared/rules/follow";
 export type {
