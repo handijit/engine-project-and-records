@@ -37,6 +37,7 @@ import {
   UNIT_EDITOR,
 } from "../kit";
 import type { Named } from "../kit";
+import { useRecordColumns, useUnitCell } from "../parts/cells";
 import { RemoveButton, SmallList } from "../parts/small-list";
 import type { ItemsTab, Route } from "../routes";
 
@@ -147,13 +148,14 @@ const PriceLists = (): ReactElement => {
           render: (row) => row.title,
         },
         {
-          key: "published",
+          key: "published_on",
           label: "Yayım tarihi",
           render: (row) =>
             row.published_on === null ? "" : formatDay(row.published_on),
         },
         {
           key: "count",
+          readOnly: "computed",
           label: "Poz",
           isNumeric: true,
           render: (row) => row.item_count.toLocaleString("tr"),
@@ -185,42 +187,53 @@ const PrintAnalysis = ({
   );
 };
 
-const NewPrices = (): ReactElement => (
-  <SmallList<NewPrice>
-    rowActions={(row) => <PrintAnalysis price={row} />}
-    record="new_price"
-    channel="pricebook.new-price"
-    nameOf={(row) => row.code}
-    label="Yeni birim fiyatlar"
-    addLabel="Yeni birim fiyat"
-    emptyMessage="Henüz yeni birim fiyat yok. Listelerde olmayan bir işin fiyatını burada yapın."
-    fields={[
-      "code",
-      "unit",
-      "description",
-      "lines",
-      "overhead_rate",
-      "unit_price",
-    ]}
-    renderField={UNIT_EDITOR}
-    columns={[
-      {
-        key: "code",
-        label: "Poz no",
-        isAlwaysVisible: true,
-        render: (row) => row.code,
-      },
-      { key: "description", label: "Tanım", render: (row) => row.description },
-      { key: "unit", label: "Birim", render: (row) => row.unit },
-      {
-        key: "price",
-        label: "Birim fiyat",
-        isMoney: true,
-        render: (row) => `${priceText(row.unit_price)} TL`,
-      },
-    ]}
-  />
-);
+const NewPrices = (): ReactElement => {
+  const [round, setRound] = useState(0);
+  const unit = useUnitCell<NewPrice>("pricebook.new-price", {
+    onChanged: () => setRound((value) => value + 1),
+  });
+  return (
+    <SmallList<NewPrice>
+      key={round}
+      rowActions={(row) => <PrintAnalysis price={row} />}
+      record="new_price"
+      channel="pricebook.new-price"
+      nameOf={(row) => row.code}
+      label="Yeni birim fiyatlar"
+      addLabel="Yeni birim fiyat"
+      emptyMessage="Henüz yeni birim fiyat yok. Listelerde olmayan bir işin fiyatını burada yapın."
+      fields={[
+        "code",
+        "unit",
+        "description",
+        "lines",
+        "overhead_rate",
+        "unit_price",
+      ]}
+      renderField={UNIT_EDITOR}
+      columns={[
+        {
+          key: "code",
+          label: "Poz no",
+          isAlwaysVisible: true,
+          render: (row) => row.code,
+        },
+        {
+          key: "description",
+          label: "Tanım",
+          render: (row) => row.description,
+        },
+        { key: "unit", label: "Birim", render: (row) => row.unit, edit: unit },
+        {
+          key: "unit_price",
+          label: "Birim fiyat",
+          isMoney: true,
+          render: (row) => `${priceText(row.unit_price)} TL`,
+        },
+      ]}
+    />
+  );
+};
 
 const Indices = (): ReactElement => (
   <SmallList<IndexValue>
@@ -238,14 +251,18 @@ const Indices = (): ReactElement => (
         isAlwaysVisible: true,
         render: (row) => row.month,
       },
-      { key: "name", label: "Endeks", render: (row) => row.index_name },
+      { key: "index_name", label: "Endeks", render: (row) => row.index_name },
       {
         key: "value",
         label: "Değer",
         isNumeric: true,
         render: (row) => ratioText(row.value),
       },
-      { key: "note", label: "Not", render: (row) => row.source_note ?? "" },
+      {
+        key: "source_note",
+        label: "Not",
+        render: (row) => row.source_note ?? "",
+      },
     ]}
   />
 );
@@ -340,6 +357,65 @@ const ItemsPage = ({
       }
     );
   }, [call, item]);
+  const isOwn = ({ source }: Item): boolean => source === "private";
+  const unit = useUnitCell<Item>("pricebook.item", {
+    canEdit: isOwn,
+    onChanged: page.reload,
+  });
+  const columns = useRecordColumns<Item>({
+    record: "item",
+    name: "code",
+    // An institution's item is as it was published, a new price is made in its own tab.
+    canEdit: isOwn,
+    onOpen: (row) => void open(row.id),
+    onChanged: page.reload,
+    columns: [
+      {
+        key: "code",
+        label: "Poz no",
+        isAlwaysVisible: true,
+        render: (row) => row.code,
+      },
+      {
+        key: "description",
+        label: "Tanım",
+        render: (row) => row.description,
+      },
+      { key: "unit", label: "Birim", render: (row) => row.unit, edit: unit },
+      {
+        key: "unit_price",
+        label: "Birim fiyat",
+        isMoney: true,
+        render: (row) => `${priceText(row.unit_price)} TL`,
+      },
+      {
+        key: "kind",
+        label: "Tür",
+        render: (row) => labelIn(ITEM_KINDS, row.kind),
+      },
+      {
+        key: "price_list",
+        label: "Liste",
+        render: (row) =>
+          lists.data?.find(({ id }) => id === row.price_list)?.title ??
+          labelIn(ITEM_SOURCES, row.source),
+      },
+      {
+        key: "actions",
+        srLabel: "İşlemler",
+        isPrintHidden: true,
+        render: (row) =>
+          row.source === "new" ? null : (
+            <RemoveButton
+              channel="pricebook.item"
+              row={row}
+              name={row.code}
+              onRemoved={page.reload}
+            />
+          ),
+      },
+    ],
+  });
   const owned = (lists.data ?? []).filter(({ kind }) => kind === "private");
   const hasLists = (lists.data?.length ?? 0) > 0;
   const newOne = {
@@ -412,52 +488,7 @@ const ItemsPage = ({
           rows={page.data?.rows ?? []}
           getRowKey={(row) => row.id}
           onRowActivate={(row) => void open(row.id)}
-          columns={[
-            {
-              key: "code",
-              label: "Poz no",
-              isAlwaysVisible: true,
-              render: (row) => row.code,
-            },
-            {
-              key: "description",
-              label: "Tanım",
-              render: (row) => row.description,
-            },
-            { key: "unit", label: "Birim", render: (row) => row.unit },
-            {
-              key: "price",
-              label: "Birim fiyat",
-              isMoney: true,
-              render: (row) => `${priceText(row.unit_price)} TL`,
-            },
-            {
-              key: "kind",
-              label: "Tür",
-              render: (row) => labelIn(ITEM_KINDS, row.kind),
-            },
-            {
-              key: "list",
-              label: "Liste",
-              render: (row) =>
-                lists.data?.find(({ id }) => id === row.price_list)?.title ??
-                labelIn(ITEM_SOURCES, row.source),
-            },
-            {
-              key: "actions",
-              srLabel: "İşlemler",
-              isPrintHidden: true,
-              render: (row) =>
-                row.source === "new" ? null : (
-                  <RemoveButton
-                    channel="pricebook.item"
-                    row={row}
-                    name={row.code}
-                    onRemoved={page.reload}
-                  />
-                ),
-            },
-          ]}
+          columns={columns}
         />
       </ListPage>
       {dialog !== null && (

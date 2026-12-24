@@ -28,20 +28,23 @@ const measurementBadge = (status: MeasurementState): ReactElement => (
 /** What a list of measurements says of each. */
 const MEASUREMENT_COLUMNS: readonly DataTableColumn<Measurement>[] = [
   { key: "code", label: "No", render: (row) => row.code },
-  { key: "day", label: "Ölçü tarihi", render: dayText },
+  { key: "measured_on", label: "Ölçü tarihi", render: dayText },
   {
-    key: "line",
+    key: "work",
+    readOnly: "page",
     label: "Kalem",
     isAlwaysVisible: true,
     render: (row) => `${row.line_code} ${row.line_description}`,
   },
   {
-    key: "subcontract",
+    key: "taker",
+    readOnly: "page",
     label: "İşi yapan",
     render: (row) => row.subcontract_name ?? "",
   },
   {
     key: "status",
+    readOnly: "page",
     label: "Durum",
     render: (row) => measurementBadge(row.status),
   },
@@ -53,6 +56,10 @@ const MEASUREMENT_COLUMNS: readonly DataTableColumn<Measurement>[] = [
     render: (row) => measuredText(row.qty, row),
   },
 ];
+
+/** An approved measurement is in the ledger; a quantity out of measures is changed by them. */
+const canEditMeasurement = (row: Measurement, key: string): boolean =>
+  row.status !== "approved" && (key !== "qty" || row.measure_count === 0);
 
 const TABS: readonly {
   readonly id: MeasurementsTab;
@@ -104,6 +111,8 @@ const MeasurementsPage = ({
   return (
     <>
       <TabbedList<Measurement>
+        record="measurement"
+        canEdit={canEditMeasurement}
         title="Ataşmanlar"
         channel="measurement.measurement"
         tab={tab}
@@ -129,7 +138,8 @@ const MeasurementsPage = ({
         columns={[
           ...MEASUREMENT_COLUMNS.slice(0, 2),
           {
-            key: "contract",
+            key: "job",
+            readOnly: "page",
             label: "Sözleşme",
             render: (row) => row.contract_name,
           },
@@ -147,4 +157,9 @@ const MeasurementsPage = ({
   );
 };
 
-export { MEASUREMENT_COLUMNS, measurementBadge, MeasurementsPage };
+export {
+  canEditMeasurement,
+  MEASUREMENT_COLUMNS,
+  measurementBadge,
+  MeasurementsPage,
+};

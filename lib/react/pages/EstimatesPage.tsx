@@ -63,6 +63,8 @@ const EstimatesPage = ({
   return (
     <>
       <TabbedList<Estimate>
+        record="estimate"
+        name="name"
         title="Keşifler"
         channel="estimate.estimate"
         tab={tab}
@@ -84,7 +86,12 @@ const EstimatesPage = ({
         placeholder="Keşif no ya da işin adı"
         onOpen={({ id }) => navigation.navigate({ view: "estimate", id })}
         columns={[
-          { key: "code", label: "No", render: (row) => row.code },
+          {
+            key: "code",
+            label: "No",
+            readOnly: "computed",
+            render: (row) => row.code,
+          },
           {
             key: "name",
             label: "İşin adı",
@@ -93,23 +100,27 @@ const EstimatesPage = ({
           },
           {
             key: "revision",
+            readOnly: "computed",
             label: "Revizyon",
             isNumeric: true,
             render: (row) => String(row.revision),
           },
           {
             key: "lines",
+            readOnly: "computed",
             label: "Poz",
             isNumeric: true,
             render: (row) => row.line_count.toLocaleString("tr"),
           },
           {
             key: "status",
+            readOnly: "computed",
             label: "Durum",
             render: (row) => estimateBadge(row.status),
           },
           {
             key: "total",
+            readOnly: "computed",
             label: "Yaklaşık maliyet",
             isMoney: true,
             isAlwaysVisible: true,

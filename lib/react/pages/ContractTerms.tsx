@@ -38,6 +38,7 @@ import type { ReactElement } from "react";
 import { useState } from "react";
 
 import { act, labelIn, moneyText, rateText, ratioText } from "../kit";
+import { useRecordColumns } from "../parts/cells";
 import { DraftSheet } from "../parts/draft-sheet";
 import { pickColumns } from "../parts/pick-file";
 import { fileNumber, parseScaled, parseText, scaledText } from "../parts/sheet";
@@ -158,6 +159,66 @@ const DeductionsCard = ({
       toast.success("Kesinti oranları onaylandı.");
       load.reload();
     });
+  const columns = useRecordColumns<DeductionRow>({
+    record: "deduction",
+    canWrite: !isReadOnly,
+    // The rate of the advance is the contract's own.
+    canEdit: ({ kind }) => kind !== "advance_offset",
+    onOpen: setDialog,
+    onChanged: load.reload,
+    columns: [
+      {
+        key: "label",
+        label: "Kesinti",
+        isAlwaysVisible: true,
+        render: (row) => row.label,
+      },
+      {
+        key: "base",
+        label: "Neyin üzerinden",
+        render: (row) => labelIn(DEDUCTION_BASES, row.base),
+      },
+      {
+        key: "rate",
+        label: "Oran",
+        isNumeric: true,
+        isAlwaysVisible: true,
+        render: (row) => rateText(row.rate),
+      },
+      {
+        key: "basis",
+        label: "Dayanağı",
+        render: (row) => row.basis ?? "",
+      },
+      {
+        key: "is_confirmed",
+        readOnly: "page",
+        label: "Durum",
+        render: (row) => (
+          <StatusBadge tone={row.is_confirmed ? "success" : "warning"}>
+            {row.is_confirmed ? "Onaylandı" : "Onay bekliyor"}
+          </StatusBadge>
+        ),
+      },
+      ...(isReadOnly
+        ? []
+        : [
+            {
+              key: "actions",
+              srLabel: "İşlemler",
+              render: (row: DeductionRow) =>
+                row.kind === "advance_offset" ? null : (
+                  <RemoveButton
+                    channel="contract.deduction"
+                    row={row}
+                    name={row.label}
+                    onRemoved={load.reload}
+                  />
+                ),
+            },
+          ]),
+    ],
+  });
   return (
     <TableCard
       title="Kesintiler"
@@ -212,57 +273,7 @@ const DeductionsCard = ({
           getRowKey={(row) => row.id}
           {...(isReadOnly ? {} : { onRowActivate: setDialog })}
           emptyMessage="Bu sözleşmede kesinti yok. Şablonu uygulayın ya da kesintiyi elle ekleyin."
-          columns={[
-            {
-              key: "label",
-              label: "Kesinti",
-              isAlwaysVisible: true,
-              render: (row) => row.label,
-            },
-            {
-              key: "base",
-              label: "Neyin üzerinden",
-              render: (row) => labelIn(DEDUCTION_BASES, row.base),
-            },
-            {
-              key: "rate",
-              label: "Oran",
-              isNumeric: true,
-              isAlwaysVisible: true,
-              render: (row) => rateText(row.rate),
-            },
-            {
-              key: "basis",
-              label: "Dayanağı",
-              render: (row) => row.basis ?? "",
-            },
-            {
-              key: "confirmed",
-              label: "Durum",
-              render: (row) => (
-                <StatusBadge tone={row.is_confirmed ? "success" : "warning"}>
-                  {row.is_confirmed ? "Onaylandı" : "Onay bekliyor"}
-                </StatusBadge>
-              ),
-            },
-            ...(isReadOnly
-              ? []
-              : [
-                  {
-                    key: "actions",
-                    srLabel: "İşlemler",
-                    render: (row: DeductionRow) =>
-                      row.kind === "advance_offset" ? null : (
-                        <RemoveButton
-                          channel="contract.deduction"
-                          row={row}
-                          name={row.label}
-                          onRemoved={load.reload}
-                        />
-                      ),
-                  },
-                ]),
-          ]}
+          columns={columns}
         />
       </PatternState>
       {dialog === "template" && (

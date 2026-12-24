@@ -8,6 +8,8 @@ import {
   DEFAULT_ALLOW,
   defineQa,
   electronHooks,
+  engineOf,
+  keepScreenList,
   runQa,
 } from "@handijitcom/qa";
 import type { QaPage, QaReport } from "@handijitcom/qa";
@@ -27,6 +29,11 @@ import {
   tab,
 } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
+
+/** The engine's own folder, and the folder of the runs' reports. */
+const ROOT = join(import.meta.dirname, "../..");
+const REPORTS_FOLDER = join(import.meta.dirname, "../qa-report");
+const ENGINE = engineOf(ROOT);
 
 /** qa hands its structural page; the program's page is Playwright's. */
 const asPage = (page: QaPage): Page => page as unknown as Page;
@@ -294,7 +301,9 @@ const TARGETS = Object.fromEntries(
 const passGates = async (
   { app, page }: Pick<Awaited<ReturnType<typeof launchHost>>, "app" | "page">,
   routes: typeof ROUTES,
-  folder: string
+  folder: string,
+  /** The run opens every screen with all it has: the programs need not repeat it. */
+  isWhole: boolean
 ): Promise<void> => {
   const reports: QaReport[] = [];
   for (const isTerms of [false, true])
@@ -307,6 +316,7 @@ const passGates = async (
             surface: "desktop",
             ...electronHooks(app),
           },
+          ...(isWhole ? { engine: ENGINE } : {}),
           routes: routes.filter(
             ({ name }) => TERM_SCREENS.has(name) === isTerms
           ),
@@ -314,10 +324,8 @@ const passGates = async (
         }),
         {
           out: join(
-            import.meta.dirname,
-            "../qa-report",
-            folder,
-            isTerms ? "terms" : "screens"
+            REPORTS_FOLDER,
+            `${folder}-${isTerms ? "terms" : "screens"}`
           ),
           checks: ["tour"],
         }
@@ -335,7 +343,7 @@ test("QA gates", async () => {
     company: "Demir Ticaret",
     isSample: true,
   });
-  await passGates(host, ROUTES, "gates");
+  await passGates(host, ROUTES, "gates", true);
 });
 
 // Every button of every screen, a few screens at a time: pressing them changes the data, so each
@@ -349,6 +357,7 @@ for (let from = 0; from < ROUTES.length; from += GROUP) {
     await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
     const qa = defineQa({
       app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+      engine: ENGINE,
       // A press goes from any screen to one with the terms: which has them, the gates above say.
       allow,
       routes: group,
@@ -357,8 +366,32 @@ for (let from = 0; from < ROUTES.length; from += GROUP) {
       themes: ["light"],
     });
     const report = await runQa(page, qa, {
-      out: join(import.meta.dirname, `../qa-report/buttons-${from / GROUP}`),
+      out: join(REPORTS_FOLDER, `buttons-${from / GROUP}`),
       checks: ["buttons"],
+    });
+    await app.close();
+    assertQaPassed(report);
+  });
+}
+
+// Every field of every screen typed in, a few screens at a time.
+for (let from = 0; from < ROUTES.length; from += GROUP) {
+  const group = ROUTES.slice(from, from + GROUP);
+  test(`QA typing: ${group.map(({ name }) => name).join(", ")}`, async () => {
+    test.setTimeout(30 * 60_000);
+    const { app, page } = await launchHost();
+    await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
+    const qa = defineQa({
+      app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+      engine: ENGINE,
+      allow,
+      routes: group,
+      viewports: [{ width: 1280, height: 800 }],
+      themes: ["light"],
+    });
+    const report = await runQa(page, qa, {
+      out: join(REPORTS_FOLDER, `typing-${from / GROUP}`),
+      checks: ["typing"],
     });
     await app.close();
     assertQaPassed(report);
@@ -373,6 +406,7 @@ test("QA imports", async () => {
     on(list(item), name)(each);
   const qa = defineQa({
     app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+    engine: ENGINE,
     routes: [{ name: "Bugün", open: { menu: "Bugün" } }],
     viewports: [{ width: 1280, height: 800 }],
     themes: ["light"],
@@ -398,7 +432,7 @@ test("QA imports", async () => {
     },
   });
   const report = await runQa(page, qa, {
-    out: join(import.meta.dirname, "../qa-report/imports"),
+    out: join(REPORTS_FOLDER, "imports"),
     checks: ["imports"],
   });
   await app.close();
@@ -411,6 +445,7 @@ test("QA guided tours", async () => {
   await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
   const qa = defineQa({
     app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+    engine: ENGINE,
     routes: [{ name: "Bugün", open: { menu: "Bugün" } }],
     viewports: [{ width: 1280, height: 800 }],
     themes: ["light"],
@@ -421,7 +456,7 @@ test("QA guided tours", async () => {
     },
   });
   const report = await runQa(page, qa, {
-    out: join(import.meta.dirname, "../qa-report/tours"),
+    out: join(REPORTS_FOLDER, "tours"),
     checks: ["tours"],
   });
   await app.close();
@@ -437,6 +472,17 @@ test("QA gates of the read-only program", async () => {
       ...route,
       dialogs: [],
     })),
-    "read-only"
+    "read-only",
+    false
   );
+});
+
+// Last: what passed above, for the programs of this engine to leave out of their own runs.
+test("QA screen list", () => {
+  keepScreenList({
+    reports: REPORTS_FOLDER,
+    engine: ENGINE,
+    program: PROGRAM,
+    file: join(ROOT, "qa-screens.json"),
+  });
 });

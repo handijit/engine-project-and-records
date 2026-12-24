@@ -33,9 +33,10 @@ import { useState } from "react";
 import { act, qtyText } from "../kit";
 import { measuredText, MeasurementDialog } from "../parts/measurement-dialog";
 import type { Measurement } from "../parts/measurement-dialog";
+import { useRecordColumns } from "../parts/cells";
 import type { Route } from "../routes";
 import type { Contract } from "./ContractsPage";
-import { MEASUREMENT_COLUMNS } from "./MeasurementsPage";
+import { canEditMeasurement, MEASUREMENT_COLUMNS } from "./MeasurementsPage";
 
 /** Ataşmanlar: a contract's measurements, and the approval of all that wait for it. */
 const MeasurementsTab = ({
@@ -63,6 +64,16 @@ const MeasurementsTab = ({
     [contract.id, round]
   );
   const waiting = inReview.data ?? [];
+  const open = ({ id }: Measurement): void =>
+    navigation.navigate({ view: "measurement", id });
+  const columns = useRecordColumns<Measurement>({
+    record: "measurement",
+    columns: MEASUREMENT_COLUMNS,
+    canEdit: canEditMeasurement,
+    canWrite: !isReadOnly,
+    onOpen: open,
+    onChanged: load.reload,
+  });
   return (
     <TableCard
       title="Ataşmanlar"
@@ -103,15 +114,13 @@ const MeasurementsTab = ({
           label="Ataşmanlar"
           rows={[...(load.data?.rows ?? [])]}
           getRowKey={(row) => row.id}
-          onRowActivate={({ id }) =>
-            navigation.navigate({ view: "measurement", id })
-          }
+          onRowActivate={open}
           emptyMessage={
             contract.line_count === 0
               ? "Önce Kalemler sekmesinde sözleşmenin kalemlerini yazın."
               : "Bu sözleşmede henüz ataşman yok."
           }
-          columns={[...MEASUREMENT_COLUMNS]}
+          columns={columns}
         />
       </PatternState>
       {dialog === "add" && (
@@ -178,27 +187,32 @@ const EntriesDialog = ({
         columns={[
           {
             key: "code",
+            readOnly: "log",
             label: "Ataşman",
             isAlwaysVisible: true,
             render: (row) => row.code,
           },
           {
             key: "day",
+            readOnly: "log",
             label: "Ölçü tarihi",
             render: (row) => formatDay(row.measured_on),
           },
           {
             key: "subcontract",
+            readOnly: "log",
             label: "İşi yapan",
             render: (row) => row.subcontract ?? "",
           },
           {
             key: "period",
+            readOnly: "log",
             label: "Dönem",
             render: (row) => (row.is_paid ? "Önceki" : "Bu dönem"),
           },
           {
             key: "part",
+            readOnly: "computed",
             label: isPercent ? "Eklenen" : "Miktar",
             isNumeric: true,
             isAlwaysVisible: true,
@@ -208,6 +222,7 @@ const EntriesDialog = ({
             ? [
                 {
                   key: "qty",
+                  readOnly: "computed" as const,
                   label: "Bugüne kadar",
                   isNumeric: true,
                   render: (row: LedgerEntry) => textOf(row.qty),
@@ -304,17 +319,20 @@ const LedgerTab = ({
           columns={[
             {
               key: "code",
+              readOnly: "computed",
               label: "Poz no",
               isAlwaysVisible: true,
               render: (row) => row.code,
             },
             {
               key: "description",
+              readOnly: "computed",
               label: "Tanım",
               render: (row) => row.description,
             },
             {
               key: "planned",
+              readOnly: "computed",
               label: "Sözleşmede",
               isNumeric: true,
               render: (row) =>
@@ -322,18 +340,21 @@ const LedgerTab = ({
             },
             {
               key: "prev",
+              readOnly: "computed",
               label: "Önceki",
               isNumeric: true,
               render: (row) => (row.prev === 0 ? "" : qtyText(row.prev)),
             },
             {
               key: "period",
+              readOnly: "computed",
               label: "Bu dönem",
               isNumeric: true,
               render: (row) => (row.period === 0 ? "" : qtyText(row.period)),
             },
             {
               key: "cum",
+              readOnly: "computed",
               label: "Toplam",
               isNumeric: true,
               isAlwaysVisible: true,

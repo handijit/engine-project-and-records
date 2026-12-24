@@ -46,15 +46,22 @@ const SubCompareCard = ({
           getRowKey={(row) => row.id}
           emptyMessage="Taşeronlarda ana sözleşmeyle aynı numaralı, miktarla ödenen poz yok."
           columns={[
-            { key: "code", label: "Poz no", render: (row) => row.code },
+            {
+              key: "code",
+              readOnly: "computed",
+              label: "Poz no",
+              render: (row) => row.code,
+            },
             {
               key: "description",
+              readOnly: "computed",
               label: "Tanım",
               isAlwaysVisible: true,
               render: (row) => row.description,
             },
             {
               key: "subs",
+              readOnly: "computed",
               label: "Taşeron",
               render: (row) =>
                 row.subs
@@ -65,12 +72,14 @@ const SubCompareCard = ({
             },
             {
               key: "main",
+              readOnly: "computed",
               label: "Ana sözleşmede",
               isNumeric: true,
               render: (row) => `${qtyText(row.main_cum)} ${row.unit}`,
             },
             {
               key: "sub",
+              readOnly: "computed",
               label: "Taşeronlarda",
               isNumeric: true,
               isAlwaysVisible: true,
@@ -78,6 +87,7 @@ const SubCompareCard = ({
             },
             {
               key: "over",
+              readOnly: "computed",
               label: "Karşılaştırma",
               isAlwaysVisible: true,
               render: (row) =>
@@ -91,6 +101,7 @@ const SubCompareCard = ({
             },
             {
               key: "amount",
+              readOnly: "computed",
               label: "Ana tutar − taşeron",
               isMoney: true,
               render: (row) => moneyText(row.main_amount - row.sub_amount),
@@ -137,18 +148,21 @@ const VarianceCard = ({
           columns={[
             {
               key: "month",
+              readOnly: "computed",
               label: "Ay",
               isAlwaysVisible: true,
               render: (row) => monthText(row.month),
             },
             {
               key: "planned",
+              readOnly: "computed",
               label: "Planlanan",
               isMoney: true,
               render: (row) => moneyText(row.planned),
             },
             {
               key: "actual",
+              readOnly: "computed",
               label: "Yapılan",
               isMoney: true,
               render: (row) =>
@@ -156,12 +170,14 @@ const VarianceCard = ({
             },
             {
               key: "planned_total",
+              readOnly: "computed",
               label: "Planlanan toplam",
               isMoney: true,
               render: (row) => moneyText(row.planned_total),
             },
             {
               key: "actual_total",
+              readOnly: "computed",
               label: "Yapılan toplam",
               isMoney: true,
               render: (row) =>
@@ -169,6 +185,7 @@ const VarianceCard = ({
             },
             {
               key: "behind",
+              readOnly: "computed",
               label: "Geride",
               isMoney: true,
               isAlwaysVisible: true,
@@ -177,6 +194,7 @@ const VarianceCard = ({
             },
             {
               key: "ahead",
+              readOnly: "computed",
               label: "İleride",
               isMoney: true,
               isAlwaysVisible: true,

@@ -66,24 +66,33 @@ const paymentRoute = ({
 const PAYMENT_COLUMNS: readonly DataTableColumn<PaymentRow>[] = [
   {
     key: "no",
+    readOnly: "page",
     label: "Hakediş no",
     isAlwaysVisible: true,
     render: paymentName,
   },
-  { key: "period", label: "Dönem", render: periodText },
+  {
+    key: "period",
+    label: "Dönem",
+    readOnly: "page",
+    render: periodText,
+  },
   {
     key: "status",
     label: "Durum",
+    readOnly: "computed",
     render: (row) => paymentBadge(row.status),
   },
   {
     key: "e",
+    readOnly: "computed",
     label: "Hakediş tutarı",
     isMoney: true,
     render: (row) => (row.status === "draft" ? "" : moneyText(row.e)),
   },
   {
     key: "payable",
+    readOnly: "computed",
     label: "Ödenecek",
     isMoney: true,
     isAlwaysVisible: true,
@@ -177,6 +186,7 @@ const PaymentsPage = ({
   return (
     <>
       <TabbedList<PaymentRow>
+        record="payment"
         title="Hakedişler"
         channel="payment.payment"
         tab={tab}
@@ -200,8 +210,9 @@ const PaymentsPage = ({
         onOpen={(row) => navigation.navigate(paymentRoute(row))}
         columns={[
           {
-            key: "contract",
+            key: "job",
             label: "Sözleşme",
+            readOnly: "page",
             isAlwaysVisible: true,
             render: (row) => row.contract_name,
           },

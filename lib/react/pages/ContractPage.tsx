@@ -42,11 +42,17 @@ import {
   ratioText,
   useLanding,
 } from "../kit";
+import { useRecordColumns } from "../parts/cells";
 import { Facts } from "../parts/facts";
 import type { ContractTab, Route } from "../routes";
 import { LedgerTab, MeasurementsTab } from "./ContractLedger";
 import { ContractSheet } from "./ContractSheet";
-import { contractBadge, contractState, shareText } from "./ContractsPage";
+import {
+  canEditContract,
+  contractBadge,
+  contractState,
+  shareText,
+} from "./ContractsPage";
 import type { Contract } from "./ContractsPage";
 import { SubCompareCard, VarianceCard } from "./ContractFollow";
 import { PaymentsTab } from "./ContractPayments";
@@ -280,12 +286,63 @@ const SubsTab = ({
   contract,
   subs,
   isReadOnly,
+  onChanged,
 }: {
   readonly contract: string;
   readonly subs: readonly Contract[];
   readonly isReadOnly: boolean;
+  readonly onChanged: () => void;
 }): ReactElement => {
   const navigation = useNavigation<Route>();
+  const open = ({ id }: Contract): void =>
+    navigation.navigate({ view: "contract", id });
+  const columns = useRecordColumns<Contract>({
+    record: "contract",
+    canEdit: canEditContract,
+    canWrite: !isReadOnly,
+    onOpen: open,
+    onChanged,
+    columns: [
+      {
+        key: "code",
+        readOnly: "computed",
+        label: "No",
+        render: (row) => row.code,
+      },
+      {
+        key: "firm",
+        readOnly: "page",
+        label: "Taşeron",
+        isAlwaysVisible: true,
+        render: (row) => row.doer,
+      },
+      {
+        key: "name",
+        label: "İşin adı",
+        render: (row) => row.name,
+      },
+      {
+        key: "done",
+        readOnly: "computed",
+        label: "Gerçekleşen",
+        isNumeric: true,
+        render: shareText,
+      },
+      {
+        key: "status",
+        readOnly: "page",
+        label: "Durum",
+        render: contractBadge,
+      },
+      {
+        key: "amount",
+        label: "Bedel",
+        isMoney: true,
+        isAlwaysVisible: true,
+        render: (row) => moneyText(row.amount),
+      },
+    ],
+  });
   return (
     <TableCard
       title="Taşeronlar"
@@ -313,38 +370,9 @@ const SubsTab = ({
         label="Taşeronlar"
         rows={[...subs]}
         getRowKey={(row) => row.id}
-        onRowActivate={({ id }) =>
-          navigation.navigate({ view: "contract", id })
-        }
+        onRowActivate={open}
         emptyMessage="Bu işte taşeron sözleşmesi yok."
-        columns={[
-          { key: "code", label: "No", render: (row) => row.code },
-          {
-            key: "firm",
-            label: "Taşeron",
-            isAlwaysVisible: true,
-            render: (row) => row.doer,
-          },
-          {
-            key: "name",
-            label: "İşin adı",
-            render: (row) => row.name,
-          },
-          {
-            key: "done",
-            label: "Gerçekleşen",
-            isNumeric: true,
-            render: shareText,
-          },
-          { key: "status", label: "Durum", render: contractBadge },
-          {
-            key: "amount",
-            label: "Bedel",
-            isMoney: true,
-            isAlwaysVisible: true,
-            render: (row) => moneyText(row.amount),
-          },
-        ]}
+        columns={columns}
       />
     </TableCard>
   );
@@ -611,6 +639,7 @@ const ContractPage = ({
                   content: data !== null && (
                     <>
                       <SubsTab
+                        onChanged={reload}
                         contract={id}
                         subs={data.subs}
                         isReadOnly={!isOpen}

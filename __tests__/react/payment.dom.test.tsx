@@ -5,7 +5,7 @@ import type { PaymentSheet } from "@handijitcom/engine-project-and-records";
 
 import { four, openSite } from "../support/construction";
 import type { Row, Site, Values } from "../support/construction";
-import { click, openProgram } from "../support/screen";
+import { click, fill, openProgram } from "../support/screen";
 
 const lira = (value: number): number => Math.round(value * 100);
 const six = (value: number): number => Math.round(value * 1_000_000);
@@ -154,6 +154,15 @@ it("adds a deduction and gives one back, shown before it is worked out", async (
   await write(/Nedeni/, "Şantiye elektriği");
   await click("Ekle");
   await screen.findByText("Elektrik gideri");
+  await fill(/^Nedeni.*Şantiye elektriği/, "Nedeni", "");
+  await screen.findByText("Nedenini yazın.");
+  fireEvent.change(screen.getByRole("textbox", { name: "Nedeni" }), {
+    target: { value: "Ekim elektriği" },
+  });
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Nedeni" }), {
+    key: "Enter",
+  });
+  await screen.findByRole("button", { name: /^Nedeni.*Ekim elektriği/ });
   await click("Kesileni iade et");
   const refund = await inDialog();
   fireEvent.click(
@@ -167,6 +176,11 @@ it("adds a deduction and gives one back, shown before it is worked out", async (
   await write(/Tutar/, "500");
   await click("İade et");
   await screen.findByText("Gecikme iadesi");
+  await fill(/^Tutar.*500,00/, "Tutar", "600");
+  await screen.findByText(/En çok .*500,00/);
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Tutar" }), {
+    key: "Escape",
+  });
   await openTab("Özet");
   await screen.findByText("Değişiklikler kaydedilmedi");
   expect(sheetOf(site).payment.status).toBe("draft");
@@ -203,13 +217,14 @@ it("puts a month off and spreads the work over the months", async () => {
   fireEvent.click(await screen.findByText("Okul binası"));
   await openTab("Fiyat farkı");
   await screen.findByText("Endeks yok");
-  await click("11.2026: düzenle");
-  await write(/Endeksi kullanılacak ay/, "on bir");
-  await click("Uygula");
+  await fill(/^Endeks ayı.*11\.2026/, "Endeks ayı", "on bir");
   await screen.findByText("Ayı 11.2026 gibi yazın.");
-  await write(/Endeksi kullanılacak ay/, "11.2026");
-  fireEvent.click((await inDialog()).getByRole("checkbox"));
-  await click("Uygula");
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Endeks ayı" }), {
+    key: "Escape",
+  });
+  fireEvent.click(
+    screen.getAllByRole("checkbox", { name: "Sonraya bırak" })[1] as HTMLElement
+  );
   await screen.findByText("Sonraya bırakıldı");
   await click("İşi aylara dağıt");
   await write(/10\.2026/, "70000");

@@ -7,6 +7,7 @@ import {
   useEngine,
   useFormSave,
   useLoad,
+  useProgramRecordCells,
 } from "@handijitcom/app-kit/program-react";
 import {
   DocumentPreview,
@@ -37,12 +38,12 @@ import type {
 import {
   Alert,
   Button,
-  Checkbox,
   DataTable,
   Field,
   Input,
   MoneyInput,
   Panel,
+  RecordLink,
   ScaledInput,
   Select,
   StatusBadge,
@@ -51,11 +52,14 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
+import type { DataTableColumn } from "@handijitcom/ui";
+import { checkCell, moneyCell, textCell } from "@handijitcom/ui/table-cells";
 import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
 
 import { moneyText, priceText, qtyText, ratioText } from "../kit";
 import type { Page } from "../kit";
+import { editIn } from "../parts/cells";
 import type { Extra, Given } from "../parts/payment-given";
 import { RemoveButton } from "../parts/small-list";
 
@@ -165,41 +169,48 @@ const LinesCard = ({
         columns={[
           {
             key: "code",
+            readOnly: "computed",
             label: "Poz no",
             isAlwaysVisible: true,
             render: (row) => row.code,
           },
           {
             key: "description",
+            readOnly: "computed",
             label: "Tanım",
             render: (row) => row.description,
           },
           {
             key: "prev",
+            readOnly: "computed",
             label: "Önceki",
             isNumeric: true,
             render: (row) => qty(row, row.prev),
           },
           {
             key: "period",
+            readOnly: "computed",
             label: "Bu dönem",
             isNumeric: true,
             render: (row) => qty(row, row.period),
           },
           {
             key: "cum",
+            readOnly: "computed",
             label: "Toplam",
             isNumeric: true,
             render: (row) => qty(row, row.cum),
           },
           {
             key: "price",
+            readOnly: "computed",
             label: "Birim fiyat (TL)",
             isNumeric: true,
             render: (row) => (row.is_shared ? "" : priceText(row.unit_price)),
           },
           {
             key: "amount",
+            readOnly: "computed",
             label: "Bu dönemin tutarı",
             isMoney: true,
             isAlwaysVisible: true,
@@ -207,6 +218,7 @@ const LinesCard = ({
           },
           {
             key: "total",
+            readOnly: "computed",
             label: "Toplam tutar",
             isMoney: true,
             render: (row) => moneyText(row.cum_amount),
@@ -303,64 +315,6 @@ const IndicesDialog = ({
 
 type MonthGiven = Given["months"][number];
 
-/** A month of the price difference: whose indices count, or that it is put off. */
-const MonthDialog = ({
-  row,
-  onClose,
-  onChange,
-}: {
-  readonly row: MonthGiven;
-  readonly onClose: () => void;
-  readonly onChange: (row: MonthGiven) => void;
-}): ReactElement => {
-  const [index, setIndex] = useState(monthText(row.index_month));
-  const [isDeferred, setDeferred] = useState(row.is_deferred);
-  const save = useFormSave(["index_month"]);
-  return (
-    <WriteFormDialog
-      isOpen
-      onClose={onClose}
-      title={`${monthText(row.month)} işinin fiyat farkı`}
-      submitLabel="Uygula"
-      isSubmitting={save.isSaving}
-      error={save.error}
-      onSubmit={async () => {
-        const index_month = readMonth(index);
-        const isDone = await save.run(
-          () => Promise.resolve(),
-          index_month === null
-            ? [{ field: "index_month", message: "Ayı 11.2026 gibi yazın." }]
-            : []
-        );
-        if (isDone && index_month !== null)
-          onChange({ ...row, index_month, is_deferred: isDeferred });
-      }}
-      testId="month-dialog"
-    >
-      <Field
-        label="Endeksi kullanılacak ay"
-        isRequired
-        hint="İşin yapıldığı aydır. Ayın endeksi henüz yayımlanmadıysa ya da iş programının gerisindeyseniz başka ay yazabilirsiniz."
-        error={save.fieldError("index_month")}
-      >
-        {(control) => (
-          <Input
-            {...control}
-            value={index}
-            onChange={(event) => setIndex(event.target.value)}
-          />
-        )}
-      </Field>
-      <Checkbox
-        label="Fiyat farkını sonraya bırak"
-        hint="Bu hakediş farksız çıkar. Endeks yazılınca fark, sonraki hakedişe ayrı satır olarak girer."
-        checked={isDeferred}
-        onChange={(event) => setDeferred(event.target.checked)}
-      />
-    </WriteFormDialog>
-  );
-};
-
 /** İşi aylara dağıt: how much of the period's work each month made. */
 const WorkDialog = ({
   months,
@@ -445,8 +399,15 @@ const EscalationCard = ({
   readonly onChange: ((given: Given) => void) | null;
   readonly onIndices: () => void;
 }): ReactElement => {
-  const [dialog, setDialog] = useState<MonthGiven | "work" | null>(null);
+  const [isSpreading, setSpreading] = useState(false);
   const isOpen = onChange !== null;
+  /** The month as it is given; none for one another payment put off. */
+  const monthOf = (row: EscalationRow): MonthGiven | undefined =>
+    row.settles_id === null
+      ? given.months.find(({ month }) => month === row.work_month)
+      : undefined;
+  const canEdit = (row: EscalationRow): boolean =>
+    isOpen && monthOf(row) !== undefined;
   const stateOf = (
     row: EscalationRow
   ): { readonly tone: "danger" | "info" | "success"; readonly text: string } =>
@@ -458,13 +419,38 @@ const EscalationCard = ({
           ? { tone: "danger", text: "Endeks yok" }
           : { tone: "success", text: "Hesaplandı" };
   const change = (months: readonly MonthGiven[]): void => {
-    setDialog(null);
+    setSpreading(false);
     onChange?.({ ...given, months });
+  };
+  const write = (
+    { work_month }: EscalationRow,
+    said: Partial<MonthGiven>
+  ): Promise<null> => {
+    change(
+      given.months.map((one) =>
+        one.month === work_month ? { ...one, ...said } : one
+      )
+    );
+    return Promise.resolve(null);
   };
   return (
     <TableCard
       title="Fiyat farkı"
-      footer="Fark = (ayın işi − avans mahsubu) × B × (Pn − 1). Pn 1’den küçükse avans düşülmez."
+      footer={
+        <>
+          Fark = (ayın işi − avans mahsubu) × B × (Pn − 1). Pn 1’den küçükse
+          avans düşülmez.
+          {isOpen && (
+            <>
+              <br />
+              Endeks ayı, işin yapıldığı aydır; endeksi yayımlanmadıysa ya da iş
+              programının gerisindeyseniz başka ay yazabilirsiniz. Sonraya
+              bırakılan ayın farkı, endeks yazılınca sonraki hakedişe ayrı satır
+              olarak girer.
+            </>
+          )}
+        </>
+      }
       {...(isOpen && (missing.length > 0 || given.months.length > 1)
         ? {
             toolbar: (
@@ -475,7 +461,7 @@ const EscalationCard = ({
                       type="button"
                       variant={UIVariant.SECONDARY}
                       size={UISize.SMALL}
-                      onClick={() => setDialog("work")}
+                      onClick={() => setSpreading(true)}
                     >
                       İşi aylara dağıt
                     </WriteButton>
@@ -503,6 +489,7 @@ const EscalationCard = ({
         columns={[
           {
             key: "month",
+            readOnly: "computed",
             label: "İşin ayı",
             isAlwaysVisible: true,
             render: (row) => monthText(row.work_month),
@@ -511,33 +498,48 @@ const EscalationCard = ({
             key: "index",
             label: "Endeks ayı",
             render: (row) => monthText(row.index_month),
+            edit: textCell({
+              canEdit,
+              value: (row) => monthText(row.index_month),
+              onSave: (row, text) => {
+                const index_month = readMonth(text);
+                return index_month === null
+                  ? Promise.resolve("Ayı 11.2026 gibi yazın.")
+                  : write(row, { index_month });
+              },
+            }),
           },
           {
             key: "work",
+            readOnly: "page",
             label: "Ayın işi",
             isMoney: true,
             render: (row) => moneyText(row.work_amount),
           },
           {
             key: "advance",
+            readOnly: "computed",
             label: "Avans mahsubu",
             isMoney: true,
             render: (row) => moneyText(row.advance_amount),
           },
           {
             key: "b",
+            readOnly: "computed",
             label: "B",
             isNumeric: true,
             render: (row) => ratioText(row.b),
           },
           {
             key: "pn",
+            readOnly: "computed",
             label: "Pn",
             isNumeric: true,
             render: (row) => (row.pn === null ? "" : ratioText(row.pn)),
           },
           {
             key: "state",
+            readOnly: "computed",
             label: "Durum",
             render: (row) => {
               const { text, tone } = stateOf(row);
@@ -546,6 +548,7 @@ const EscalationCard = ({
           },
           {
             key: "amount",
+            readOnly: "computed",
             label: "Fiyat farkı",
             isMoney: true,
             isAlwaysVisible: true,
@@ -554,97 +557,27 @@ const EscalationCard = ({
           ...(isOpen
             ? [
                 {
-                  key: "actions",
-                  srLabel: "İşlemler",
-                  render: (row: EscalationRow): ReactNode => {
-                    const month = given.months.find(
-                      (one) => one.month === row.work_month
-                    );
-                    return row.settles_id !== null ||
-                      month === undefined ? null : (
-                      <WriteButton
-                        type="button"
-                        variant={UIVariant.SECONDARY}
-                        size={UISize.XSMALL}
-                        aria-label={`${monthText(row.work_month)}: düzenle`}
-                        onClick={() => setDialog(month)}
-                      >
-                        Düzenle
-                      </WriteButton>
-                    );
-                  },
+                  key: "deferred",
+                  label: "Sonraya bırak",
+                  render: () => "",
+                  edit: checkCell<EscalationRow>({
+                    canEdit,
+                    value: (row) => monthOf(row)?.is_deferred ?? false,
+                    onSave: (row, is_deferred) => write(row, { is_deferred }),
+                  }),
                 },
               ]
             : []),
         ]}
       />
-      {dialog === "work" && (
+      {isSpreading && (
         <WorkDialog
           months={given.months}
-          onClose={() => setDialog(null)}
+          onClose={() => setSpreading(false)}
           onChange={change}
         />
       )}
-      {dialog !== null && dialog !== "work" && (
-        <MonthDialog
-          row={dialog}
-          onClose={() => setDialog(null)}
-          onChange={(row) =>
-            change(
-              given.months.map((one) => (one.month === row.month ? row : one))
-            )
-          }
-        />
-      )}
     </TableCard>
-  );
-};
-
-/** The amount a deduction of the contract is taken of, when the payment cannot say it. */
-const EnteredDialog = ({
-  row,
-  onClose,
-  onChange,
-}: {
-  readonly row: DeductionAmount;
-  readonly onClose: () => void;
-  readonly onChange: (amount: number) => void;
-}): ReactElement => {
-  const [amount, setAmount] = useState<number | null>(row.entered_amount);
-  const save = useFormSave([]);
-  return (
-    <WriteFormDialog
-      isOpen
-      onClose={onClose}
-      title={row.label}
-      submitLabel="Uygula"
-      isSubmitting={save.isSaving}
-      error={save.error}
-      onSubmit={async () => {
-        if (await save.run(() => Promise.resolve())) onChange(amount ?? 0);
-      }}
-      testId="entered-dialog"
-    >
-      <Field
-        label={row.rate === null ? "Kesilecek tutar" : "Oranın uygulanacağı iş"}
-        hint={
-          row.rate === null
-            ? "Bu hakedişten kesilecek tutarı yazın; kesilmeyecekse boş bırakın."
-            : `Sözleşme fiyatlarıyla yazın; bunun %${qtyText(row.rate)} kadarı kesilir.`
-        }
-      >
-        {(control) => (
-          <MoneyInput
-            {...control}
-            minorDigits={MINOR_DIGITS}
-            currency="TL"
-            min={0}
-            value={amount}
-            onChange={setAmount}
-          />
-        )}
-      </Field>
-    </WriteFormDialog>
   );
 };
 
@@ -817,19 +750,75 @@ const PaymentDeductions = ({
   readonly given: Given;
   readonly onChange: ((given: Given) => void) | null;
 }): ReactElement => {
-  const [dialog, setDialog] = useState<
-    DeductionAmount | "extra" | "refund" | null
-  >(null);
+  const [dialog, setDialog] = useState<"extra" | "refund" | null>(null);
   const isOpen = onChange !== null;
   const close = (): void => setDialog(null);
   const change = (next: Partial<Given>): void => {
     close();
     onChange?.({ ...given, ...next });
   };
+  /** The deduction is this payment's alone. */
+  const isExtra = (row: DeductionAmount): boolean =>
+    row.deduction_def_id === null;
+  /** The payment cannot say what the contract's deduction is taken of. */
+  const isEntered = (row: DeductionAmount): boolean =>
+    !isExtra(row) && row.entered_amount !== null;
+  const enter = (
+    { deduction_def_id }: DeductionAmount,
+    amount: number | null
+  ): Promise<null> => {
+    change({
+      entered: given.entered.map((one) =>
+        one.deduction === deduction_def_id
+          ? { ...one, amount: amount ?? 0 }
+          : one
+      ),
+    });
+    return Promise.resolve(null);
+  };
+  const writeExtra = (
+    { label }: DeductionAmount,
+    said: Partial<Extra>
+  ): Promise<null> => {
+    change({
+      extras: given.extras.map((one) =>
+        one.label === label ? { ...one, ...said } : one
+      ),
+    });
+    return Promise.resolve(null);
+  };
+  /** An amount is written as it is asked for: a refund's is what goes back. */
+  const writeAmount = (
+    row: DeductionAmount,
+    amount: number | null
+  ): Promise<string | null> => {
+    if (!isExtra(row)) return enter(row, amount);
+    if (amount === null || amount <= 0) return Promise.resolve("Tutarı yazın.");
+    const kept =
+      row.kind === "refund"
+        ? (withheld.find(({ label }) => label === row.refund_of)?.amount ?? 0)
+        : null;
+    return kept !== null && amount > kept
+      ? Promise.resolve(`En çok ${moneyText(kept)} iade edebilirsiniz.`)
+      : writeExtra(row, { amount });
+  };
+  const hasEntered = isOpen && deductions.some(isEntered);
   return (
     <TableCard
       title="Kesintiler ve mahsuplar"
-      footer={`Toplam ${moneyText(totals.h)}`}
+      footer={
+        <>
+          {`Toplam ${moneyText(totals.h)}`}
+          {hasEntered && (
+            <>
+              <br />
+              Programın bilemediği tutarı hücresine yazın: oranı olanda oranın
+              uygulanacağı işi, sözleşme fiyatlarıyla; oranı olmayanda kesilecek
+              tutarı.
+            </>
+          )}
+        </>
+      }
       {...(isOpen
         ? {
             toolbar: (
@@ -865,6 +854,7 @@ const PaymentDeductions = ({
         columns={[
           {
             key: "label",
+            readOnly: "page",
             label: "Kesinti",
             isAlwaysVisible: true,
             render: (row) => row.label,
@@ -877,20 +867,53 @@ const PaymentDeductions = ({
               row.base_amount === null || row.rate === null
                 ? ""
                 : moneyText(row.base_amount),
+            edit: moneyCell({
+              minorDigits: MINOR_DIGITS,
+              currency: "TL",
+              min: 0,
+              canEdit: (row) => isOpen && isEntered(row) && row.rate !== null,
+              value: (row) => row.entered_amount,
+              onSave: enter,
+            }),
           },
           {
             key: "rate",
+            readOnly: "page",
             label: "Oran",
             isNumeric: true,
             render: (row) => (row.rate === null ? "" : `%${qtyText(row.rate)}`),
           },
-          { key: "note", label: "Nedeni", render: (row) => row.note },
+          {
+            key: "note",
+            label: "Nedeni",
+            render: (row) => row.note,
+            edit: textCell({
+              maxLength: 500,
+              canEdit: (row) => isOpen && isExtra(row),
+              value: (row) => row.note,
+              onSave: (row, note) =>
+                note === ""
+                  ? Promise.resolve("Nedenini yazın.")
+                  : writeExtra(row, { note }),
+            }),
+          },
           {
             key: "amount",
             label: "Tutar",
             isMoney: true,
             isAlwaysVisible: true,
             render: (row) => moneyText(row.amount),
+            edit: moneyCell({
+              minorDigits: MINOR_DIGITS,
+              currency: "TL",
+              min: 0,
+              canEdit: (row) =>
+                isOpen &&
+                (isExtra(row) || (isEntered(row) && row.rate === null)),
+              // A refund stands in the table as a deduction below zero.
+              value: (row) => Math.abs(row.amount),
+              onSave: writeAmount,
+            }),
           },
           ...(isOpen
             ? [
@@ -898,7 +921,7 @@ const PaymentDeductions = ({
                   key: "actions",
                   srLabel: "İşlemler",
                   render: (row: DeductionAmount): ReactNode =>
-                    row.deduction_def_id === null ? (
+                    isExtra(row) ? (
                       <WriteButton
                         type="button"
                         variant={UIVariant.SECONDARY}
@@ -914,44 +937,19 @@ const PaymentDeductions = ({
                       >
                         Çıkar
                       </WriteButton>
-                    ) : row.entered_amount === null ? null : (
-                      <WriteButton
-                        type="button"
-                        variant={UIVariant.SECONDARY}
-                        size={UISize.XSMALL}
-                        aria-label={`${row.label}: tutarı yaz`}
-                        onClick={() => setDialog(row)}
-                      >
-                        Tutarı yaz
-                      </WriteButton>
-                    ),
+                    ) : null,
                 },
               ]
             : []),
         ]}
       />
-      {(dialog === "extra" || dialog === "refund") && (
+      {dialog !== null && (
         <ExtraDialog
           isRefund={dialog === "refund"}
           withheld={withheld}
           used={deductions.map(({ label }) => label)}
           onClose={close}
           onAdd={(extra) => change({ extras: [...given.extras, extra] })}
-        />
-      )}
-      {dialog !== null && dialog !== "extra" && dialog !== "refund" && (
-        <EnteredDialog
-          row={dialog}
-          onClose={close}
-          onChange={(amount) =>
-            change({
-              entered: given.entered.map((one) =>
-                one.deduction === dialog.deduction_def_id
-                  ? { ...one, amount }
-                  : one
-              ),
-            })
-          }
         />
       )}
     </TableCard>
@@ -1119,6 +1117,22 @@ const ObjectionsCard = ({
   };
   const isKept = (row: Objection): boolean =>
     row.is_printed || row.is_in_report;
+  /** Rewritten in its cells as in its dialog: a kept petition's words stay. */
+  const cells = useProgramRecordCells<Objection>("objection", {
+    canWrite: !isReadOnly,
+    onChanged: () => {
+      load.reload();
+      onChanged();
+    },
+  });
+  const cellOf = (key: string): Pick<DataTableColumn<Objection>, "edit"> => {
+    const { edit } = cells(key);
+    return edit === undefined
+      ? {}
+      : {
+          edit: editIn(edit, (row) => !isKept(row) && row.replaced_on === null),
+        };
+  };
   const isDraft = status === "draft";
   const isApproved = status === "approved";
   const add = isApproved ? "İtiraz yaz" : "İtirazım var";
@@ -1181,18 +1195,28 @@ const ObjectionsCard = ({
             }
             columns={[
               {
-                key: "day",
+                key: "petition_on",
+                ...cellOf("petition_on"),
                 label: "Dilekçe tarihi",
                 render: (row) => formatDay(row.petition_on),
               },
               {
                 key: "subject",
+                readOnly: "page",
                 label: "İtiraz edilen kalem",
                 isAlwaysVisible: true,
-                render: (row) => row.subject,
+                render: (row) =>
+                  isReadOnly || row.replaced_on !== null ? (
+                    row.subject
+                  ) : (
+                    <RecordLink onOpen={() => setDialog(row)}>
+                      {row.subject}
+                    </RecordLink>
+                  ),
               },
               {
-                key: "amount",
+                key: "claimed_amount",
+                ...cellOf("claimed_amount"),
                 label: "Olması gereken tutar",
                 isMoney: true,
                 render: (row) =>
@@ -1202,6 +1226,7 @@ const ObjectionsCard = ({
               },
               {
                 key: "state",
+                readOnly: "page",
                 label: "Durum",
                 render: (row) => {
                   const { text, tone } = objectionState(row);

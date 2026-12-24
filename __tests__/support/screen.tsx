@@ -162,5 +162,16 @@ const type = async (at: string, label: string, value: string) => {
   fireEvent.change(editor, { target: { value } });
   fireEvent.keyDown(editor, { key: "Tab" });
 };
+/** Opens a table's cell, by its column and what it shows, types in it and takes it with Enter. */
+const fill = async (
+  name: RegExp,
+  label: string,
+  value: string
+): Promise<void> => {
+  await click(name);
+  const field = await screen.findByRole("textbox", { name: label });
+  fireEvent.change(field, { target: { value } });
+  fireEvent.keyDown(field, { key: "Enter" });
+};
 
-export { cell, click, openProgram, revokeLicence, type };
+export { cell, click, fill, openProgram, revokeLicence, type };

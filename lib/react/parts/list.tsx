@@ -6,6 +6,7 @@ import {
   useLoad,
   useMoreList,
 } from "@handijitcom/app-kit/program-react";
+import type { CellRow } from "@handijitcom/app-kit/records";
 import { LIST_COUNT_LIMIT } from "@handijitcom/engine-kit";
 import { DataTable } from "@handijitcom/ui";
 import type { DataTableColumn } from "@handijitcom/ui";
@@ -13,8 +14,8 @@ import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
 
 import type { Page } from "../kit";
+import { useRecordColumns } from "./cells";
 
-type AnyRow = { readonly id: string };
 /** One tab of a list: which rows of the record it has. */
 type ListTab = {
   readonly id: string;
@@ -23,21 +24,32 @@ type ListTab = {
   readonly empty: NonNullable<ListPageProps["empty"]>;
 };
 
-/** A record's list by tabs, each counted, with one search box over the tab on screen. */
-const TabbedList = <Row extends AnyRow>({
+/**
+ * A record's list by tabs, each counted, with one search box over the tab on screen. What is typed
+ * by hand is edited in its cell (`useRecordColumns`).
+ */
+const TabbedList = <Row extends CellRow>({
   title,
+  record,
+  canEdit,
   channel,
   tabs,
   tab,
   onTab,
   placeholder,
   columns,
+  name,
   onOpen,
   panels = [],
   primaryAction,
   ...page
 }: {
   readonly title: string;
+  /** The record: its definition's id. */
+  readonly record: string;
+  readonly canEdit?: (row: Row, key: string) => boolean;
+  /** The column that opens a row when it is not the record's title. */
+  readonly name?: string;
   /** The record's channel (`estimate.estimate`). */
   readonly channel: string;
   readonly tabs: readonly ListTab[];
@@ -75,6 +87,17 @@ const TabbedList = <Row extends AnyRow>({
   const list = useMoreList<Row>(`${channel}:list`, {
     filters: current.filters ?? {},
     ...(search === "" ? {} : { search, countLimit: LIST_COUNT_LIMIT }),
+  });
+  const shown = useRecordColumns<Row>({
+    record,
+    columns,
+    ...(name === undefined ? {} : { name }),
+    ...(canEdit === undefined ? {} : { canEdit }),
+    onOpen,
+    onChanged: () => {
+      list.reload();
+      counts.reload();
+    },
   });
   return (
     <ListPage
@@ -115,7 +138,7 @@ const TabbedList = <Row extends AnyRow>({
         rows={[...(list.data?.rows ?? [])]}
         getRowKey={(row) => row.id}
         onRowActivate={onOpen}
-        columns={[...columns]}
+        columns={shown}
       />
     </ListPage>
   );

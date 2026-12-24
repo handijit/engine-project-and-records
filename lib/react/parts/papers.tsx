@@ -30,11 +30,17 @@ const Papers = ({
         columns={[
           {
             key: "name",
+            readOnly: "page",
             label: "Belge",
             isAlwaysVisible: true,
             render: (row) => row.name,
           },
-          { key: "about", label: "İçinde", render: (row) => row.about },
+          {
+            key: "about",
+            readOnly: "page",
+            label: "İçinde",
+            render: (row) => row.about,
+          },
           {
             key: "actions",
             srLabel: "İşlemler",

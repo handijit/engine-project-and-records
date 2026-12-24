@@ -4,6 +4,23 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-24
+
+### Added
+
+- Values typed by hand are edited in their cell in every table: the lists of contracts, measurements and
+  estimates, a contract's deductions, the small lists, the items of a list of one's own, a payment's
+  price difference and deductions, and its objections. A cell writes as the record's form does; what
+  is computed, printed or approved is only read, and a record's name opens it. The dialogs "Tutarı
+  yaz" and the month's "Düzenle" are gone.
+- `qa-screens.json`: what the engine's window tested in full, for its programs to leave out
+  (`keepScreenList`); the window also types in every field.
+
+### Fixed
+
+- A price made by an analysis cannot be written over by hand, nor an item of a list of one's own moved
+  into an institution's list.
+
 ## [1.0.1] - 2026-12-24
 
 ### Fixed

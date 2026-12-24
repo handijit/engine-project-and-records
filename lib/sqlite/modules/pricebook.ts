@@ -182,6 +182,16 @@ const itemRecord = (world: ConstructionWorld): RecordService => {
           "Kurum listesinin pozu değiştirilemez; yanlışsa silip yeniden ekleyin."
         );
       const list = value("price_list") as string;
+      if (
+        previous !== null &&
+        list !== previous["price_list"] &&
+        world.record(PRICE_LIST.id).get(list)?.["kind"] === "official"
+      )
+        throw constructionError(
+          "INVALID",
+          "Poz kurum listesine taşınamaz; kendi listelerinizden birini seçin.",
+          "price_list"
+        );
       const code = value("code") as string;
       const code_key = uniqueKey(code);
       if (
@@ -299,9 +309,22 @@ const newPriceRecord = (world: ConstructionWorld): RecordService => {
         throw constructionError("CONFLICT", CODE_TAKEN, "code");
       const lines = priced((value("lines") as readonly Line[] | null) ?? []);
       const overhead_rate = (value("overhead_rate") as number | null) ?? 0;
+      const asked = value("unit_price") as number | null;
+      if (
+        lines.length > 0 &&
+        asked !== null &&
+        previous !== null &&
+        asked !== previous["unit_price"] &&
+        JSON.stringify(value("lines")) === JSON.stringify(previous["lines"])
+      )
+        throw constructionError(
+          "INVALID",
+          "Bu fiyat analizden geliyor; analizi değiştirin.",
+          "unit_price"
+        );
       const unit_price =
         lines.length === 0
-          ? (value("unit_price") as number | null)
+          ? asked
           : analysisPrice(lines, overhead_rate).unitPrice;
       if (unit_price === null)
         throw constructionError(

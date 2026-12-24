@@ -168,20 +168,28 @@ const MaterialsTab = ({
           getRowKey={(row) => row.id}
           emptyMessage="Analizi olan poz yok. Malzeme ihtiyacı, analizle yapılan yeni birim fiyatlardan hesaplanır."
           columns={[
-            { key: "code", label: "Rayiç no", render: (row) => row.code },
+            {
+              key: "code",
+              readOnly: "computed",
+              label: "Rayiç no",
+              render: (row) => row.code,
+            },
             {
               key: "description",
+              readOnly: "computed",
               label: "Tanım",
               isAlwaysVisible: true,
               render: (row) => row.description,
             },
             {
               key: "kind",
+              readOnly: "computed",
               label: "Tür",
               render: (row) => labelIn(ITEM_KINDS, row.kind),
             },
             {
               key: "qty",
+              readOnly: "computed",
               label: "Miktar",
               isNumeric: true,
               isAlwaysVisible: true,
@@ -242,6 +250,7 @@ const RevisionsTab = ({
           columns={[
             {
               key: "revision",
+              readOnly: "computed",
               label: "Revizyon",
               isAlwaysVisible: true,
               render: (row) =>
@@ -251,17 +260,20 @@ const RevisionsTab = ({
             },
             {
               key: "status",
+              readOnly: "computed",
               label: "Durum",
               render: (row) => estimateBadge(row.status),
             },
             {
               key: "lines",
+              readOnly: "computed",
               label: "Poz",
               isNumeric: true,
               render: (row) => row.line_count.toLocaleString("tr"),
             },
             {
               key: "total",
+              readOnly: "computed",
               label: "Yaklaşık maliyet",
               isMoney: true,
               isAlwaysVisible: true,
@@ -303,17 +315,20 @@ const RevisionsTab = ({
               columns={[
                 {
                   key: "code",
+                  readOnly: "computed",
                   label: "Poz no",
                   isAlwaysVisible: true,
                   render: (row) => row.code,
                 },
                 {
                   key: "description",
+                  readOnly: "computed",
                   label: "Tanım",
                   render: (row) => row.description,
                 },
                 {
                   key: "before",
+                  readOnly: "computed",
                   label: "Eski miktar",
                   isNumeric: true,
                   render: (row) =>
@@ -321,6 +336,7 @@ const RevisionsTab = ({
                 },
                 {
                   key: "after",
+                  readOnly: "computed",
                   label: "Yeni miktar",
                   isNumeric: true,
                   render: (row) =>
@@ -328,6 +344,7 @@ const RevisionsTab = ({
                 },
                 {
                   key: "price-before",
+                  readOnly: "computed",
                   label: "Eski fiyat (TL)",
                   isNumeric: true,
                   render: (row) =>
@@ -337,6 +354,7 @@ const RevisionsTab = ({
                 },
                 {
                   key: "price-after",
+                  readOnly: "computed",
                   label: "Yeni fiyat (TL)",
                   isNumeric: true,
                   render: (row) =>
@@ -346,6 +364,7 @@ const RevisionsTab = ({
                 },
                 {
                   key: "difference",
+                  readOnly: "computed",
                   label: "Tutar farkı",
                   isMoney: true,
                   isAlwaysVisible: true,

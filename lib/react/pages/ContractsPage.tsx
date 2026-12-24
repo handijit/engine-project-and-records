@@ -88,6 +88,9 @@ const contractState = ({
         label: labelIn(CONTRACT_STATES, status),
         tone: CONTRACT_STATE_TONES[status],
       };
+/** A contract that is finally accepted is closed. */
+const canEditContract = ({ status }: Contract): boolean =>
+  status !== "final_accepted";
 const contractBadge = (contract: Contract): ReactElement => {
   const { label, tone } = contractState(contract);
   return <StatusBadge tone={tone}>{label}</StatusBadge>;
@@ -117,6 +120,7 @@ const Firms = (): ReactElement => (
       { key: "phone", label: "Telefon", render: (row) => row.phone ?? "" },
       {
         key: "count",
+        readOnly: "computed",
         label: "Sözleşme",
         isNumeric: true,
         render: (row) => row.contract_count.toLocaleString("tr"),
@@ -193,6 +197,8 @@ const ContractsPage = ({
   };
   return (
     <TabbedList<Contract>
+      record="contract"
+      canEdit={canEditContract}
       title="Sözleşmeler"
       channel="contract.contract"
       tab={tab}
@@ -222,7 +228,12 @@ const ContractsPage = ({
       placeholder="İş, firma, telefon, sözleşme no ya da İKN"
       onOpen={({ id }) => navigation.navigate({ view: "contract", id })}
       columns={[
-        { key: "code", label: "No", render: (row) => row.code },
+        {
+          key: "code",
+          label: "No",
+          readOnly: "computed",
+          render: (row) => row.code,
+        },
         {
           key: "name",
           label: "İşin adı",
@@ -230,19 +241,22 @@ const ContractsPage = ({
           render: (row) => row.name,
         },
         {
-          key: "role",
+          key: "parties",
+          readOnly: "page",
           label: "Sözleşme",
           render: (row) =>
             `${row.doer === null ? labelIn(CONTRACT_ROLES, row.role) : `Taşeron: ${row.doer}`}, ${labelIn(CONTRACT_KINDS, row.kind).toLocaleLowerCase("tr")}`,
         },
         {
           key: "done",
+          readOnly: "computed",
           label: "Gerçekleşen",
           isNumeric: true,
           render: (row) => shareText(row),
         },
         {
           key: "payment",
+          readOnly: "computed",
           label: "Son hakediş",
           render: (row) =>
             row.is_payment_due ? (
@@ -253,7 +267,12 @@ const ContractsPage = ({
               (row.last_payment ?? "")
             ),
         },
-        { key: "status", label: "Durum", render: contractBadge },
+        {
+          key: "status",
+          label: "Durum",
+          readOnly: "page",
+          render: contractBadge,
+        },
         {
           key: "amount",
           label: "Bedel",
@@ -275,4 +294,11 @@ const shareText = ({
   `%${((done_amount / amount) * 100).toLocaleString("tr", { maximumFractionDigits: 1 })}`;
 
 export type { Contract };
-export { contractBadge, ContractsPage, contractState, FIRM_FIELDS, shareText };
+export {
+  canEditContract,
+  contractBadge,
+  ContractsPage,
+  contractState,
+  FIRM_FIELDS,
+  shareText,
+};
