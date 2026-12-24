@@ -45,7 +45,10 @@ All notable changes to this package are documented here. The format follows
   on every site, and nine reports.
 - Needs domain-attachment ^1.12.0.
 - Needs decimal ^1.1.0 and formula ^1.0.0.
-- Requires @handijitcom/engine-kit ^2.22.0, @handijitcom/domain-party ^1.14.1, @handijitcom/report ^1.7.0,
-  @handijitcom/ui ^4.22.4 and @handijitcom/app-kit ^8.12.2.
+- Requires @handijitcom/engine-kit ^2.24.0, @handijitcom/data ^2.18.0, @handijitcom/domain-party ^1.15.0,
+  @handijitcom/doc-template ^1.7.0, @handijitcom/report ^1.8.0, @handijitcom/ui ^4.22.8 and
+  @handijitcom/app-kit ^8.16.0.
+- The company's document choices: the logo, the phone and a note. Signatures and a measurement's sketches
+  are always printed.
 - Contracts, payments and measurements are found by the phone of their employer or subcontractor, however it is
   typed, and by its last four digits.
