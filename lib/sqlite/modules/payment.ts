@@ -302,13 +302,21 @@ const changed = (
   kept: Given,
   { entered, extras, months }: z.infer<typeof change>
 ): Given => {
-  const monthsKept = new Map(kept.months.map((row) => [row.month, row]));
+  // A split the user writes now is of the measurements as they are now.
+  const isSpread = months.some(({ work }) => work != null);
+  const monthsKept = new Map(
+    kept.months.map((row) => [
+      row.month,
+      isSpread ? { ...row, measured: null } : row,
+    ])
+  );
   for (const { month: of, ...said } of months) {
     const row = monthsKept.get(of);
     monthsKept.set(of, {
       month: of,
       index_month: said.index_month ?? row?.index_month ?? of,
       work: said.work === undefined ? (row?.work ?? null) : said.work,
+      measured: row?.measured ?? null,
       is_deferred: said.is_deferred ?? row?.is_deferred ?? false,
     });
   }

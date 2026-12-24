@@ -34,6 +34,8 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- An open payment's work follows its measurements from month to month: one dated into another month moves
+  its part of the price difference, though the total stays. A split written by hand stands until then.
 - A deduction written for one payment under a name the contract took later stops the approval.
 - A price made by an analysis cannot be written over by hand, nor an item of a list of one's own moved
   into an institution's list.

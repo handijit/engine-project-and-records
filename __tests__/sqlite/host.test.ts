@@ -43,6 +43,32 @@ describe("the migration chain", () => {
       )
     ).toBe(true);
   });
+
+  it("takes a file of the first version on, with what it kept", () => {
+    const db = new DatabaseSync(":memory:");
+    migrateModules(
+      db,
+      CONSTRUCTION_MIGRATION_CHAIN.map((module) =>
+        module.name === "construction"
+          ? { ...module, steps: module.steps.slice(0, 1) }
+          : module
+      )
+    );
+    db.exec("PRAGMA foreign_keys = OFF");
+    db.exec(
+      `INSERT INTO construction_payment_escalation
+        (id, version, created_at, updated_at, payment_id, work_month, index_month, work_amount, status)
+        VALUES ('${"e".repeat(36)}', 1, '', '', 'p', '2026-06', '2026-06', 500, 'calculated')`
+    );
+    migrateModules(db, CONSTRUCTION_MIGRATION_CHAIN);
+    expect(
+      db
+        .prepare(
+          "SELECT work_amount, measured_amount FROM construction_payment_escalation"
+        )
+        .all()
+    ).toEqual([{ work_amount: 500, measured_amount: null }]);
+  });
 });
 
 describe("the data process", () => {

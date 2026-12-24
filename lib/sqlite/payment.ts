@@ -52,6 +52,8 @@ type Given = {
     readonly index_month: string;
     /** The month's work; none to let the measurements say it. */
     readonly work: number | null;
+    /** What the measurements said when `work` was kept; none when it is said now. */
+    readonly measured: number | null;
     readonly is_deferred: boolean;
   }[];
   /** The amounts written for the deductions whose base is not the payment's own. */
@@ -247,7 +249,8 @@ const keptOf = (
     .all(id) as PaidLine[],
   escalation: db
     .prepare(
-      `SELECT work_month, index_month, work_amount, advance_amount, b, pn, amount, status, settles_id
+      `SELECT work_month, index_month, work_amount, measured_amount, advance_amount, b, pn, amount,
+          status, settles_id
         FROM construction_payment_escalation WHERE payment_id = ? AND deleted_at IS NULL
         ORDER BY settles_id IS NULL, work_month, settles_id`
     )
@@ -269,12 +272,15 @@ const givenOf = ({
 }: Pick<PaymentResult, "deductions" | "escalation">): Given => ({
   months: escalation
     .filter(({ settles_id }) => settles_id === null)
-    .map(({ index_month, status, work_amount, work_month }) => ({
-      month: work_month,
-      index_month,
-      work: work_amount,
-      is_deferred: status === "deferred",
-    })),
+    .map(
+      ({ index_month, measured_amount, status, work_amount, work_month }) => ({
+        month: work_month,
+        index_month,
+        work: work_amount,
+        measured: measured_amount,
+        is_deferred: status === "deferred",
+      })
+    ),
   entered: deductions.flatMap(({ deduction_def_id, entered_amount }) =>
     deduction_def_id === null || entered_amount === null
       ? []
@@ -524,6 +530,7 @@ const workPayment = (
         else
           escalation.push({
             ...row,
+            measured_amount: null,
             b,
             pn: found.pn,
             amount: escalationOf(
@@ -537,11 +544,19 @@ const workPayment = (
       }
       const months = monthsBetween(payment.period_start, payment.period_end);
       const said = new Map(given.months.map((row) => [row.month, row]));
+      const measured = workByMonth(contract, ledger, months, work);
       const own = months.map((month) => said.get(month)?.work ?? null);
+      // A split stands while the measurements say of every month what they said when it was kept.
+      const isMoved = months.some((month, index) => {
+        const then = said.get(month)?.measured ?? null;
+        return then !== null && then !== measured[index];
+      });
       const works =
-        own.every((value) => value !== null) && sum(own as number[]) === work
+        !isMoved &&
+        own.every((value) => value !== null) &&
+        sum(own as number[]) === work
           ? (own as number[])
-          : workByMonth(contract, ledger, months, work);
+          : measured;
       const advances = overMonths(advance, works);
       months.forEach((month, index) => {
         const index_month = said.get(month)?.index_month ?? month;
@@ -559,6 +574,7 @@ const workPayment = (
           work_month: month,
           index_month,
           work_amount: share.work,
+          measured_amount: measured[index] as number,
           advance_amount: share.advance,
           b,
           pn,
@@ -761,6 +777,7 @@ const isCurrent = (
         row.work_month,
         row.index_month,
         row.work_amount,
+        row.measured_amount,
         row.b,
         row.pn,
         row.amount,

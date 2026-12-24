@@ -410,20 +410,30 @@ const TABLES = {
   },
 } satisfies Readonly<Record<string, SchemaTable>>;
 
-/**
- * The engine's tables (engine document section 3.1) as one migration step. Until the engine is
- * published this step may change; once a program has shipped, every change is a new step.
- */
-const {
-  sql: CONSTRUCTION_SCHEMA_V1_SQL,
-  table: CONSTRUCTION_TABLE,
-  tables: CONSTRUCTION_TABLES,
-} = defineSchema(ENGINE.prefix, TABLES);
+/** The engine's first tables, as they were published: this step never changes. */
+const { sql: CONSTRUCTION_SCHEMA_V1_SQL } = defineSchema(ENGINE.prefix, TABLES);
+
+/** What the measurements said of a month when its row was kept; empty on a row of version 1. */
+const measured_amount = optionalSigned("kurus");
+const CONSTRUCTION_SCHEMA_V2_SQL = `ALTER TABLE ${ENGINE.prefix}payment_escalation ADD COLUMN measured_amount ${measured_amount.sql};`;
+
+/** The tables (engine document section 3.1) as every step has left them. */
+const { table: CONSTRUCTION_TABLE, tables: CONSTRUCTION_TABLES } = defineSchema(
+  ENGINE.prefix,
+  {
+    ...TABLES,
+    payment_escalation: {
+      ...TABLES.payment_escalation,
+      columns: { ...TABLES.payment_escalation.columns, measured_amount },
+    },
+  }
+);
 
 const SETTING_TABLE = CONSTRUCTION_TABLE.setting;
 
 export {
   CONSTRUCTION_SCHEMA_V1_SQL,
+  CONSTRUCTION_SCHEMA_V2_SQL,
   CONSTRUCTION_TABLE,
   CONSTRUCTION_TABLES,
   ENGINE,

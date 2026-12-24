@@ -167,6 +167,7 @@ describe("an interim payment", () => {
         work_month: "2026-06",
         index_month: "2026-06",
         work_amount: lira(1_500_000),
+        measured_amount: lira(1_500_000),
         advance_amount: lira(225_000),
         b: six(0.9),
         pn: six(1.08),
@@ -291,6 +292,66 @@ describe("an interim payment", () => {
         { work_amount: lira(1_000_000), index_month: "2026-06" },
       ],
     });
+  });
+
+  it("follows a measurement into another month though the total stays", () => {
+    const { site, contract, line } = openTurnkey();
+    index(site, "06.2026", 1_080);
+    index(site, "07.2026", 1_100);
+    measured(site, contract, line, 30, "2026-06-20");
+    const moving = measured(site, contract, line, 35, "2026-07-20");
+    const payment = pay(site, contract, "2026-07-31");
+    const works = () =>
+      sheet(site, payment).escalation.map(({ work_amount }) => work_amount);
+    const review = (isApproved: boolean) =>
+      site.call("measurement.review", {
+        ids: [moving.id],
+        isApproved,
+        ...(isApproved ? {} : { note: "Tarihi yanlış" }),
+      });
+    const dated = (measured_on: string): void => {
+      review(false);
+      site.change("measurement.measurement", moving, { measured_on });
+      review(true);
+    };
+    const refreshed = () => {
+      expect(sheet(site, payment).is_stale).toBe(true);
+      site.call("payment.refresh", { id: payment.id });
+      expect(sheet(site, payment).is_stale).toBe(false);
+      return works();
+    };
+    dated("2026-06-25");
+    expect(refreshed()).toEqual([lira(1_500_000), 0]);
+
+    // A split written by hand stands, whatever else is said, until a measurement moves again.
+    calculate(site, payment, {
+      months: [
+        { month: "2026-06", work: lira(500_000) },
+        { month: "2026-07", work: lira(1_000_000) },
+      ],
+    });
+    calculate(site, payment, {
+      months: [{ month: "2026-07", index_month: "2026-06" }],
+    });
+    expect(works()).toEqual([lira(500_000), lira(1_000_000)]);
+    dated("2026-07-20");
+    expect(refreshed()).toEqual([lira(1_000_000), lira(500_000)]);
+    expect(sheet(site, payment).escalation[1]).toMatchObject({
+      index_month: "2026-06",
+    });
+
+    // What is approved stays as it is.
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
+    const printed = sheet(site, payment);
+    expect(
+      site.changeProblem("measurement.measurement", moving, {
+        measured_on: "2026-06-25",
+      })
+    ).toBeDefined();
+    expect(sheet(site, payment)).toEqual(printed);
   });
 
   it("stops where an index is missing, or puts the difference off (S05)", () => {

@@ -184,6 +184,8 @@ type EscalationRow = {
   readonly work_month: string;
   readonly index_month: string;
   readonly work_amount: number;
+  /** What the measurements said the month's work was when the row was kept. */
+  readonly measured_amount: number | null;
   readonly advance_amount: number;
   /** The contract's B as the row was worked out with it. */
   readonly b: number;
