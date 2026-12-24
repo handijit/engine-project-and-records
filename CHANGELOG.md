@@ -31,6 +31,7 @@ All notable changes to this package are documented here. The format follows
   place of `estimate.toContract`).
 - `payment.sheet` takes no typed values any more; `payment.calculate` takes only what changes and answers
   the sheet, `payment.refresh` keeps an open payment as it comes out now.
+- Needs domain-attachment ^2.0.0. A sketch or a photo is added with its file; one without is not offered.
 
 ### Fixed
 

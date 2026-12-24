@@ -374,6 +374,7 @@ const MeasurementPage = ({
                       title="Kroki ve fotoğraflar"
                       hasOpenButton
                       isAddPrimary={false}
+                      canAddWithoutFile={false}
                     />
                   ),
                 },

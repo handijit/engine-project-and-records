@@ -137,3 +137,20 @@ it("asks a lump sum's percent, not its measures", async () => {
   expect(rowsOf(site)).toMatchObject([{ qty: four(62.5) }]);
   expect(screen.queryByRole("grid", { name: "Metraj" })).toBeNull();
 });
+
+it("keeps no sketch without its file", async () => {
+  const { site, contract, line } = withWall();
+  site.add("measurement.measurement", {
+    contract,
+    line,
+    measured_on: "2026-05-20",
+    qty: four(12),
+  });
+  await openProgram("Ataşmanlar", { site });
+  fireEvent.click(await screen.findByText(/Tuğla duvar/));
+  fireEvent.click(
+    await screen.findByRole("tab", { name: "Kroki ve fotoğraflar" })
+  );
+  await screen.findByRole("button", { name: "Dosya ekle" });
+  expect(screen.queryByRole("button", { name: "Dosyasız ekle" })).toBeNull();
+});
