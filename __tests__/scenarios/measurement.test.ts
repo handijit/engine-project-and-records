@@ -404,13 +404,11 @@ describe("a percent in the ledger", () => {
       ["–", "35", "60"],
       ["–", "25", "85"],
     ]);
-    site.call("contract.confirmDeductions", { contract: lump.id });
     const pay = (period_end: string): string => {
       const { id } = site.add("payment.payment", {
         contract: lump.id,
         period_end,
       });
-      site.call("payment.calculate", { id });
       return id;
     };
     const figures = (id: string) => {
@@ -430,7 +428,7 @@ describe("a percent in the ledger", () => {
       a: 17_000_000,
       e: 17_000_000,
     });
-    site.call("payment.approve", { id: first });
+    site.call("payment.approve", { id: first, isDeductionsConfirmed: true });
     approve(site, at("2026-07-10", 90), at("2026-07-20", 100));
     expect(parts()).toEqual([
       [true, four(25)],

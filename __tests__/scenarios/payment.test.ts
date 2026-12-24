@@ -39,9 +39,8 @@ const measured = (
   site.call("measurement.review", { isApproved: true, ids: [row.id] });
   return row;
 };
-const confirm = (site: Site, { id }: Row, template = "public_2025"): void => {
+const withRates = (site: Site, { id }: Row, template = "public_2025"): void => {
   site.call("contract.applyDeductionTemplate", { contract: id, template });
-  site.call("contract.confirmDeductions", { contract: id });
 };
 const index = (site: Site, month: string, value: number, name = "Endeks") =>
   site.add("pricebook.index-value", {
@@ -79,7 +78,7 @@ const openTurnkey = ({
     ...more,
   });
   const line = lineOf(site, contract, { code: "1", weight: six(1) });
-  confirm(site, contract);
+  withRates(site, contract);
   site.call("contract.saveCoefficients", {
     contract: contract.id,
     rows: [{ symbol: "a", index_name: "Endeks", coef: six(1) }],
@@ -108,7 +107,7 @@ const openWall = (more: Values = {}) => {
     contract_qty: four(1_000),
     unit_price: four(800),
   });
-  confirm(site, contract);
+  withRates(site, contract);
   return { site, contract, line };
 };
 
@@ -118,14 +117,22 @@ describe("a correction dated before what it corrects", () => {
     measured(site, contract, line, 50, "2026-07-10");
     measured(site, contract, line, -20, "2026-06-10");
     const payment = pay(site, contract);
-    expect(calculate(site, payment)).toMatchObject({
-      code: "INVALID",
+    expect(sheet(site, payment)).toMatchObject({
+      payment: { status: "draft" },
+      checks: [
+        { code: "minusLines" },
+        { code: "payable" },
+        { code: "deductions" },
+      ],
+    });
+    expect(site.problem("payment.approve", { id: payment.id })).toMatchObject({
+      code: "BLOCKED",
       message: expect.stringContaining("D.1") as string,
       details: { reason: "minusLines" },
     });
     // Until a day that has both it is what is left.
     const later = site.change(PAYMENT, payment, { period_end: "2026-07-31" });
-    expect(calculate(site, later)).toBeUndefined();
+    expect(later["status"]).toBe("calculated");
     expect(sheet(site, later).totals.a).toBe(lira(24_000));
   });
 });
@@ -139,10 +146,10 @@ describe("an interim payment", () => {
     expect(payment).toMatchObject({
       no: 4,
       period_start: "2026-06-01",
-      status: "draft",
-      payable: 0,
+      status: "calculated",
+      // It opens worked out.
+      payable: lira(1_409_027.74),
     });
-    expect(calculate(site, payment)).toBeUndefined();
     const { escalation, totals, ...rest } = sheet(site, payment);
     expect(totals).toEqual({
       a: lira(3_500_000),
@@ -194,7 +201,6 @@ describe("an interim payment", () => {
     index(site, "06.2026", 950);
     measured(site, contract, line, 35);
     const payment = pay(site, contract);
-    calculate(site, payment);
     const worked = sheet(site, payment);
     // 1.500.000 × 0,90 × (−0,05); E = 3.482.500 − 2.050.000
     expect(worked.totals).toEqual({
@@ -222,7 +228,6 @@ describe("an interim payment", () => {
     index(site, "06.2026", 1_000);
     measured(site, contract, line, 35);
     const payment = pay(site, contract);
-    calculate(site, payment);
     expect(amounts(sheet(site, payment)).advance_offset).toBe(lira(20_000));
     // The advance cannot fall under what was taken back.
     expect(
@@ -239,7 +244,6 @@ describe("an interim payment", () => {
     const payment = pay(site, contract, "2026-06-30", {
       is_last_interim: true,
     });
-    calculate(site, payment);
     const worked = sheet(site, payment);
     expect(amounts(worked).advance_offset).toBe(lira(1_000_000));
     // 500.000 of work, all of it paid by the advance: nothing is left to escalate.
@@ -254,7 +258,6 @@ describe("an interim payment", () => {
     measured(site, contract, line, 30, "2026-06-20");
     measured(site, contract, line, 35, "2026-07-20");
     const payment = pay(site, contract, "2026-07-31");
-    calculate(site, payment);
     // 850.000 × 0,90 × 0,08 + 425.000 × 0,90 × 0,10
     expect(sheet(site, payment)).toMatchObject({
       totals: { b: lira(50_000 + 61_200 + 38_250) },
@@ -294,10 +297,7 @@ describe("an interim payment", () => {
     const { site, contract, line } = openTurnkey();
     measured(site, contract, line, 35);
     const payment = pay(site, contract);
-    expect(calculate(site, payment)).toMatchObject({
-      code: "INVALID",
-      details: { reason: "indices" },
-    });
+    expect(codes(sheet(site, payment))).toEqual(["indices", "deductions"]);
     expect(sheet(site, payment)).toMatchObject({
       payment: { status: "draft", a: 0 },
       missing: [{ index_name: "Endeks", month: "2026-06" }],
@@ -317,7 +317,10 @@ describe("an interim payment", () => {
       totals: { b: lira(50_000), e: lira(1_500_000) },
       escalation: [{ status: "deferred", pn: null, amount: null }],
     });
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
     const printed = sheet(site, payment);
 
     // The next one waits for the index, then has the difference in a row of its own.
@@ -338,7 +341,7 @@ describe("an interim payment", () => {
       escalation_bond: lira(5_508),
       advance_offset: 0,
     });
-    site.call("payment.approve", { id: next.id });
+    site.call("payment.approve", { id: next.id, isDeductionsConfirmed: true });
     expect(sheet(site, payment)).toEqual(printed);
     // Paid once: the one after has no such row.
     const last = pay(site, contract, "2026-08-31");
@@ -354,14 +357,11 @@ describe("an interim payment", () => {
     measured(site, contract, lines[0], 50);
     measured(site, contract, lines[1], 20);
     const payment = pay(site, contract);
-    calculate(site, payment);
     expect(sheet(site, payment).totals.a).toBe(lira(2_700_000));
     expect(codes(sheet(site, payment))).toEqual(["noDeductions"]);
     // Without all of it shared out there is no payment.
     site.change("contract.line", lines[2], { weight: six(0.2) });
-    expect(calculate(site, payment)).toMatchObject({
-      details: { reason: "weights" },
-    });
+    expect(codes(sheet(site, payment))).toContain("weights");
   });
 });
 
@@ -370,11 +370,10 @@ describe("the approval", () => {
     const { site, contract, line } = openWall();
     const first = measured(site, contract, line, 120);
     const payment = pay(site, contract);
-    expect(site.refusal("payment.approve", { id: payment.id })).toBe(
-      "WRONG_STATUS"
-    );
-    calculate(site, payment);
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
     expect(site.get("measurement.measurement", first.id)).toMatchObject({
       is_in_payment: true,
     });
@@ -386,13 +385,16 @@ describe("the approval", () => {
       })?.code
     ).toBe("WRONG_STATUS");
     for (const refused of [
-      site.refusal("payment.approve", { id: payment.id }),
+      site.refusal("payment.approve", {
+        id: payment.id,
+        isDeductionsConfirmed: true,
+      }),
       calculate(site, payment)?.code,
       site.unchanged(PAYMENT, payment, { period_end: "2026-07-01" }),
       site.remove(PAYMENT, payment),
     ])
       expect(refused).toBe("DOCUMENT_FINAL");
-    // The calculation under it cannot be undone any more.
+    // What is under it cannot be undone any more.
     expect(() => site.engine().undo.undo()).toThrow();
     // Nobody changes it under the services either.
     const { data } = site.engine();
@@ -413,7 +415,6 @@ describe("the approval", () => {
       qty: four(5),
     });
     const next = pay(site, contract, "2026-07-31");
-    calculate(site, next);
     const worked = sheet(site, next);
     expect(worked.lines).toMatchObject([
       { prev: four(120), period: four(30), cum: four(150) },
@@ -425,54 +426,95 @@ describe("the approval", () => {
     expect(codes(worked)).toEqual(["measurements"]);
   });
 
-  it("shows what is being written before it is kept", () => {
+  it("is worked out again by itself when something changed since", () => {
     const { site, contract, line } = openWall();
     measured(site, contract, line, 100);
     const payment = pay(site, contract);
-    calculate(site, payment);
-    const given = {
-      extras: [
-        {
-          kind: "other",
-          label: "Su gideri",
-          amount: lira(75),
-          note: "Haziran",
-        },
-      ],
-    };
-    const kept = sheet(site, payment);
-    const shown = site.call<PaymentSheet>("payment.sheet", {
-      id: payment.id,
-      given,
+    const kept = () => site.get(PAYMENT, payment.id);
+    expect(sheet(site, payment).is_stale).toBe(false);
+    measured(site, contract, line, 10, "2026-06-25");
+    const shown = sheet(site, payment);
+    expect(shown).toMatchObject({
+      is_stale: true,
+      totals: { a: lira(88_000) },
     });
-    expect(shown.totals.payable).toBe(kept.totals.payable - lira(75));
-    expect(codes(shown)).not.toContain("stale");
-    expect(sheet(site, payment)).toEqual(kept);
+    // Reading writes nothing; the page keeps it.
+    expect(kept()).toMatchObject({ a: lira(80_000) });
+    const steps = site.engine().undo.steps().length;
+    expect(site.call("payment.refresh", { id: payment.id })).toEqual({
+      ...shown,
+      is_stale: false,
+      payment: kept(),
+    });
+    expect(kept()).toMatchObject({ a: lira(88_000), status: "calculated" });
+    expect(site.engine().undo.steps()).toHaveLength(steps);
+    // Kept as it is already: nothing is written again.
+    const { version } = kept();
+    site.call("payment.refresh", { id: payment.id });
+    expect(kept().version).toBe(version);
   });
 
-  it("asks for another calculation when something changed since", () => {
+  it("asks for the rates used the first time, once", () => {
     const { site, contract, line } = openWall();
     measured(site, contract, line, 100);
     const payment = pay(site, contract);
-    calculate(site, payment);
-    expect(codes(sheet(site, payment))).toEqual([]);
-    measured(site, contract, line, 10, "2026-06-25");
-    expect(codes(sheet(site, payment))).toEqual(["stale"]);
-    expect(sheet(site, payment).totals.a).toBe(lira(80_000));
-    expect(site.refusal("payment.approve", { id: payment.id })).toBe("BLOCKED");
-    calculate(site, payment);
-    // Another rate waits for its approval first.
-    const [rate] = site.list("contract.deduction", {
-      filters: { contract: [contract.id] },
-    }).rows as [Row];
-    site.change("contract.deduction", rate, { rate: 1 });
-    expect(calculate(site, payment)).toMatchObject({
+    const { totals, unconfirmed } = sheet(site, payment);
+    expect(codes(sheet(site, payment))).toEqual(["deductions"]);
+    expect(unconfirmed).toContainEqual({
+      label: "Damga vergisi",
+      rate: six(0.00948),
+    });
+    const approve = (more: Values) =>
+      site.problem("payment.approve", { id: payment.id, ...more });
+    expect(approve({})).toMatchObject({
+      code: "BLOCKED",
       details: { reason: "deductions" },
     });
-    expect(site.refusal("payment.approve", { id: payment.id })).toBe("BLOCKED");
-    site.call("contract.confirmDeductions", { contract: contract.id });
-    calculate(site, payment);
-    expect(site.refusal("payment.approve", { id: payment.id })).toBeUndefined();
+    // Another amount than the user saw is not approved, nor are the rates.
+    const sure = { isDeductionsConfirmed: true };
+    expect(approve({ ...sure, payable: totals.payable + 1 })?.code).toBe(
+      "BLOCKED"
+    );
+    const rates = () =>
+      site.list("contract.deduction", {
+        filters: { contract: [contract.id] },
+      }).rows;
+    expect(rates().some(({ is_confirmed }) => is_confirmed)).toBe(false);
+    expect(approve({ ...sure, payable: totals.payable })).toBeUndefined();
+    expect(rates().every(({ is_confirmed }) => is_confirmed)).toBe(true);
+    const next = pay(site, contract, "2026-07-31");
+    expect(sheet(site, next).unconfirmed).toEqual([]);
+    // A changed one is asked again.
+    site.change("contract.deduction", rates()[0] as Row, { rate: 1 });
+    expect(sheet(site, next).unconfirmed).toHaveLength(1);
+  });
+
+  it("is written whole or not at all", () => {
+    const { site, contract, line } = openWall();
+    const first = measured(site, contract, line, 100);
+    const payment = pay(site, contract);
+    measured(site, contract, line, 10, "2026-06-25");
+    const all = () => [
+      site.get(PAYMENT, payment.id),
+      site.get("measurement.measurement", first.id),
+      site.list("contract.deduction", {
+        filters: { contract: [contract.id] },
+      }).rows,
+    ];
+    const before = all();
+    // The last of its writes fails: the papers that are kept with it.
+    const { data } = site.engine();
+    data.db.exec(
+      "CREATE TEMP TRIGGER fails BEFORE UPDATE OF payment_id ON construction_measurement BEGIN SELECT RAISE(ABORT, 'fails'); END"
+    );
+    expect(() =>
+      site.call("payment.approve", {
+        id: payment.id,
+        isDeductionsConfirmed: true,
+      })
+    ).toThrow();
+    data.db.exec("DROP TRIGGER fails");
+    expect(all()).toEqual(before);
   });
 
   it("is of one payment at a time, in order, and ends with the final one", () => {
@@ -501,20 +543,17 @@ describe("the approval", () => {
       site.changeProblem(PAYMENT, payment, { contract: other.id })?.fields[0]
         ?.field
     ).toBe("contract");
-    calculate(site, payment);
-    // Another period: worked out again.
-    expect(
-      site.change(PAYMENT, payment, { period_end: "2026-06-30" })["status"]
-    ).toBe("calculated");
     expect(
       site.change(PAYMENT, payment, {
         kind: "final",
         is_last_interim: true,
       })
-    ).toMatchObject({ status: "draft", is_last_interim: false });
+    ).toMatchObject({ status: "calculated", is_last_interim: false });
     expect(site.remove("contract.contract", contract)).toBe("CONFLICT");
-    calculate(site, payment);
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
     expect(
       site.problem(`${PAYMENT}:save`, {
         contract: contract.id,
@@ -553,7 +592,6 @@ describe("the approval", () => {
     measured(site, contract, line, 20);
     const payment = pay(site, contract);
     expect(payment["no"]).toBe(5);
-    calculate(site, payment);
     expect(sheet(site, payment).lines).toMatchObject([
       { prev: four(100), period: four(20), cum: four(120) },
     ]);
@@ -584,7 +622,6 @@ describe("the deductions of one payment", () => {
       kind: "other",
       base: "manual",
     });
-    site.call("contract.confirmDeductions", { contract: contract.id });
     const penalty = {
       kind: "penalty",
       label: "Gecikme cezası",
@@ -608,7 +645,10 @@ describe("the deductions of one payment", () => {
       other: lira(300),
       penalty: lira(1_000),
     });
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
 
     const next = pay(site, contract, "2026-07-31");
     expect(sheet(site, next).withheld).toContainEqual({
@@ -643,7 +683,7 @@ describe("the deductions of one payment", () => {
       payable: lira(1_500),
     });
     expect(codes(sheet(site, next))).toEqual(["nothing"]);
-    site.call("payment.approve", { id: next.id });
+    site.call("payment.approve", { id: next.id, isDeductionsConfirmed: true });
     expect(
       sheet(site, pay(site, contract, "2026-08-31")).withheld
     ).not.toContainEqual(
@@ -696,12 +736,13 @@ describe("what to look at", () => {
       "overLines",
       "limit",
       "schedule",
+      "deductions",
     ]);
     const { checks } = sheet(wall, payment);
-    expect(checks.at(-1)?.text).toContain(
+    expect(checks.at(-2)?.text).toContain(
       "2.000.000,00 TL yapılmış olmalıydı, 1.040.000,00 TL yapıldı"
     );
-    expect(checks.at(-1)?.text).toContain("endeks");
+    expect(checks.at(-2)?.text).toContain("endeks");
   });
 
   it("does not name more lines than one can read", () => {
@@ -747,14 +788,16 @@ describe("a subcontractor's payment (S07)", () => {
       unit_price: four(600),
       contract_qty: four(400),
     });
-    confirm(site, sub, "private");
+    withRates(site, sub, "private");
     const row = measured(site, contract, line, 100, "2026-06-20", {
       subcontract: sub.id,
     });
     const payment = pay(site, sub);
-    calculate(site, payment);
     expect(sheet(site, payment).totals.a).toBe(lira(60_000));
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
     const [stored] = site.read<Record<string, unknown>>(
       "SELECT payment_id, sub_payment_id FROM construction_measurement WHERE id = ?",
       row.id
@@ -762,7 +805,6 @@ describe("a subcontractor's payment (S07)", () => {
     expect(stored).toEqual({ payment_id: null, sub_payment_id: payment.id });
     // The main contract's own payment has it still to come.
     const main = pay(site, contract);
-    calculate(site, main);
     expect(sheet(site, main).totals.a).toBe(lira(80_000));
   });
 });
@@ -779,8 +821,7 @@ describe("an objection", () => {
       claimed_amount: lira(88_000),
       reason: "Zemin kat bölmesi ölçülmedi.",
     };
-    expect(site.refusal(`${OBJECTION}:save`, values)).toBe("WRONG_STATUS");
-    calculate(site, payment);
+
     const wrong = (more: Values) =>
       site
         .problem(`${OBJECTION}:save`, { ...values, ...more })
@@ -797,7 +838,10 @@ describe("an objection", () => {
     });
     expect(html).toContain("1 numaralı geçici hakediş");
     expect(html).toContain("88.000,00 TL");
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
     // It is written to an approved one too, never moved to another.
     site.change(OBJECTION, objection, {
       closed_on: "2026-08-01",
@@ -805,7 +849,6 @@ describe("an objection", () => {
     });
     expect(site.get(PAYMENT, payment.id)).toMatchObject({ is_objected: false });
     const next = pay(site, contract, "2026-07-31");
-    calculate(site, next);
     expect(
       site.changeProblem(OBJECTION, objection, { payment: next.id })?.fields[0]
         ?.field
@@ -825,7 +868,6 @@ describe("the papers", () => {
     index(site, "06.2026", 1_080);
     measured(site, contract, line, 35);
     const main = pay(site, contract);
-    calculate(site, main);
     const sub = site.contract({
       name: "Duvar işleri",
       role: "subcontract",
@@ -844,9 +886,7 @@ describe("the papers", () => {
       unit_price: four(600),
     });
     measured(site, sub, wall, 10);
-    site.call("contract.confirmDeductions", { contract: sub.id });
     const own = pay(site, sub);
-    calculate(site, own);
     for (const output of ["payment-report", "sub-payment"]) {
       const ofSub = print(site, output, own);
       for (const text of [
@@ -862,9 +902,8 @@ describe("the papers", () => {
       expect(ofMain).toContain("İdare / işveren");
       expect(ofMain.toLocaleLowerCase("tr")).not.toContain("taşeron");
     }
-    site.call("payment.approve", { id: own.id });
+    site.call("payment.approve", { id: own.id, isDeductionsConfirmed: true });
     const last = pay(site, sub, "2026-07-31", { kind: "final" });
-    calculate(site, last);
     expect(print(site, "sub-payment", last)).toContain(
       "TAŞERON KESİN HAKEDİŞ RAPORU"
     );
@@ -889,9 +928,11 @@ describe("the papers", () => {
       })
     ).toBe("WRONG_STATUS");
     index(site, "06.2026", 1_080);
-    calculate(site, payment);
     expect(print(site, "payment-report", payment)).toContain("TASLAK");
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
     const papers = [
       "payment-report",
       "sub-payment",
@@ -935,7 +976,6 @@ describe("the papers", () => {
     const { site, contract, line } = openWall();
     measured(site, contract, line, 100);
     const payment = pay(site, contract);
-    calculate(site, payment);
     const sentence =
       "İdareye verilen 05.07.2026 tarihli dilekçemde yazılı ihtirazı kayıtla.";
     expect(print(site, "payment-report", payment)).not.toContain(sentence);
@@ -953,7 +993,10 @@ describe("the papers", () => {
     });
     const petition = site.add(OBJECTION, values);
     expect(print(site, "payment-report", payment)).toContain(sentence);
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
     const papers = () => [
       print(site, "payment-report", payment),
       print(site, "objection", petition),
@@ -978,7 +1021,6 @@ describe("the papers", () => {
     const { site, contract, line } = openWall();
     measured(site, contract, line, 100);
     const payment = pay(site, contract);
-    calculate(site, payment);
     const values = {
       payment: payment.id,
       petition_on: "2026-07-04",
@@ -1020,7 +1062,10 @@ describe("the papers", () => {
       "replaces"
     );
     // The report speaks of the one that stands.
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
     expect(print(site, "payment-report", payment)).toContain(
       "İdareye verilen 05.07.2026 tarihli"
     );
@@ -1062,10 +1107,12 @@ describe("the papers", () => {
     expect(print(site, "escalation", payment)).toContain(
       "FİYAT FARKI SONRAYA BIRAKILDI"
     );
-    site.call("payment.approve", { id: payment.id });
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
     index(site, "06.2026", 1_080);
     const next = pay(site, contract, "2026-07-31", { kind: "final" });
-    calculate(site, next);
     expect(print(site, "escalation", next)).toContain(
       "ÖNCEKİ HAKEDİŞTE SONRAYA BIRAKILAN"
     );
@@ -1083,7 +1130,6 @@ describe("the papers", () => {
     const { site, contract, line } = openWall();
     measured(site, contract, line, 100);
     const payment = pay(site, contract);
-    calculate(site, payment);
     expect(excel(site, payment)).toMatchObject({
       fileName: "SZL-000001 hakediş 1.xlsx",
       tables: [

@@ -511,7 +511,7 @@ const amount = z.number().int().min(0);
 
 /** `contract`: the contracts with their lines, deductions, escalation, schedule and opening. */
 const contractModule = (world: ConstructionWorld): OperationTable => {
-  const { bridge, clock, data, operations } = world;
+  const { bridge, data, operations } = world;
   const contracts = createStore(data, CONSTRUCTION_TABLE.contract);
   const deductions = createStore(data, CONSTRUCTION_TABLE.deduction_def);
   return {
@@ -607,19 +607,6 @@ const contractModule = (world: ConstructionWorld): OperationTable => {
             })
           );
           return { added: added.length };
-        },
-      }),
-      "contract.confirmDeductions": operation({
-        input: asked,
-        undo: "Kesinti oranları onaylandı",
-        run: ({ contract }) => {
-          needOpen(world, contract);
-          for (const row of deductionsOf(world, contract))
-            if (row.confirmed_at === null)
-              deductions.update(row.id, row.version, {
-                confirmed_at: clock.now(),
-              });
-          return {};
         },
       }),
       "contract.saveCoefficients": operation({

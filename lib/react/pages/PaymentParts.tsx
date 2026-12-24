@@ -57,10 +57,11 @@ import { checkCell, moneyCell, textCell } from "@handijitcom/ui/table-cells";
 import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
 
-import { moneyText, priceText, qtyText, ratioText } from "../kit";
+import { act, moneyText, priceText, qtyText, ratioText } from "../kit";
 import type { Page } from "../kit";
 import { editIn } from "../parts/cells";
-import type { Extra, Given } from "../parts/payment-given";
+import { extrasIn, ownMonths } from "../parts/payment-given";
+import type { ChangePayment, Extra } from "../parts/payment-given";
 import { RemoveButton } from "../parts/small-list";
 
 const MINOR_DIGITS = 2;
@@ -313,7 +314,9 @@ const IndicesDialog = ({
   );
 };
 
-type MonthGiven = Given["months"][number];
+/** Keeps what is written in a cell; answers why it is refused, for the cell to say. */
+const keptBy = (work: Promise<void>): Promise<string | null> =>
+  work.then(() => null, sayError);
 
 /** İşi aylara dağıt: how much of the period's work each month made. */
 const WorkDialog = ({
@@ -321,15 +324,17 @@ const WorkDialog = ({
   onClose,
   onChange,
 }: {
-  readonly months: readonly MonthGiven[];
+  readonly months: readonly EscalationRow[];
   readonly onClose: () => void;
-  readonly onChange: (months: readonly MonthGiven[]) => void;
+  readonly onChange: ChangePayment;
 }): ReactElement => {
-  const [works, setWorks] = useState(months.map(({ work }) => work));
+  const [works, setWorks] = useState<readonly (number | null)[]>(
+    months.map(({ work_amount }) => work_amount)
+  );
   const save = useFormSave([]);
   const sumOf = (all: readonly (number | null)[]): number =>
     all.reduce<number>((total, work) => total + (work ?? 0), 0);
-  const total = sumOf(months.map(({ work }) => work));
+  const total = sumOf(months.map(({ work_amount }) => work_amount));
   const rest = total - sumOf(works);
   return (
     <WriteFormDialog
@@ -342,7 +347,13 @@ const WorkDialog = ({
       error={save.error}
       onSubmit={async () => {
         const isDone = await save.run(
-          () => Promise.resolve(),
+          () =>
+            onChange({
+              months: months.map(({ work_month }, index) => ({
+                month: work_month,
+                work: works[index] ?? 0,
+              })),
+            }),
           rest === 0
             ? []
             : [
@@ -355,14 +366,11 @@ const WorkDialog = ({
                 },
               ]
         );
-        if (isDone)
-          onChange(
-            months.map((row, index) => ({ ...row, work: works[index] ?? 0 }))
-          );
+        if (isDone) onClose();
       }}
       testId="work-dialog"
     >
-      {months.map(({ month }, index) => (
+      {months.map(({ work_month: month }, index) => (
         <Field key={month} label={monthText(month)}>
           {(control) => (
             <MoneyInput
@@ -388,26 +396,20 @@ const WorkDialog = ({
 const EscalationCard = ({
   rows,
   missing,
-  given,
   onChange,
   onIndices,
 }: {
   readonly rows: readonly EscalationRow[];
   readonly missing: readonly MissingIndex[];
-  readonly given: Given;
-  /** Takes what is changed; none once the payment is approved. */
-  readonly onChange: ((given: Given) => void) | null;
+  /** Keeps what is changed; none once the payment is approved. */
+  readonly onChange: ChangePayment | null;
   readonly onIndices: () => void;
 }): ReactElement => {
   const [isSpreading, setSpreading] = useState(false);
   const isOpen = onChange !== null;
-  /** The month as it is given; none for one another payment put off. */
-  const monthOf = (row: EscalationRow): MonthGiven | undefined =>
-    row.settles_id === null
-      ? given.months.find(({ month }) => month === row.work_month)
-      : undefined;
-  const canEdit = (row: EscalationRow): boolean =>
-    isOpen && monthOf(row) !== undefined;
+  const months = ownMonths(rows);
+  const canEdit = ({ settles_id }: EscalationRow): boolean =>
+    isOpen && settles_id === null;
   const stateOf = (
     row: EscalationRow
   ): { readonly tone: "danger" | "info" | "success"; readonly text: string } =>
@@ -418,21 +420,11 @@ const EscalationCard = ({
         : row.pn === null && row.work_amount !== 0
           ? { tone: "danger", text: "Endeks yok" }
           : { tone: "success", text: "Hesaplandı" };
-  const change = (months: readonly MonthGiven[]): void => {
-    setSpreading(false);
-    onChange?.({ ...given, months });
-  };
   const write = (
-    { work_month }: EscalationRow,
-    said: Partial<MonthGiven>
-  ): Promise<null> => {
-    change(
-      given.months.map((one) =>
-        one.month === work_month ? { ...one, ...said } : one
-      )
-    );
-    return Promise.resolve(null);
-  };
+    { work_month: month }: EscalationRow,
+    said: { readonly index_month: string } | { readonly is_deferred: boolean }
+  ): Promise<string | null> =>
+    keptBy((onChange as ChangePayment)({ months: [{ month, ...said }] }));
   return (
     <TableCard
       title="Fiyat farkı"
@@ -451,21 +443,20 @@ const EscalationCard = ({
           )}
         </>
       }
-      {...(isOpen && (missing.length > 0 || given.months.length > 1)
+      {...(isOpen && (missing.length > 0 || months.length > 1)
         ? {
             toolbar: (
               <span className="construction-row-actions">
-                {given.months.length > 1 &&
-                  given.months.length <= DIALOG_FIELDS && (
-                    <WriteButton
-                      type="button"
-                      variant={UIVariant.SECONDARY}
-                      size={UISize.SMALL}
-                      onClick={() => setSpreading(true)}
-                    >
-                      İşi aylara dağıt
-                    </WriteButton>
-                  )}
+                {months.length > 1 && months.length <= DIALOG_FIELDS && (
+                  <WriteButton
+                    type="button"
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.SMALL}
+                    onClick={() => setSpreading(true)}
+                  >
+                    İşi aylara dağıt
+                  </WriteButton>
+                )}
                 {missing.length > 0 && (
                   <WriteButton
                     type="button"
@@ -562,7 +553,7 @@ const EscalationCard = ({
                   render: () => "",
                   edit: checkCell<EscalationRow>({
                     canEdit,
-                    value: (row) => monthOf(row)?.is_deferred ?? false,
+                    value: (row) => row.status === "deferred",
                     onSave: (row, is_deferred) => write(row, { is_deferred }),
                   }),
                 },
@@ -570,11 +561,11 @@ const EscalationCard = ({
             : []),
         ]}
       />
-      {isSpreading && (
+      {isSpreading && onChange !== null && (
         <WorkDialog
-          months={given.months}
+          months={months}
           onClose={() => setSpreading(false)}
-          onChange={change}
+          onChange={onChange}
         />
       )}
     </TableCard>
@@ -600,7 +591,7 @@ const ExtraDialog = ({
   /** The names the payment's deductions have. */
   readonly used: readonly string[];
   readonly onClose: () => void;
-  readonly onAdd: (extra: Extra) => void;
+  readonly onAdd: (extra: Extra) => Promise<void>;
 }): ReactElement => {
   const [kind, setKind] = useState<string>(isRefund ? "refund" : "penalty");
   const [of, setOf] = useState(isRefund ? (withheld[0]?.label ?? "") : "");
@@ -625,7 +616,14 @@ const ExtraDialog = ({
       error={save.error}
       onSubmit={async () => {
         const isDone = await save.run(
-          () => Promise.resolve(),
+          () =>
+            onAdd({
+              kind: kind as ExtraKind,
+              label: name,
+              amount: amount as number,
+              note: note.trim(),
+              refund_of: of,
+            }),
           [
             ...(name === ""
               ? [{ field: "label", message: "Kesintinin adını yazın." }]
@@ -654,14 +652,7 @@ const ExtraDialog = ({
               : []),
           ]
         );
-        if (isDone)
-          onAdd({
-            kind: kind as ExtraKind,
-            label: name,
-            amount: amount as number,
-            note: note.trim(),
-            refund_of: of,
-          });
+        if (isDone) onClose();
       }}
       testId="extra-dialog"
     >
@@ -742,21 +733,17 @@ const ExtraDialog = ({
 
 /** Kesintiler: what the contract takes of this payment, and what is written into it alone. */
 const PaymentDeductions = ({
-  sheet: { deductions, totals, withheld },
-  given,
+  sheet,
   onChange,
 }: {
   readonly sheet: PaymentSheet;
-  readonly given: Given;
-  readonly onChange: ((given: Given) => void) | null;
+  readonly onChange: ChangePayment | null;
 }): ReactElement => {
+  const { deductions, totals, withheld } = sheet;
   const [dialog, setDialog] = useState<"extra" | "refund" | null>(null);
   const isOpen = onChange !== null;
-  const close = (): void => setDialog(null);
-  const change = (next: Partial<Given>): void => {
-    close();
-    onChange?.({ ...given, ...next });
-  };
+  const extras = extrasIn(sheet);
+  const change: ChangePayment = (said) => (onChange as ChangePayment)(said);
   /** The deduction is this payment's alone. */
   const isExtra = (row: DeductionAmount): boolean =>
     row.deduction_def_id === null;
@@ -766,27 +753,25 @@ const PaymentDeductions = ({
   const enter = (
     { deduction_def_id }: DeductionAmount,
     amount: number | null
-  ): Promise<null> => {
-    change({
-      entered: given.entered.map((one) =>
-        one.deduction === deduction_def_id
-          ? { ...one, amount: amount ?? 0 }
-          : one
-      ),
-    });
-    return Promise.resolve(null);
-  };
+  ): Promise<string | null> =>
+    keptBy(
+      change({
+        entered: [
+          { deduction: deduction_def_id as string, amount: amount ?? 0 },
+        ],
+      })
+    );
   const writeExtra = (
     { label }: DeductionAmount,
     said: Partial<Extra>
-  ): Promise<null> => {
-    change({
-      extras: given.extras.map((one) =>
-        one.label === label ? { ...one, ...said } : one
-      ),
-    });
-    return Promise.resolve(null);
-  };
+  ): Promise<string | null> =>
+    keptBy(
+      change({
+        extras: extras.map((one) =>
+          one.label === label ? { ...one, ...said } : one
+        ),
+      })
+    );
   /** An amount is written as it is asked for: a refund's is what goes back. */
   const writeAmount = (
     row: DeductionAmount,
@@ -928,11 +913,13 @@ const PaymentDeductions = ({
                         size={UISize.XSMALL}
                         aria-label={`${row.label}: çıkar`}
                         onClick={() =>
-                          change({
-                            extras: given.extras.filter(
-                              ({ label }) => label !== row.label
-                            ),
-                          })
+                          void act(() =>
+                            change({
+                              extras: extras.filter(
+                                ({ label }) => label !== row.label
+                              ),
+                            })
+                          )
                         }
                       >
                         Çıkar
@@ -948,8 +935,8 @@ const PaymentDeductions = ({
           isRefund={dialog === "refund"}
           withheld={withheld}
           used={deductions.map(({ label }) => label)}
-          onClose={close}
-          onAdd={(extra) => change({ extras: [...given.extras, extra] })}
+          onClose={() => setDialog(null)}
+          onAdd={(extra) => change({ extras: [...extras, extra] })}
         />
       )}
     </TableCard>
@@ -1190,7 +1177,7 @@ const ObjectionsCard = ({
                 })}
             emptyMessage={
               isDraft
-                ? "İtiraz, hesaplanmış hakedişe yazılır."
+                ? "Önce kontrol listesindeki eksikleri tamamlayın; itiraz sonra yazılır."
                 : "Bu hakedişe itiraz yok."
             }
             columns={[

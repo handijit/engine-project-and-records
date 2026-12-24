@@ -118,15 +118,6 @@ const CASES: Readonly<
         template: "public_2025",
       }),
   },
-  "contract.confirmDeductions": {
-    before: (site) =>
-      site.call("contract.applyDeductionTemplate", {
-        contract: unpaid(site).id,
-        template: "public_2025",
-      }),
-    run: (site) =>
-      site.call("contract.confirmDeductions", { contract: unpaid(site).id }),
-  },
   "contract.saveCoefficients": {
     run: (site) =>
       site.call("contract.saveCoefficients", {

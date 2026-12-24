@@ -1,22 +1,9 @@
 import type {
+  EscalationRow,
   ExtraKind,
   PaymentSheet,
 } from "@handijitcom/engine-project-and-records";
 
-/** What the user says of a payment beside its period, as `payment.calculate` takes it. */
-type Given = {
-  readonly months: readonly {
-    readonly month: string;
-    readonly index_month: string;
-    readonly work: number | null;
-    readonly is_deferred: boolean;
-  }[];
-  readonly entered: readonly {
-    readonly deduction: string;
-    readonly amount: number;
-  }[];
-  readonly extras: readonly Extra[];
-};
 /** A deduction of one payment alone; a refund's amount is what goes back. */
 type Extra = {
   readonly kind: ExtraKind;
@@ -26,25 +13,32 @@ type Extra = {
   readonly refund_of: string;
 };
 
-/** The same out of a payment already worked out. */
-const givenIn = ({
+/** What changes in a payment, as `payment.calculate` takes it: the rest stays as it is kept. */
+type PaymentChange = {
+  readonly months?: readonly {
+    readonly month: string;
+    readonly index_month?: string;
+    readonly work?: number;
+    readonly is_deferred?: boolean;
+  }[];
+  readonly entered?: readonly {
+    readonly deduction: string;
+    readonly amount: number;
+  }[];
+  /** All of them: one left out is taken away. */
+  readonly extras?: readonly Extra[];
+};
+/** Keeps a change and works the payment out again; a refused one throws. */
+type ChangePayment = (change: PaymentChange) => Promise<void>;
+
+/** The period's own months, without those an earlier payment put off. */
+const ownMonths = (rows: readonly EscalationRow[]): readonly EscalationRow[] =>
+  rows.filter(({ settles_id }) => settles_id === null);
+
+const extrasIn = ({
   deductions,
-  escalation,
-}: Pick<PaymentSheet, "deductions" | "escalation">): Given => ({
-  months: escalation
-    .filter(({ settles_id }) => settles_id === null)
-    .map(({ index_month, status, work_amount, work_month }) => ({
-      month: work_month,
-      index_month,
-      work: work_amount,
-      is_deferred: status === "deferred",
-    })),
-  entered: deductions.flatMap(({ deduction_def_id, entered_amount }) =>
-    deduction_def_id === null || entered_amount === null
-      ? []
-      : [{ deduction: deduction_def_id, amount: entered_amount }]
-  ),
-  extras: deductions.flatMap((row) =>
+}: Pick<PaymentSheet, "deductions">): readonly Extra[] =>
+  deductions.flatMap((row) =>
     row.deduction_def_id === null
       ? [
           {
@@ -56,8 +50,7 @@ const givenIn = ({
           },
         ]
       : []
-  ),
-});
+  );
 
-export type { Extra, Given };
-export { givenIn };
+export type { ChangePayment, Extra };
+export { extrasIn, ownMonths };

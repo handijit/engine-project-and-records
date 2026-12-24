@@ -33,7 +33,6 @@ const openWall = (more: Values = {}, periodEnd = "2026-10-31") => {
     contract: contract.id,
     template: "public_2025",
   });
-  site.call("contract.confirmDeductions", { contract: contract.id });
   site.call("contract.saveCoefficients", {
     contract: contract.id,
     rows: [{ symbol: "a", index_name: "Endeks", coef: six(1) }],
@@ -76,13 +75,27 @@ const inDialog = async () => within(await screen.findByRole("dialog"));
 const openTab = async (name: string): Promise<void> => {
   fireEvent.click(await screen.findByRole("tab", { name }));
 };
+const APPROVE = "Onayla ve yazdır";
+/** Approves the open payment and closes the report that comes up to be printed. */
+const approve = async (): Promise<void> => {
+  await click(APPROVE);
+  const asked = await inDialog();
+  asked.getByText(/onayı geri alınamaz/);
+  fireEvent.click(asked.getByRole("button", { name: APPROVE }));
+  await screen.findByText("Hakediş onaylandı.");
+  fireEvent.click(
+    (await inDialog()).getAllByRole("button", {
+      name: "Kapat",
+    })[0] as HTMLElement
+  );
+};
 const write = async (label: RegExp, value: string): Promise<void> => {
   fireEvent.change((await inDialog()).getByLabelText(label), {
     target: { value },
   });
 };
 
-it("makes the month's payment: indices, calculation, approval, report", async () => {
+it("makes the month's payment: indices, the rates asked once, approval, report", async () => {
   const { site, contract, line } = openWall();
   measure(site, contract, line, "2026-11-20", 100);
   await openProgram("Hakedişler", { site });
@@ -92,6 +105,9 @@ it("makes the month's payment: indices, calculation, approval, report", async ()
   await screen.findByText(/3\. hakediş; dönem 01\.11\.2026/);
   await click("Devam et");
   await screen.findByText(/Endeksi yazılmamış: Endeks 11\.2026/);
+  expect(
+    screen.getByRole("button", { name: APPROVE }).getAttribute("aria-disabled")
+  ).toBe("true");
   await click("Endeksleri yaz");
   await click("Kaydet");
   await screen.findByText("Endeksin değerini yazın.");
@@ -100,11 +116,10 @@ it("makes the month's payment: indices, calculation, approval, report", async ()
   await waitFor(() => {
     expect(screen.queryByText(/Endeksi yazılmamış/)).toBeNull();
   });
-  await click("Hesapla");
-  await click("Onayla");
-  const dialog = await inDialog();
-  dialog.getByText(/onayı geri alınamaz/);
-  fireEvent.click(dialog.getByRole("button", { name: "Onayla" }));
+  await click(APPROVE);
+  await screen.findByText(/^Damga vergisi: %0,948; .*bir daha sorulmaz\.$/);
+  await click("Vazgeç");
+  await approve();
   await screen.findByRole("button", { name: "Raporu yazdır" });
   // 100 m² × 1.000 TL, and a tenth of it × 0,90 for the prices.
   expect(sheetOf(site)).toMatchObject({
@@ -119,7 +134,7 @@ it("makes the month's payment: indices, calculation, approval, report", async ()
   await screen.findByText("Tuğla duvar");
 });
 
-it("adds a deduction and gives one back, shown before it is worked out", async () => {
+it("adds a deduction and gives one back, each kept at once", async () => {
   const { site, contract, line } = openWall({ price_escalation: false });
   measure(site, contract, line, "2026-11-10", 100);
   const first = site.add("payment.payment", {
@@ -137,7 +152,7 @@ it("adds a deduction and gives one back, shown before it is worked out", async (
       },
     ],
   });
-  site.call("payment.approve", { id: first.id });
+  site.call("payment.approve", { id: first.id, isDeductionsConfirmed: true });
   measure(site, contract, line, "2026-11-20", 50);
   site.add("payment.payment", {
     contract: contract.id,
@@ -181,11 +196,7 @@ it("adds a deduction and gives one back, shown before it is worked out", async (
   fireEvent.keyDown(screen.getByRole("textbox", { name: "Tutar" }), {
     key: "Escape",
   });
-  await openTab("Özet");
-  await screen.findByText("Değişiklikler kaydedilmedi");
-  expect(sheetOf(site).payment.status).toBe("draft");
-  await click("Hesapla");
-  await screen.findByRole("button", { name: "Onayla" });
+  expect(sheetOf(site).payment.status).toBe("calculated");
   expect(sheetOf(site).deductions).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -232,22 +243,22 @@ it("puts a month off and spreads the work over the months", async () => {
   await screen.findByText(/Ayların toplamı .*10\.000,00.* fazla/);
   await write(/11\.2026/, "30000");
   await click("Uygula");
-  await click("Hesapla");
-  await screen.findByRole("button", { name: "Onayla" });
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
   expect(sheetOf(site).escalation).toMatchObject([
     { work_month: "2026-10", work_amount: lira(70_000), amount: lira(6_300) },
     { work_month: "2026-11", status: "deferred", amount: null },
   ]);
 });
 
-it("says when a payment is out of date and writes an objection to it", async () => {
+it("brings a payment up to date and writes an objection to it", async () => {
   const { site, contract, line } = openWall({ price_escalation: false });
   measure(site, contract, line, "2026-11-10", 100);
   const { id } = site.add("payment.payment", {
     contract: contract.id,
     period_end: "2026-11-30",
   });
-  site.call("payment.calculate", { id });
   measure(site, contract, line, "2026-11-12", 10);
   await openProgram("Sözleşmeler", { site });
   fireEvent.click(await screen.findByText("Okul binası"));
@@ -256,11 +267,9 @@ it("says when a payment is out of date and writes an objection to it", async () 
   await screen.findByText("Programdan önceki hakedişler");
   expect(screen.queryByRole("button", { name: "Yeni hakediş" })).toBeNull();
   const table = await screen.findByRole("table", { name: "Hakedişler" });
-  fireEvent.click(await within(table).findByText("Hesaplandı"));
-  await screen.findByText(/^Hesaplandıktan sonra/);
-  await click("Yeniden hesapla");
-  await screen.findByRole("button", { name: "Onayla" });
-  expect(sheetOf(site).totals.e).toBe(lira(110_000));
+  fireEvent.click(await within(table).findByText("Onay bekliyor"));
+  await screen.findByRole("button", { name: APPROVE });
+  expect(lastOf(site)).toMatchObject({ e: lira(110_000) });
   await openTab("İtirazlar");
   await click("İtirazım var");
   await write(/İtiraz edilen kalem/, "Tuğla duvar metrajı");
@@ -271,13 +280,10 @@ it("says when a payment is out of date and writes an objection to it", async () 
   await screen.findByRole("button", { name: "Dilekçeyi yazdır" });
   await screen.findByText(/itiraz sonuç bekliyor/);
   // The sentence goes into the report with the approval; a later petition is written by hand.
-  await click("Onayla");
-  await within(await screen.findByRole("dialog")).findByText(
-    /Rapora ihtirazi kayıt cümlesi girer/
-  );
-  fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "Onayla" })
-  );
+  await click(APPROVE);
+  await screen.findByText(/Rapora ihtirazi kayıt cümlesi girer/);
+  await click("Vazgeç");
+  await approve();
   await click("İtiraz yaz");
   expect(screen.queryByText("Onaylı rapor değişmez")).toBeNull();
   await write(/İtiraz edilen kalem/, "Kesinti tutarı");
@@ -306,7 +312,6 @@ it("keeps a petition once it is printed, and writes another in its place", async
     contract: contract.id,
     period_end: "2026-11-30",
   });
-  site.call("payment.calculate", { id });
   site.add("payment.objection", {
     payment: id,
     petition_on: "2026-12-01",
@@ -367,7 +372,7 @@ it("leads to the payment that is not finished yet", async () => {
   await screen.findByText("Bu sözleşmenin bitmemiş bir hakedişi var");
   expect(screen.queryByLabelText(/Dönem sonu/)).toBeNull();
   await click("Bitmemiş hakedişi aç");
-  await screen.findByRole("button", { name: "Hesapla" });
+  await screen.findByRole("button", { name: APPROVE });
   expect(site.list("payment.payment").total).toBe(2);
 });
 

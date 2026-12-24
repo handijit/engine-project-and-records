@@ -92,6 +92,7 @@ type WorkedPayment = PaymentResult & {
   readonly ledger: readonly LedgerLine[];
   readonly checks: readonly PaymentCheck[];
   readonly missing: readonly MissingIndex[];
+  readonly unconfirmed: readonly DeductionTerm[];
 };
 
 type World = Pick<ConstructionWorld, "data" | "record">;
@@ -305,6 +306,12 @@ const some = (names: readonly string[]): string =>
     ? `${names.slice(0, 3).join(", ")} ve ${String(names.length - 3)} kalem daha`
     : names.join(", ");
 
+/** The deductions whose rates nobody has looked at and confirmed yet. */
+const unconfirmedIn = (
+  deductions: readonly DeductionTerm[]
+): readonly DeductionTerm[] =>
+  deductions.filter(({ confirmed_at }) => confirmed_at === null);
+
 /** What to look at in a payment that is not about its price difference. */
 const checksOf = (
   world: World,
@@ -348,16 +355,6 @@ const checksOf = (
     "weights",
     () =>
       `Ödeme yüzdelerinin toplamı %${(weight / 10_000).toLocaleString("tr-TR", { maximumFractionDigits: 4 })}; %100 olmalı.`
-  );
-  const waiting = deductions.filter(
-    ({ confirmed_at }) => confirmed_at === null
-  );
-  say(
-    waiting.length > 0,
-    "error",
-    "deductions",
-    () =>
-      `Kesinti oranları onaylanmadı: ${waiting.map(({ label }) => label).join(", ")}. Sözleşmenin özetinde bakıp onaylayın.`
   );
   say(
     deductions.length === 0,
@@ -417,7 +414,7 @@ const checksOf = (
       .map(({ amount }) => amount)
   );
   say(
-    due > totals.a,
+    due > Math.max(totals.a, 0),
     "warning",
     "schedule",
     () =>
@@ -438,6 +435,14 @@ const checksOf = (
     "warning",
     "payable",
     () => "Kesintiler tahakkuktan fazla; ödenecek tutar eksi."
+  );
+  const waiting = unconfirmedIn(deductions);
+  say(
+    waiting.length > 0,
+    "warning",
+    "deductions",
+    () =>
+      `Bu oranlar ilk kez kullanılıyor: ${waiting.map(({ label }) => label).join(", ")}. Hakedişi onaylarken bir kez sorulur.`
   );
   return checks;
 };
@@ -635,6 +640,14 @@ const workPayment = (
       refund_of,
     })),
   ];
+  const labels = amounts.map(({ label }) => label);
+  const twice = labels.filter((label, at) => labels.indexOf(label) !== at);
+  if (twice.length > 0)
+    checks.push({
+      level: "error",
+      code: "sameDeduction",
+      text: `Aynı adla iki kesinti var: ${some(twice)}. Bu hakedişe eklediğinizi çıkarıp başka adla yazın.`,
+    });
   const h = sum(amounts.map(({ amount }) => amount));
   const all = { ...totals, h, payable: totals.g - h };
   return {
@@ -644,6 +657,7 @@ const workPayment = (
     deductions: amounts,
     ledger,
     missing,
+    unconfirmed: unconfirmedIn(deductions),
     checks: [
       ...checks,
       ...checksOf(world, {
@@ -658,12 +672,40 @@ const workPayment = (
   };
 };
 
+/** What stops a payment's approval; the first of it. */
+const stopOf = ({
+  checks,
+}: Pick<WorkedPayment, "checks">): PaymentCheck | undefined =>
+  checks.find(({ level }) => level === "error");
+
+/** Where a payment that is not approved stands: a draft while something stops it. */
+const stateOf = (worked: WorkedPayment): "calculated" | "draft" =>
+  stopOf(worked) === undefined ? "calculated" : "draft";
+
+const NOTHING: PaymentTotals = {
+  a: 0,
+  b: 0,
+  c: 0,
+  d: 0,
+  e: 0,
+  f: 0,
+  g: 0,
+  h: 0,
+  payable: 0,
+};
+/** What is kept of a payment: only what the user said of it while something stops it. */
+const keepable = (worked: WorkedPayment): PaymentResult =>
+  stateOf(worked) === "draft"
+    ? { ...worked, lines: [], totals: NOTHING }
+    : worked;
+
 /** Keeps what a payment came to, over what was kept of it. */
 const keepPayment = (
   { data }: Pick<World, "data">,
   { id, version }: Pick<Payment, "id" | "version">,
-  { deductions, escalation, lines, totals }: PaymentResult
+  worked: WorkedPayment
 ): void => {
+  const { deductions, escalation, lines, totals } = keepable(worked);
   const parent = { payment_id: id };
   replaceChildren(
     data,
@@ -696,7 +738,7 @@ const keepPayment = (
     g_amount: totals.g,
     h_amount: totals.h,
     payable_amount: totals.payable,
-    status: "calculated",
+    status: stateOf(worked),
   });
 };
 
@@ -704,7 +746,7 @@ const keepPayment = (
 const isCurrent = (
   world: Pick<World, "data">,
   payment: Payment,
-  { deductions, escalation, lines, totals }: PaymentResult
+  worked: WorkedPayment
 ): boolean => {
   const text = (result: PaymentResult): string =>
     JSON.stringify([
@@ -727,9 +769,18 @@ const isCurrent = (
       result.deductions.map((row) => [row.label, row.rate, row.amount]),
     ]);
   return (
+    payment.status === stateOf(worked) &&
     text({ totals: payment, ...keptOf(world, payment.id) }) ===
-    text({ totals, lines, escalation, deductions })
+      text(keepable(worked))
   );
+};
+
+/** Works an open payment out of what is there now and keeps it, when it is not kept so already. */
+const refreshPayment = (world: World, id: string): WorkedPayment => {
+  const payment = needPayment(world, id);
+  const worked = workPayment(world, payment, givenOf(keptOf(world, id)));
+  if (!isCurrent(world, payment, worked)) keepPayment(world, payment, worked);
+  return worked;
 };
 
 export type { Given, Payment, PaymentResult, WorkedPayment };
@@ -741,7 +792,11 @@ export {
   keptOf,
   lastPayment,
   needPayment,
+  NOTHING,
+  refreshPayment,
   some,
+  stateOf,
+  stopOf,
   termsOf,
   totalsIn,
   withheldOf,

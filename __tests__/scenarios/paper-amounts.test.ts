@@ -58,13 +58,11 @@ it("quantity × unit price is the amount on every paper of a payment with VAT", 
     contract: contract.id,
     template: "public_2025",
   });
-  site.call("contract.confirmDeductions", { contract: contract.id });
   const pay = (more: Values): string => {
     const { id } = site.add("payment.payment", {
       contract: contract.id,
       ...more,
     });
-    site.call("payment.calculate", { id });
     return id;
   };
   const print = (output: string, record: string): string =>
@@ -75,7 +73,7 @@ it("quantity × unit price is the amount on every paper of a payment with VAT", 
   expectAmounts(print("work-done-list", first), [4, 5, 8]);
   // The first payment's period is all there is: it holds for the period too.
   expectAmounts(print("work-done-list", first), [3, 5, 7]);
-  site.call("payment.approve", { id: first });
+  site.call("payment.approve", { id: first, isDeductionsConfirmed: true });
   measure("2026-07-20", 0.41);
   const last = pay({ period_end: "2026-07-31", kind: "final" });
   expectAmounts(print("work-done-list", last), [4, 5, 8]);

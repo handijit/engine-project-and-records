@@ -28,7 +28,7 @@ it("prints the company's note, keeps the signatures and leaves an approved payme
   note("Bankamız: Örnek Bank");
   expect(paper()).toContain("Bankamız: Örnek Bank");
   expect(paper()).toContain("Düzenleyen");
-  site.call("payment.approve", { id: payment.id });
+  site.call("payment.approve", { id: payment.id, isDeductionsConfirmed: true });
   note("Yeni not");
   expect(paper()).toContain("Bankamız: Örnek Bank");
   expect(paper()).not.toContain("Yeni not");

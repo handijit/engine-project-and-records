@@ -7,10 +7,13 @@ const PAYMENT_KINDS = Object.freeze([
 ] as const);
 type PaymentKind = (typeof PAYMENT_KINDS)[number]["value"];
 
-/** Where a payment stands: an approved one never changes again. */
+/**
+ * Where a payment stands: a draft has something to put right before it can be approved, an approved
+ * one never changes again.
+ */
 const PAYMENT_STATES = Object.freeze([
-  { value: "draft", label: "Taslak" },
-  { value: "calculated", label: "Hesaplandı" },
+  { value: "draft", label: "Eksiği var" },
+  { value: "calculated", label: "Onay bekliyor" },
   { value: "approved", label: "Onaylı" },
 ] as const);
 type PaymentState = (typeof PAYMENT_STATES)[number]["value"];

@@ -24,11 +24,13 @@ import { openObjectionSql } from "../objection";
 import { registerPaymentOutputs } from "../outputs/payment";
 import {
   givenOf,
-  isCurrent,
   keepPayment,
   keptOf,
   lastPayment,
   needPayment,
+  NOTHING,
+  refreshPayment,
+  stopOf,
   withheldOf,
   workPayment,
 } from "../payment";
@@ -52,12 +54,9 @@ const openPayment = (
       .get(contract) as { id: string } | undefined
   )?.id ?? null;
 
-/** A payment nothing is worked out of yet. */
-const NOTHING = Object.fromEntries(
-  ["a", "b", "c", "d", "e", "f", "g", "h", "payable"].map((name) => [
-    `${name}_amount`,
-    0,
-  ])
+/** The columns of a payment nothing is worked out of yet. */
+const EMPTY = Object.fromEntries(
+  Object.entries(NOTHING).map(([name, amount]) => [`${name}_amount`, amount])
 );
 
 /** The number and the first day of a contract's next payment. */
@@ -126,28 +125,22 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
           "period_end"
         );
       const kind = value("kind") as string;
-      const said = {
+      return {
+        ...(previous === null ? EMPTY : {}),
         kind,
         // The final payment takes back all that is left of the advance anyway.
         is_last_interim:
           kind === "interim" && value("is_last_interim") === true ? 1 : 0,
         period_end,
-      };
-      return {
-        ...(previous === null ? NOTHING : {}),
-        ...said,
         contract_id: contract.id,
         no: next.no,
         period_start: next.period_start,
-        // What was worked out is of the period it was worked out for.
-        status:
-          previous !== null &&
-          previous["kind"] === said.kind &&
-          previous["is_last_interim"] === (said.is_last_interim === 1) &&
-          previous["period_end"] === period_end
-            ? previous["status"]
-            : "draft",
+        status: previous?.["status"] ?? "draft",
       };
+    },
+    // It opens worked out, and is worked out again for another period.
+    saved: (id) => {
+      refreshPayment(world, id);
     },
     canRemove: ({ contract, id, status }) => {
       if (status === "approved") throw paymentFinal();
@@ -162,7 +155,7 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
         throw constructionError(
           "CONFLICT",
           printed === 1
-            ? "Bu hakedişin itiraz dilekçesi basıldı; hakediş silinemez, değiştirip yeniden hesaplayın."
+            ? "Bu hakedişin itiraz dilekçesi basıldı; hakediş silinemez, dönemini ya da kesintilerini değiştirin."
             : "Bu hakedişe itiraz yazılmış; önce itirazı silin."
         );
     },
@@ -214,7 +207,7 @@ const objectionRecord = (world: ConstructionWorld): RecordService => {
       if (payment.is_opening || payment.status === "draft")
         throw constructionError(
           "WRONG_STATUS",
-          "İtiraz, hesaplanmış bir hakedişe yazılır."
+          "Önce hakedişin kontrol listesindeki eksikleri tamamlayın."
         );
       const replaces = value("replaces") as string | null;
       if (previous === null && replaces !== null) {
@@ -271,14 +264,19 @@ const objectionRecord = (world: ConstructionWorld): RecordService => {
 
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/u);
 const one = z.object({ id: z.string() });
-const given = z.object({
+/**
+ * What changes in a payment beside its period: a month's or an entered amount's own part over what
+ * is kept of it, the deductions of the payment alone whole.
+ */
+const change = z.object({
+  id: z.string(),
   months: z
     .array(
       z.object({
         month,
-        index_month: month,
-        work: z.number().int().nullable(),
-        is_deferred: z.boolean(),
+        index_month: month.optional(),
+        work: z.number().int().nullable().optional(),
+        is_deferred: z.boolean().optional(),
       })
     )
     .default([]),
@@ -296,8 +294,33 @@ const given = z.object({
       })
     )
     .max(50)
-    .default([]),
+    .optional(),
 });
+
+/** What is said of a payment, with a change over it. */
+const changed = (
+  kept: Given,
+  { entered, extras, months }: z.infer<typeof change>
+): Given => {
+  const monthsKept = new Map(kept.months.map((row) => [row.month, row]));
+  for (const { month: of, ...said } of months) {
+    const row = monthsKept.get(of);
+    monthsKept.set(of, {
+      month: of,
+      index_month: said.index_month ?? row?.index_month ?? of,
+      work: said.work === undefined ? (row?.work ?? null) : said.work,
+      is_deferred: said.is_deferred ?? row?.is_deferred ?? false,
+    });
+  }
+  const amounts = new Map(
+    [...kept.entered, ...entered].map((row) => [row.deduction, row])
+  );
+  return {
+    months: [...monthsKept.values()],
+    entered: [...amounts.values()],
+    extras: extras ?? kept.extras,
+  };
+};
 
 /** Refuses what the user wrote beside the measurements when it cannot be. */
 const checkGiven = (
@@ -337,6 +360,7 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
   const payments = createStore(data, CONSTRUCTION_TABLE.payment);
   const measurements = createStore(data, CONSTRUCTION_TABLE.measurement);
   const objections = createStore(data, CONSTRUCTION_TABLE.objection);
+  const deductions = createStore(data, CONSTRUCTION_TABLE.deduction_def);
   const openObjections = data.db.prepare(
     `SELECT o.id AS id, o.version AS version FROM construction_objection o
       WHERE o.payment_id = ? AND ${openObjectionSql("o")}`
@@ -355,22 +379,41 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
         }),
       }),
       "payment.sheet": operation({
-        input: one.extend({ given: given.optional() }),
-        run: ({ id, given: typed }) => sheetOf(world, id, typed),
+        input: one,
+        run: ({ id }) => sheetOf(world, id),
       }),
+      /**
+       * Keeps an open payment as it comes out now, when what it is worked out of has changed since
+       * (a measurement, an index, the contract): no step of the user's, so none to undo.
+       */
+      "payment.refresh": operation({
+        input: one,
+        write: true,
+        run: ({ id }) => {
+          const { contract, status } = needPayment(world, id);
+          if (status === "approved") throw paymentFinal();
+          needOpen(world, contract);
+          refreshPayment(world, id);
+          return sheetOf(world, id);
+        },
+      }),
+      /** Changes what is said of a payment and works it out again; answers its sheet. */
       "payment.calculate": operation({
-        input: one.extend(given.shape),
-        undo: "Hakediş hesaplandı",
-        run: ({ id, ...said }) => {
+        input: change,
+        undo: "Hakediş değiştirildi",
+        run: ({ id, ...input }) => {
           const payment = needPayment(world, id);
           if (payment.status === "approved") throw paymentFinal();
           needOpen(world, payment.contract);
+          const said = changed(givenOf(keptOf(world, id)), { id, ...input });
           const worked = workPayment(world, payment, said);
+          const isSpread = input.months.some(({ work }) => work != null);
           const works = said.months.map(({ work }) => work);
           const own = worked.escalation.filter(
             ({ settles_id }) => settles_id === null
           );
           if (
+            isSpread &&
             own.length > 0 &&
             works.length === own.length &&
             works.every((work) => work !== null) &&
@@ -391,41 +434,51 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
               deduction_def_id === null ? [] : [label]
             )
           );
-          const stop = worked.checks.find(({ level }) => level === "error");
-          if (stop !== undefined)
-            throw constructionError("INVALID", stop.text, undefined, {
-              reason: stop.code,
-            });
           keepPayment(world, payment, worked);
-          return {};
+          return sheetOf(world, id);
         },
       }),
-      /** Closes a payment for good: its measurements are paid and its papers kept as they are. */
+      /**
+       * Closes a payment for good: worked out as it is now, its measurements paid and its papers
+       * kept as they are. A rate used for the first time is confirmed with it.
+       */
       "payment.approve": operation({
-        input: one,
+        input: one.extend({
+          /** What the user was shown to be paid; another amount now is not approved unseen. */
+          payable: z.number().int().optional(),
+          /** The user looked at the rates nobody had confirmed. */
+          isDeductionsConfirmed: z.boolean().default(false),
+        }),
         write: true,
-        run: ({ id }) => {
+        run: ({ id, isDeductionsConfirmed, payable }) => {
+          const { contract, status } = needPayment(world, id);
+          if (status === "approved") throw paymentFinal();
+          needOpen(world, contract);
+          const worked = refreshPayment(world, id);
           const payment = needPayment(world, id);
-          if (payment.status === "approved") throw paymentFinal();
-          needOpen(world, payment.contract);
-          if (payment.status === "draft")
-            throw constructionError(
-              "WRONG_STATUS",
-              "Önce hakedişi hesaplayın."
-            );
-          const worked = workPayment(
-            world,
-            payment,
-            givenOf(keptOf(world, id))
-          );
-          if (
-            !isCurrent(world, payment, worked) ||
-            worked.checks.some(({ level }) => level === "error")
-          )
+          const stop = stopOf(worked);
+          if (stop !== undefined)
+            throw constructionError("BLOCKED", stop.text, undefined, {
+              reason: stop.code,
+            });
+          if (payable !== undefined && payable !== worked.totals.payable)
             throw constructionError(
               "BLOCKED",
-              "Hesaplandıktan sonra ataşman, sözleşme ya da endeks değişti; hakedişi yeniden hesaplayın."
+              "Ödenecek tutar değişti; yeni tutara bakıp onaylayın."
             );
+          if (worked.unconfirmed.length > 0 && !isDeductionsConfirmed)
+            throw constructionError(
+              "BLOCKED",
+              "Kesinti oranları ilk kez kullanılıyor; oranlara bakıp onaylayın.",
+              undefined,
+              { reason: "deductions" }
+            );
+          for (const row of worked.unconfirmed) {
+            const { version } = deductions.require(row.id);
+            deductions.update(row.id, version as number, {
+              confirmed_at: clock.now(),
+            });
+          }
           for (const { measurements: entries } of worked.ledger)
             for (const entry of entries) {
               if (entry.is_paid) continue;

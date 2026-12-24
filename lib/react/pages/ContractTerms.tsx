@@ -37,7 +37,7 @@ import {
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { act, labelIn, moneyText, rateText, ratioText } from "../kit";
+import { labelIn, moneyText, rateText, ratioText } from "../kit";
 import { useRecordColumns } from "../parts/cells";
 import { DraftSheet } from "../parts/draft-sheet";
 import { pickColumns } from "../parts/pick-file";
@@ -100,7 +100,7 @@ const TemplateDialog = ({
           toast.success(
             added === 0
               ? "Eklenecek kesinti yok."
-              : `${String(added)} kesinti eklendi; oranları onaylayın.`
+              : `${String(added)} kesinti eklendi.`
           );
           onApplied();
         }
@@ -153,12 +153,6 @@ const DeductionsCard = ({
     close();
     load.reload();
   };
-  const confirm = (): Promise<void> =>
-    act(async () => {
-      await call("contract.confirmDeductions", { contract: contract.id });
-      toast.success("Kesinti oranları onaylandı.");
-      load.reload();
-    });
   const columns = useRecordColumns<DeductionRow>({
     record: "deduction",
     canWrite: !isReadOnly,
@@ -196,7 +190,7 @@ const DeductionsCard = ({
         label: "Durum",
         render: (row) => (
           <StatusBadge tone={row.is_confirmed ? "success" : "warning"}>
-            {row.is_confirmed ? "Onaylandı" : "Onay bekliyor"}
+            {row.is_confirmed ? "Onaylandı" : "Öneri"}
           </StatusBadge>
         ),
       },
@@ -243,23 +237,14 @@ const DeductionsCard = ({
                 >
                   Kesinti ekle
                 </WriteButton>
-                {waiting > 0 && (
-                  <WriteButton
-                    type="button"
-                    variant={UIVariant.PRIMARY}
-                    size={UISize.SMALL}
-                    onClick={() => void confirm()}
-                  >
-                    Oranları onayla
-                  </WriteButton>
-                )}
               </span>
             ),
           })}
       {...(waiting === 0
         ? {}
         : {
-            footer: `${String(waiting)} oran onay bekliyor; sözleşmenizle karşılaştırıp onaylayın.`,
+            footer:
+              "“Öneri” yazan oranları sözleşmenizle karşılaştırın; ilk hakedişi onaylarken bir kez sorulur.",
           })}
     >
       <PatternState

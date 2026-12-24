@@ -24,7 +24,7 @@ import { needContract } from "../contract";
 import { contractLines } from "../contract-lines";
 import type { Contract } from "../contract";
 import { openObjectionSql } from "../objection";
-import { needPayment, termsOf } from "../payment";
+import { needPayment, stopOf, termsOf } from "../payment";
 import { sheetOf } from "../payment-sheet";
 import type { ConstructionWorld } from "../world";
 import { headOf, nameOf, signsOf, upper } from "./signs";
@@ -97,11 +97,14 @@ const registerPaymentOutputs = (
       contractorLabel: isSub ? "Taşeron" : "Yüklenici",
     };
   };
-  /** The payment once it is worked out: a draft has nothing to print. */
+  /** The payment once nothing stops it: one with a gap has no paper. */
   const ready = (id: string): PaymentSheet => {
     const sheet = sheetOf(world, id);
-    if (sheet.payment.status === "draft")
-      throw constructionError("WRONG_STATUS", "Önce hakedişi hesaplayın.");
+    const stop = stopOf(sheet);
+    if (stop !== undefined)
+      throw constructionError("WRONG_STATUS", stop.text, undefined, {
+        reason: stop.code,
+      });
     return sheet;
   };
   /**

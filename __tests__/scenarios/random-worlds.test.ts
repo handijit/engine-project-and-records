@@ -102,7 +102,6 @@ const setup = (): World => {
     [whole, "private"],
   ] as const) {
     host.call("contract.applyDeductionTemplate", { contract, template });
-    host.call("contract.confirmDeductions", { contract });
   }
   host.call("contract.saveCoefficients", {
     contract: main.id,
@@ -263,7 +262,10 @@ const STEPS: Readonly<Record<string, Step>> = {
     const row = pick(openOf(world), at(draws, 0));
     return row === undefined
       ? "none"
-      : ask(world, "payment.approve", { id: row.id });
+      : ask(world, "payment.approve", {
+          id: row.id,
+          isDeductionsConfirmed: true,
+        });
   },
   drop: (world, draws) => {
     const row = pick(openOf(world), at(draws, 0));

@@ -64,7 +64,7 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
     group: status === "draft" ? "draft" : "approval",
     id,
     title: name,
-    text: `${String(no)}. hakediş ${status === "draft" ? "hesaplanmadı" : "onay bekliyor"}`,
+    text: `${String(no)}. hakediş ${status === "draft" ? "tamamlanmayı bekliyor" : "onay bekliyor"}`,
     tone: status === "draft" ? "info" : "warning",
   }));
   const measurements = (
@@ -137,7 +137,7 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
       due: count("due"),
       review: count("review"),
       returned: count("returned"),
-      approval: count("approval"),
+      approval: count("approval") + count("draft"),
     },
     items: items.toSorted((a, b) => rank[a.tone] - rank[b.tone]),
   };

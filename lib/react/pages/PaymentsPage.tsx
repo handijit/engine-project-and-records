@@ -164,10 +164,9 @@ const TABS: readonly {
   readonly label: string;
   readonly none: string;
 }[] = [
-  { id: "draft", label: "Taslak", none: "Taslak hakediş yok." },
   {
-    id: "calculated",
-    label: "Hesaplandı",
+    id: "waiting",
+    label: "Onay bekleyen",
     none: "Onay bekleyen hakediş yok.",
   },
   { id: "approved", label: "Onaylı", none: "Onaylı hakediş yok." },
@@ -197,12 +196,18 @@ const PaymentsPage = ({
         tabs={TABS.map(({ id, label, none }) => ({
           id,
           label,
-          ...(id === "all" ? {} : { filters: { status: [id] } }),
+          ...(id === "all"
+            ? {}
+            : {
+                filters: {
+                  status: id === "waiting" ? ["draft", "calculated"] : [id],
+                },
+              }),
           empty: {
             title: none,
             description:
               "Sözleşmeyi ve dönemin son gününü seçersiniz; tutarlar onaylı ataşmanlardan hesaplanır.",
-            ...(id === "draft" || id === "all" ? { action: add } : {}),
+            ...(id === "waiting" || id === "all" ? { action: add } : {}),
           },
         }))}
         panels={[{ id: "rules", label: "Kurallar", content: <PaymentRules /> }]}

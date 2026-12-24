@@ -16,40 +16,30 @@ import {
   keptOf,
   needPayment,
   some,
+  stateOf,
   totalsIn,
   withheldOf,
   workPayment,
 } from "./payment";
-import type { Given } from "./payment";
 import { subCompareOf } from "./follow";
 import type { ConstructionWorld } from "./world";
 
 /**
- * A payment as its page and its papers read it: an approved one as it was kept, another as it was
- * worked out last with what stands in its way now, a draft as it would come out.
+ * A payment as its page and its papers read it: an approved one as it was kept, another as it
+ * comes out now, with what stands in its way.
  */
 const sheetOf = (
   world: Pick<ConstructionWorld, "data" | "record">,
-  id: string,
-  /** What the user is writing now, not kept yet: the payment as it would come out with it. */
-  typed?: Given
+  id: string
 ): PaymentSheet => {
   const payment = needPayment(world, id);
   const contract = needContract(world, payment.contract);
   const kept = keptOf(world, id);
-  const isFinal = payment.status === "approved";
-  const worked = isFinal
-    ? null
-    : workPayment(world, payment, typed ?? givenOf(kept));
-  const isStale =
-    worked !== null &&
-    typed === undefined &&
-    payment.status === "calculated" &&
-    !isCurrent(world, payment, worked);
-  const shown =
-    worked !== null && (payment.status === "draft" || typed !== undefined)
-      ? worked
-      : { ...kept, totals: totalsIn(payment) };
+  const worked =
+    payment.status === "approved"
+      ? null
+      : workPayment(world, payment, givenOf(kept));
+  const shown = worked ?? { ...kept, totals: totalsIn(payment) };
   const line = world.record(CONTRACT_LINE.id);
   // The main contract's lines this subcontract and the others are past together.
   const past =
@@ -60,7 +50,8 @@ const sheetOf = (
             over > 0 && subs.some((sub) => sub.contract === contract.id)
         );
   return {
-    payment,
+    payment:
+      worked === null ? payment : { ...payment, status: stateOf(worked) },
     totals: shown.totals,
     lines: shown.lines.map((row) => {
       const of = line.get(row.contract_line_id) as RecordServiceRow &
@@ -90,15 +81,6 @@ const sheetOf = (
     escalation: shown.escalation,
     deductions: shown.deductions,
     checks: [
-      ...(isStale
-        ? [
-            {
-              level: "error" as const,
-              code: "stale",
-              text: "Hesaplandıktan sonra ataşman, sözleşme ya da endeks değişti; yeniden hesaplayın.",
-            },
-          ]
-        : []),
       ...(worked?.checks ?? []),
       ...(past.length > 0
         ? [
@@ -111,7 +93,12 @@ const sheetOf = (
         : []),
     ],
     missing: worked?.missing ?? [],
-    withheld: isFinal ? [] : withheldOf(world, contract.id),
+    unconfirmed: (worked?.unconfirmed ?? []).map(({ label, rate }) => ({
+      label,
+      rate,
+    })),
+    is_stale: worked !== null && !isCurrent(world, payment, worked),
+    withheld: worked === null ? [] : withheldOf(world, contract.id),
   };
 };
 

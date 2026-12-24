@@ -76,12 +76,15 @@ describe("the sample (engine document section 10)", { timeout: 60_000 }, () => {
         base_index_month: "03.2026",
       },
     ]);
-    for (const { amount, id, line_total } of rows) {
+    for (const { amount, id, kind, line_total } of rows) {
       expect(line_total).toBe(amount);
       const taken = site.list("contract.deduction", {
         filters: { contract: [id] },
       }).rows;
-      expect(taken.every(({ is_confirmed }) => is_confirmed)).toBe(true);
+      // The electric works' first payment, which confirms its rates, is the user's to make.
+      expect(new Set(taken.map(({ is_confirmed }) => is_confirmed))).toEqual(
+        new Set([kind === "unit_price"])
+      );
     }
     const { schedule } = site.call<{
       schedule: { planned_amount: number }[];

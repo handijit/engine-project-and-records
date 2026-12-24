@@ -254,6 +254,7 @@ type PaymentLine = Pick<
 
 /** A payment whole, as its page and its papers read it. */
 type PaymentSheet = {
+  /** Its record; an open one's status is of the sheet, not of what was kept last. */
   readonly payment: PaymentRow;
   readonly totals: PaymentTotals;
   readonly lines: readonly PaymentLine[];
@@ -261,6 +262,13 @@ type PaymentSheet = {
   readonly deductions: readonly DeductionAmount[];
   readonly checks: readonly PaymentCheck[];
   readonly missing: readonly MissingIndex[];
+  /** The contract's deductions nobody has confirmed yet: the approval asks for them once. */
+  readonly unconfirmed: readonly {
+    readonly label: string;
+    readonly rate: number | null;
+  }[];
+  /** What is kept of an open payment is older than this sheet (`payment.refresh`). */
+  readonly is_stale: boolean;
   /** What each deduction still keeps back; a refund is out of it. */
   readonly withheld: readonly {
     readonly label: string;

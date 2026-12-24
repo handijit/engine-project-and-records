@@ -33,7 +33,6 @@ const CONSTRUCTION_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "contract.terms": "read",
     "contract.status": "write",
     "contract.applyDeductionTemplate": "write",
-    "contract.confirmDeductions": "write",
     "contract.saveCoefficients": "write",
     "contract.saveSchedule": "write",
     "contract.opening": "read",
@@ -45,6 +44,7 @@ const CONSTRUCTION_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "ledger.build": "read",
     "payment.next": "read",
     "payment.sheet": "read",
+    "payment.refresh": "write",
     "payment.calculate": "write",
     "payment.approve": "write",
     // Keeps what was printed, as every print does: a read-only program prints too.

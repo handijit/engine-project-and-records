@@ -56,7 +56,6 @@ it(
         contract: contract.id,
         template: "public_2025",
       });
-      site.call("contract.confirmDeductions", { contract: contract.id });
       site.call("contract.saveCoefficients", {
         contract: contract.id,
         rows: [{ symbol: "a", index_name: "Endeks", coef: 1_000_000 }],
@@ -180,7 +179,10 @@ it(
       expect(sheetOf().lines).toEqual(once.lines);
       expect(sheetOf().deductions).toEqual(once.deductions);
       timed(`${month}: approved`, 5_000, () =>
-        site.call("payment.approve", { id: payment.id })
+        site.call("payment.approve", {
+          id: payment.id,
+          isDeductionsConfirmed: true,
+        })
       );
     }
 

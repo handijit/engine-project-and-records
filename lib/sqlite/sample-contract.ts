@@ -99,7 +99,6 @@ const sampleContracts: (
     contract: main,
     template: "public_2025",
   });
-  call("contract.confirmDeductions", { contract: main });
   call("contract.saveCoefficients", {
     contract: main,
     rows: [
@@ -177,10 +176,8 @@ const sampleContracts: (
       weight,
     });
   });
-  for (const contract of [walls, electric]) {
+  for (const contract of [walls, electric])
     call("contract.applyDeductionTemplate", { contract, template: "private" });
-    call("contract.confirmDeductions", { contract });
-  }
   sampleMeasurements(call, {
     today,
     dayOf: (ago, day) => dayAfter(monthStart(today, -ago), day - 1),
@@ -197,13 +194,10 @@ const sampleContracts: (
   ] as const)
     for (const ago of ends) {
       const id = saved("payment.payment", { contract, period_end: endOf(ago) });
-      call("payment.calculate", { id });
-      call("payment.approve", { id });
+      call("payment.approve", { id, isDeductionsConfirmed: true });
     }
-  // The last month's, worked out and waiting for the user's look.
-  call("payment.calculate", {
-    id: saved("payment.payment", { contract: main, period_end: endOf(1) }),
-  });
+  // The last month's waits for the user's look.
+  saved("payment.payment", { contract: main, period_end: endOf(1) });
 };
 
 export { sampleContracts };

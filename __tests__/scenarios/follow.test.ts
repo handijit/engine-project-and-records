@@ -39,12 +39,10 @@ const measured = (
   return row;
 };
 const pay = (site: Site, contract: Row, values: Values): Row => {
-  const row = site.add("payment.payment", { contract: contract.id, ...values });
-  site.call("payment.calculate", { id: row.id });
-  return row;
+  return site.add("payment.payment", { contract: contract.id, ...values });
 };
 const approve = (site: Site, { id }: Row): void => {
-  site.call("payment.approve", { id });
+  site.call("payment.approve", { id, isDeductionsConfirmed: true });
 };
 const today = (site: Site): Today => site.call("dashboard.today");
 /** What waits, without the records' ids. */
@@ -374,10 +372,6 @@ describe("Bugün", () => {
       period_end: "2026-11-30",
     });
     expect(waiting(site)).toEqual([
-      ["draft", "1. hakediş hesaplanmadı", "info"],
-    ]);
-    site.call("payment.calculate", { id: payment.id });
-    expect(waiting(site)).toEqual([
       ["approval", "1. hakediş onay bekliyor", "warning"],
     ]);
     expect(today(site).figures.approval).toBe(1);
@@ -444,7 +438,7 @@ describe("the reports", { timeout: 60_000 }, () => {
       ["1", "Onaylı"],
       ["2", "Onaylı"],
       ["3", "Onaylı"],
-      ["4", "Hesaplandı"],
+      ["4", "Onay bekliyor"],
     ]);
     const sum = (rows: readonly Values[], key: string): number =>
       rows.reduce((total, row) => total + (row[key] as number), 0);

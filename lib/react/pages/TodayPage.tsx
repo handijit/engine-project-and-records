@@ -42,7 +42,7 @@ const GROUPS: Readonly<
     label: "Onay bekliyor",
     routeOf: (id) => ({ view: "payment", id }),
   },
-  draft: { label: "Taslak", routeOf: (id) => ({ view: "payment", id }) },
+  draft: { label: "Eksiği var", routeOf: (id) => ({ view: "payment", id }) },
   due: {
     label: "Hakediş",
     routeOf: (id) => ({ view: "contract", id, tab: "payments" }),
@@ -168,7 +168,7 @@ const TodayPage = (): ReactElement => {
           }),
           tile("approval", "Onay bekleyen hakediş", "warning", {
             view: "payments",
-            tab: "calculated",
+            tab: "waiting",
           }),
         ]}
         nextUp={items

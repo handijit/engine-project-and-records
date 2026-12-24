@@ -298,6 +298,16 @@ describe("a contract's lines", () => {
   });
 });
 
+/** Confirms the rates as the first payment's approval does. */
+const confirm = (site: Site, contract: Row): void => {
+  site
+    .engine()
+    .data.db.prepare(
+      "UPDATE construction_deduction_def SET confirmed_at = created_at WHERE contract_id = ?"
+    )
+    .run(contract.id);
+};
+
 describe("a contract's deductions", () => {
   it("come from its template, and wait for the user's approval", () => {
     const site = open();
@@ -322,11 +332,7 @@ describe("a contract's deductions", () => {
         ({ kind }) => kind === "advance_offset"
       ) as Row;
     expect(offset()).toMatchObject({ rate: 150_000, is_confirmed: false });
-    site.call("contract.confirmDeductions", { contract: contract.id });
-    site.call("contract.confirmDeductions", { contract: contract.id });
-    expect(
-      deductions(site, contract).every(({ is_confirmed }) => is_confirmed)
-    ).toBe(true);
+    confirm(site, contract);
     expect(site.remove("contract.deduction", offset())).toBe("CONFLICT");
     // A contract saved with the same terms leaves the approval as it is.
     site.change("contract.contract", contract, { contract_no: "2026/7" });
@@ -366,7 +372,7 @@ describe("a contract's deductions", () => {
       rate: 5,
     });
     expect(sgk).toMatchObject({ rate: null, is_confirmed: false });
-    site.call("contract.confirmDeductions", { contract: contract.id });
+    confirm(site, contract);
     expect(
       site.change("contract.deduction", sgk, { label: "SGK prim borcu" })
     ).toMatchObject({ is_confirmed: true });

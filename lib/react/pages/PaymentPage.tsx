@@ -1,12 +1,8 @@
+import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import {
-  sayError,
-  useEngine,
-  useLoad,
-} from "@handijitcom/app-kit/program-react";
-import {
-  LeaveQuestion,
   RecordPage,
   useNavigation,
+  useReadOnly,
 } from "@handijitcom/app-kit/react";
 import {
   paymentPaperName,
@@ -23,12 +19,11 @@ import { Alert, ConfirmDialog, toast } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { act, labelIn, moneyText, useLanding } from "../kit";
+import { act, labelIn, moneyText, rateText, useLanding } from "../kit";
 import { Papers } from "../parts/papers";
 import type { Paper } from "../parts/papers";
 import { PaymentDialog } from "../parts/payment-dialog";
-import { givenIn } from "../parts/payment-given";
-import type { Given } from "../parts/payment-given";
+import type { ChangePayment } from "../parts/payment-given";
 import type { ContractTab, PaymentTab, Route } from "../routes";
 import type { Contract } from "./ContractsPage";
 import {
@@ -58,7 +53,11 @@ const FIXES: Readonly<
   subOver: { label: "Karşılaştırmayı aç", tab: "subs" },
 };
 
-/** What of a calculated payment is printed; its report in the form the rules say. */
+/** Whether a contract's payments are still written. */
+const isRunning = ({ status }: Contract): boolean =>
+  status === "active" || status === "provisional_accepted";
+
+/** What of a payment is printed; its report in the form the rules say. */
 const papersOf = (
   form: string,
   role: PaymentRow["contract_role"],
@@ -109,63 +108,70 @@ const PaymentPage = ({
   const navigation = useNavigation<Route>();
   const land = useLanding();
   const [round, setRound] = useState(0);
-  // What is changed on the page and not worked into the payment yet: the page shows it applied.
-  const [typed, setTyped] = useState<Given | null>(null);
-  const [isBusy, setBusy] = useState(false);
+  const isReadOnly = useReadOnly() !== null;
   const [dialog, setDialog] = useState<
     "approve" | "edit" | "indices" | "remove" | null
   >(null);
   const load = useLoad(async () => {
-    const sheet = await call<PaymentSheet>("payment.sheet", {
-      id,
-      ...(typed === null ? {} : { given: typed }),
-    });
+    const shown = await call<PaymentSheet>("payment.sheet", { id });
     const contract = await call<Contract>(
       "contract.contract:get",
-      sheet.payment.contract
+      shown.payment.contract
     );
+    // A measurement, an index or a term changed since: the lists are to say what the page does.
+    const sheet =
+      shown.is_stale && !isReadOnly && isRunning(contract)
+        ? await call<PaymentSheet>("payment.refresh", { id })
+        : shown;
     const key = FORM_KEYS[sheet.payment.contract_role];
     const settings = await call<
       Readonly<Record<string, { readonly value: unknown }>>
     >("core.settings.get", { keys: [key] });
     return { sheet, contract, form: String(settings[key]?.value) };
-  }, [id, round, typed]);
+  }, [id, round, isReadOnly]);
   const reload = (): void => setRound((value) => value + 1);
-  const { contract, form, sheet } = load.data ?? {};
+  // The answer of a change stands in for the sheet it was made on, until the page is read again.
+  const [answer, setAnswer] = useState<{
+    readonly sheet: PaymentSheet;
+    readonly over: typeof load.data;
+  } | null>(null);
+  const { contract, form } = load.data ?? {};
+  const sheet =
+    answer !== null && answer.over === load.data
+      ? answer.sheet
+      : load.data?.sheet;
   const payment = sheet?.payment;
-  const isContractOpen =
-    contract?.status === "active" ||
-    contract?.status === "provisional_accepted";
+  const isContractOpen = contract !== undefined && isRunning(contract);
   const isOpen =
     payment !== undefined && payment.status !== "approved" && isContractOpen;
-  const isDirty = typed !== null;
-  const errors = (sheet?.checks ?? []).filter(({ level }) => level === "error");
-  const isReady =
-    payment?.status === "calculated" && !isDirty && errors.length === 0;
-  const given = sheet === undefined ? null : (typed ?? givenIn(sheet));
-  const change = isOpen ? setTyped : null;
-
-  const calculate = async (): Promise<void> => {
-    setBusy(true);
-    try {
-      // The months' work goes with what is measured now; the page's may be older.
-      const now = await call<PaymentSheet>("payment.sheet", { id, given });
-      await call("payment.calculate", { id, ...givenIn(now) });
-      setTyped(null);
-      toast.success("Hakediş hesaplandı.");
-    } catch (cause) {
-      toast.error(sayError(cause));
-    } finally {
-      setBusy(false);
-      reload();
-    }
-  };
+  const isStopped = (sheet?.checks ?? []).some(
+    ({ level }) => level === "error"
+  );
+  const unconfirmed = sheet?.unconfirmed ?? [];
+  const change: ChangePayment | null = isOpen
+    ? async (said) => {
+        const next = await call<PaymentSheet>("payment.calculate", {
+          id,
+          ...said,
+        });
+        setAnswer({ sheet: next, over: load.data });
+      }
+    : null;
+  const report = (): void => void print({ output: form as string, record: id });
   const approve = (): Promise<void> =>
     act(async () => {
-      await call("payment.approve", { id });
+      try {
+        await call("payment.approve", {
+          id,
+          payable: sheet?.totals.payable,
+          isDeductionsConfirmed: unconfirmed.length > 0,
+        });
+      } finally {
+        reload();
+      }
       setDialog(null);
       toast.success("Hakediş onaylandı.");
-      reload();
+      report();
     });
   const remove = (): Promise<void> =>
     act(async () => {
@@ -186,7 +192,6 @@ const PaymentPage = ({
             }),
         },
       });
-      setTyped(null);
       land({ view: "payments" });
     });
   const openTab = (next: PaymentTab): void =>
@@ -217,10 +222,8 @@ const PaymentPage = ({
             }),
         };
   };
-  const report = (): void => void print({ output: form as string, record: id });
   return (
     <>
-      <LeaveQuestion isDirty={isDirty && !isBusy} />
       <RecordPage
         title={payment?.contract_name ?? "Hakediş"}
         {...(payment === undefined
@@ -255,41 +258,32 @@ const PaymentPage = ({
             : !isOpen
               ? {}
               : {
-                  nextStep: isReady
-                    ? {
-                        label: "Onayla",
-                        isWrite: true,
-                        onClick: () => setDialog("approve"),
-                      }
-                    : {
-                        label:
-                          payment.status === "draft"
-                            ? "Hesapla"
-                            : "Yeniden hesapla",
-                        isWrite: true,
-                        isLoading: isBusy,
-                        onClick: () => void calculate(),
-                      },
+                  nextStep: {
+                    label: "Onayla ve yazdır",
+                    isWrite: true,
+                    ...(isStopped
+                      ? {
+                          isDisabled: true,
+                          disabledReason:
+                            "Önce kontrol listesindeki eksikleri tamamlayın.",
+                        }
+                      : {}),
+                    onClick: () => setDialog("approve"),
+                  },
                 })}
         actions={
           payment === undefined
             ? []
             : [
-                ...(payment.status === "calculated"
-                  ? [
+                ...(payment.status === "approved" || isStopped
+                  ? []
+                  : [
                       {
                         id: "print",
                         label: "Taslağı yazdır",
-                        ...(isReady
-                          ? {}
-                          : {
-                              isDisabled: true,
-                              disabledReason: "Önce yeniden hesaplayın.",
-                            }),
                         onSelect: report,
                       },
-                    ]
-                  : []),
+                    ]),
                 {
                   id: "contract",
                   label: "Sözleşmeyi aç",
@@ -306,12 +300,6 @@ const PaymentPage = ({
                         id: "edit",
                         label: "Dönemi değiştir",
                         isWrite: true,
-                        ...(isDirty
-                          ? {
-                              isDisabled: true,
-                              disabledReason: "Önce hesaplayın.",
-                            }
-                          : {}),
                         onSelect: () => setDialog("edit"),
                       },
                       {
@@ -338,12 +326,6 @@ const PaymentPage = ({
             frame: "cards",
             content: sheet !== undefined && (
               <>
-                {isDirty && (
-                  <Alert tone="info" title="Değişiklikler kaydedilmedi">
-                    Tutarlar değişikliklerinizle gösteriliyor; kaydetmek için
-                    hesaplayın.
-                  </Alert>
-                )}
                 {payment?.status !== "approved" && (
                   <ChecksPanel checks={sheet.checks} actionOf={actionOf} />
                 )}
@@ -363,11 +345,10 @@ const PaymentPage = ({
                   id: "escalation",
                   label: "Fiyat farkı",
                   frame: "cards" as const,
-                  content: sheet !== undefined && given !== null && (
+                  content: sheet !== undefined && (
                     <EscalationCard
                       rows={sheet.escalation}
                       missing={sheet.missing}
-                      given={given}
                       onChange={change}
                       onIndices={() => setDialog("indices")}
                     />
@@ -379,12 +360,8 @@ const PaymentPage = ({
             id: "deductions",
             label: "Kesintiler",
             frame: "cards",
-            content: sheet !== undefined && given !== null && (
-              <PaymentDeductions
-                sheet={sheet}
-                given={given}
-                onChange={change}
-              />
+            content: sheet !== undefined && (
+              <PaymentDeductions sheet={sheet} onChange={change} />
             ),
           },
           {
@@ -407,13 +384,13 @@ const PaymentPage = ({
             frame: "cards",
             content:
               payment !== undefined &&
-              (payment.status === "draft" || (isOpen && !isReady) ? (
+              (isStopped ? (
                 <Alert
                   tone="info"
-                  title="Belgeler, hakediş hesaplanınca basılır"
+                  title="Belgeler, eksikler tamamlanınca basılır"
                 >
-                  Hakedişi hesaplayın; onaylanana kadar belgelerin üstünde
-                  “Taslak” yazar.
+                  Kontrol listesinde “Düzeltin” yazan satırları tamamlayın;
+                  onaylanana kadar belgelerin üstünde “Taslak” yazar.
                 </Alert>
               ) : (
                 <Papers
@@ -460,10 +437,21 @@ const PaymentPage = ({
               ? "Rapora ihtirazi kayıt cümlesi girer."
               : "İtirazınız varsa önce İtirazlar sekmesinde yazın; ihtirazi kayıt cümlesi onaydan sonra rapora girmez."
           }`}
-          confirmLabel="Onayla"
+          confirmLabel="Onayla ve yazdır"
           onClose={() => setDialog(null)}
           onConfirm={approve}
-        />
+        >
+          {unconfirmed.length > 0 && (
+            <Alert
+              tone="warning"
+              title="Kesinti oranları ilk kez kullanılıyor, sözleşmenizle karşılaştırın"
+            >
+              {`${unconfirmed
+                .map(({ label, rate }) => `${label}: ${rateText(rate)}`)
+                .join("; ")}. Bu soru, oran değişmedikçe bir daha sorulmaz.`}
+            </Alert>
+          )}
+        </ConfirmDialog>
       )}
       {dialog === "remove" && payment !== undefined && (
         <ConfirmDialog

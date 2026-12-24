@@ -148,7 +148,7 @@ const TASKS: readonly GuidedTour<Route>[] = [
   {
     id: "payment",
     title: "Hakediş hazırlayın",
-    summary: "Hesaplayın, onaylayın, raporu yazdırın.",
+    summary: "Bakın, onaylayın, raporu yazdırın.",
     steps: [
       {
         id: "new",
@@ -161,10 +161,10 @@ const TASKS: readonly GuidedTour<Route>[] = [
       {
         id: "step",
         target: nextStep,
-        title: "Hesapla, sonra onayla",
+        title: "Bakın, onaylayıp yazdırın",
         content:
-          "Eksik varsa kontrol listesinde yazar ve düzeltileceği yer açılır. Onaylanan hakediş değişmez.",
-        route: { view: "payments", tab: "calculated" },
+          "Hakediş hesaplanmış açılır. Eksik varsa kontrol listesinde yazar ve düzeltileceği yer açılır. Onaylanan hakediş değişmez.",
+        route: { view: "payments", tab: "waiting" },
         open: listRow,
       },
       {
@@ -173,7 +173,7 @@ const TASKS: readonly GuidedTour<Route>[] = [
         title: "Belgeler",
         content:
           "Hakediş raporu, icmal, fiyat farkı ve yapılan işler listesi buradan yazdırılır ya da Excel’e alınır.",
-        route: { view: "payments", tab: "calculated" },
+        route: { view: "payments", tab: "waiting" },
         open: listRow,
       },
     ],
