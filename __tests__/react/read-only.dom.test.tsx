@@ -39,16 +39,19 @@ const estimated = (): Site => {
   return site;
 };
 
-it("walks a new contract to its end and opens none", async () => {
+it("fills a new contract and opens none", async () => {
   const site = estimated();
   site.contract({ name: "Eski iş" });
   await openProgram("Sözleşmeler", { site });
   fireEvent.click(await screen.findByText("Eski iş"));
   fireEvent.click(await screen.findByRole("tab", { name: /^Taşeronlar/ }));
   await click("Taşeron sözleşmesi aç");
-  await screen.findByRole("heading", { name: "Yeni taşeron sözleşmesi" });
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "Yeni taşeron sözleşmesi",
+  });
   await write(/^İşin adı/, "Elektrik işi");
-  // The licence goes after the firm is written: the rest of the steps are read-only.
+  // The licence goes after the firm is written: the rest of the form is only read.
   await click("Yeni firma");
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByTestId("field-name"), {
@@ -59,15 +62,7 @@ it("walks a new contract to its end and opens none", async () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
   revokeLicence();
-  for (const name of [/İmza tarihi/, /Sözleşme bedeli/, /Kalemler nereden/]) {
-    await next();
-    if (name.source === "Sözleşme bedeli") await write(name, "1.000");
-    else await field(name);
-  }
-  await next();
-  await field(/Kesintileri şablondan al/);
-  await next();
-  await screen.findByTestId("contract-new-summary");
+  await write(/Sözleşme bedeli/, "1.000");
   await refuses("Sözleşmeyi aç");
   expect(site.list("contract.contract").total).toBe(1);
 });

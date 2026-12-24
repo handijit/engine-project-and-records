@@ -38,7 +38,7 @@ describe("Bugün", { timeout: 30_000 }, () => {
   it("asks for a contract in an empty file", async () => {
     await openProgram("Bugün");
     await click("Yeni sözleşme");
-    await screen.findByRole("heading", { name: "Yeni sözleşme" });
+    await screen.findByRole("heading", { level: 1, name: "Yeni sözleşme" });
   });
 });
 

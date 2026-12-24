@@ -160,19 +160,19 @@ const ROUTES = [
   {
     name: "Ataşmanlar",
     open: { menu: "Ataşmanlar" },
-    tabs: ["Girildi", "Kontrolde", "İade edildi", "Onaylı", "Tümü"],
+    tabs: ["Onay bekleyen", "İade edildi", "Onaylı", "Tümü"],
     dialogs: [dialog("Ataşman gir")],
   },
   {
     name: "Ataşman",
     open: (page: QaPage) => openMeasurement(asPage(page)),
     tabs: ["Ölçüler", "Kroki ve fotoğraflar"],
-    dialogs: [dialog("İade et"), more("Bilgileri düzenle"), more("Sil")],
+    dialogs: [more("İade et"), more("Bilgileri düzenle"), more("Sil")],
   },
   {
     name: "Hakedişler",
     open: { menu: "Hakedişler" },
-    tabs: ["Taslak", "Hesaplandı", "Onaylı", "Tümü", "Kurallar"],
+    tabs: ["Onay bekleyen", "Onaylı", "Tümü", "Kurallar"],
     dialogs: [dialog("Yeni hakediş")],
   },
   {
@@ -186,7 +186,7 @@ const ROUTES = [
       "İtirazlar",
       "Belgeler",
     ],
-    dialogs: [dialog("Onayla"), more("Dönemi değiştir"), more("Sil")],
+    dialogs: [dialog("Onayla ve yazdır"), more("Dönemi değiştir"), more("Sil")],
   },
   {
     name: "Hakediş: Kesintiler",
@@ -286,7 +286,7 @@ const allow = [
 const TARGETS = Object.fromEntries(
   Object.entries({
     "Hakediş dönemi gelen sözleşme": "Sözleşmeler",
-    "Kontrolde bekleyen ataşman": "Ataşmanlar",
+    "Onay bekleyen ataşman": "Ataşmanlar",
     "İade edilen ataşman": "Ataşmanlar",
     "Onay bekleyen hakediş": "Hakedişler",
   }).flatMap(([tile, list]) =>

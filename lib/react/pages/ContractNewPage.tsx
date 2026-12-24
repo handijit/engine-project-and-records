@@ -2,16 +2,18 @@ import { todayIso } from "@handijitcom/app-kit";
 import {
   ProgramRecordDialog,
   readAll,
-  sayError,
   useEngine,
   useLoad,
 } from "@handijitcom/app-kit/program-react";
-import { useNavigation, Wizard, WriteButton } from "@handijitcom/app-kit/react";
+import {
+  NewRecordPage,
+  useNavigation,
+  WriteButton,
+} from "@handijitcom/app-kit/react";
 import type { FormValues } from "@handijitcom/app-kit/records";
 import {
   CONTRACT,
   CONTRACT_KINDS,
-  CONTRACT_ROLES,
   DEDUCTION_TEMPLATES,
   templateFor,
 } from "@handijitcom/engine-project-and-records";
@@ -20,7 +22,6 @@ import {
   Field,
   Select,
   toast,
-  TotalsList,
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
@@ -51,7 +52,6 @@ const ContractForm = ({
   const land = useLanding();
   const form = useFields(CONTRACT as FormShape, initial);
   const { values } = form;
-  const [index, setIndex] = useState(0);
   const [source, setSource] = useState<Source>(estimate ?? "later");
   const [isApplied, setApplied] = useState(true);
   const [isAddingFirm, setAddingFirm] = useState(false);
@@ -63,83 +63,47 @@ const ContractForm = ({
     is_public: isPublic,
     announced_on: (values["announced_on"] ?? null) as string | null,
   });
-  const parties = [
-    "role",
-    ...(isSub ? ["parent"] : []),
+  /** What the contract cannot be opened without; the announcement's day chooses the deductions. */
+  const asked = [
     "name",
-    "employer",
-    "contractor",
-    "contract_no",
-  ];
-  const dates = [
-    "is_public",
-    ...(isPublic ? ["tender_no", "announced_on", "tender_date"] : []),
+    ...(isSub ? ["parent", "contractor"] : ["employer"]),
     "signed_on",
+    "amount",
+    "is_public",
+    ...(isPublic ? ["announced_on"] : []),
+  ];
+  const others = [
+    "role",
+    // The other side is the user's own company when it is left empty.
+    isSub ? "employer" : "contractor",
+    "contract_no",
+    ...(isPublic ? ["tender_no", "tender_date"] : []),
+    "kind",
     "site_handover_on",
     "end_on",
-  ];
-  const value = [
-    "kind",
-    "amount",
     "vat_rate",
     "performance_bond_amount",
     "advance_amount",
     ...(Number(values["advance_amount"] ?? 0) > 0
       ? ["advance_recovery_rate"]
       : []),
-  ];
-  const escalation = [
     "price_escalation",
     ...(isEscalated ? ["escalation_b", "base_index_month"] : []),
   ];
-  const firmName = (field: string): Promise<string | null> =>
-    typeof values[field] === "string" && values[field] !== ""
-      ? call<{ name: string }>("party.account:get", values[field]).then(
-          ({ name }) => name
-        )
-      : Promise.resolve(null);
-  const sides = useLoad(
-    async () => ({
-      employer: await firmName("employer"),
-      contractor: await firmName("contractor"),
-    }),
-    [values["employer"], values["contractor"]]
-  );
 
   const save = async (): Promise<void> => {
     let made: { id: string; code: string };
     try {
-      made = await call("contract.contract:save", {
-        ...form.toSave(),
-        ...(isSub ? {} : { parent: null }),
+      made = await call("contract.open", {
+        contract: { ...form.toSave(), ...(isSub ? {} : { parent: null }) },
+        ...(chosen === undefined ? {} : { estimate: chosen.id }),
+        ...(isApplied ? { template } : {}),
       });
     } catch (cause) {
-      const refused = refusedFields(cause);
-      const at = [parties, dates, value, [], escalation].findIndex((fields) =>
-        fields.some((field) => Object.hasOwn(refused, field))
-      );
-      if (at < 0) throw cause;
-      form.refuse(refused);
-      setIndex(at);
-      toast.error(sayError(cause));
-      return;
+      form.refuse(refusedFields(cause));
+      throw cause;
     }
-    // The contract stands whatever becomes of the rest: both can be done again on its page.
-    try {
-      if (chosen !== undefined)
-        await call("estimate.toContract", {
-          estimate: chosen.id,
-          contract: made.id,
-        });
-      if (isApplied)
-        await call("contract.applyDeductionTemplate", {
-          contract: made.id,
-          template,
-        });
-      toast.success(`${made.code} açıldı.`);
-    } catch (cause) {
-      toast.error(`${made.code} açıldı. ${sayError(cause)}`);
-    }
+    toast.success(`${made.code} açıldı.`);
     land(
       source === "file"
         ? { view: "contract-import", id: made.id }
@@ -149,148 +113,77 @@ const ContractForm = ({
 
   return (
     <>
-      <Wizard
+      <NewRecordPage
         title={isSub ? "Yeni taşeron sözleşmesi" : "Yeni sözleşme"}
-        stepIndex={index}
-        onStepChange={setIndex}
-        finishLabel="Sözleşmeyi aç"
+        saveLabel="Sözleşmeyi aç"
         isDirty={form.isDirty}
-        onFinish={save}
+        validate={() => form.check([...asked, ...others])}
+        onSave={save}
         onCancel={() => navigation.navigate({ view: "contracts" })}
         testId="contract-new"
-        steps={[
-          {
-            id: "parties",
-            label: "Taraflar",
-            validate: () => form.check(parties),
-            render: () => (
-              <div className="construction-stack">
-                {form.draw(parties)}
-                <span className="construction-row-actions">
-                  <WriteButton
-                    type="button"
-                    variant={UIVariant.SECONDARY}
-                    size={UISize.SMALL}
-                    onClick={() => setAddingFirm(true)}
-                  >
-                    Yeni firma
-                  </WriteButton>
-                </span>
-              </div>
-            ),
-          },
-          {
-            id: "dates",
-            label: "İhale ve süre",
-            validate: () => form.check(dates),
-            render: () => form.draw(dates),
-          },
-          {
-            id: "value",
-            label: "Tür ve bedel",
-            validate: () => form.check(value),
-            render: () => form.draw(value),
-          },
-          {
-            id: "lines",
-            label: "Kalemler",
-            render: () => (
-              <Field
+        summary={[
+          labelIn(CONTRACT_KINDS, String(values["kind"])),
+          isApplied
+            ? `kesintiler: ${labelIn(DEDUCTION_TEMPLATES, template)}`
+            : "kesintisiz",
+          isEscalated ? "fiyat farkı var" : "fiyat farkı yok",
+        ].join(" · ")}
+        moreLabel="Diğer koşullar"
+        hasMoreProblem={form.hasProblem(others)}
+        more={
+          <div className="construction-stack">
+            {form.draw(others)}
+            <Checkbox
+              label={`Kesintileri şablondan al: ${labelIn(DEDUCTION_TEMPLATES, template)}`}
+              hint="Oranlar öneridir; ilk hakedişi onaylarken bir kez sorulur."
+              checked={isApplied}
+              onChange={(event) => setApplied(event.target.checked)}
+            />
+          </div>
+        }
+      >
+        <div className="construction-stack">
+          {form.draw(asked)}
+          <span className="construction-row-actions">
+            <WriteButton
+              type="button"
+              variant={UIVariant.SECONDARY}
+              size={UISize.SMALL}
+              onClick={() => setAddingFirm(true)}
+            >
+              Yeni firma
+            </WriteButton>
+          </span>
+          <Field
+            label="Kalemler nereden gelsin"
+            hint={
+              chosen === undefined
+                ? "Keşif seçerseniz pozları ve miktarları sözleşmeye yazılır."
+                : `Keşfin toplamı ${moneyText(chosen.total)}; fiyatları sözleşmede değiştirebilirsiniz.`
+            }
+          >
+            {(control) => (
+              <Select
+                {...control}
                 label="Kalemler nereden gelsin"
-                hint={
-                  chosen === undefined
-                    ? "Keşif seçerseniz pozları ve miktarları sözleşmeye yazılır."
-                    : `Keşfin toplamı ${moneyText(chosen.total)}; fiyatları sözleşmede değiştirebilirsiniz.`
-                }
-              >
-                {(control) => (
-                  <Select
-                    {...control}
-                    label="Kalemler nereden gelsin"
-                    value={source}
-                    onChange={setSource}
-                    options={[
-                      { value: "later", label: "Sözleşmede kendim yazacağım" },
-                      {
-                        value: "file",
-                        label: "Teklif cetvelinin Excel dosyasından",
-                      },
-                      ...estimates.map(({ id, name, reference }) => ({
-                        value: id,
-                        label: `Keşif: ${reference} ${name}`,
-                      })),
-                    ]}
-                  />
-                )}
-              </Field>
-            ),
-          },
-          {
-            id: "deductions",
-            label: "Kesinti ve fiyat farkı",
-            validate: () => form.check(escalation),
-            render: () => (
-              <>
-                {form.draw(escalation)}
-                <Checkbox
-                  label={`Kesintileri şablondan al: ${labelIn(DEDUCTION_TEMPLATES, template)}`}
-                  checked={isApplied}
-                  onChange={(event) => setApplied(event.target.checked)}
-                />
-                <p className="construction-note">
-                  Oranlar öneridir. Sözleşme açılınca Özet sekmesinde
-                  sözleşmenizle karşılaştırıp onaylarsınız.
-                </p>
-              </>
-            ),
-          },
-          {
-            id: "summary",
-            label: "Özet",
-            render: () => (
-              <TotalsList
-                testId="contract-new-summary"
-                items={[
-                  { term: "İşin adı", description: String(values["name"]) },
+                value={source}
+                onChange={setSource}
+                options={[
+                  { value: "later", label: "Sözleşmede kendim yazacağım" },
                   {
-                    term: "Sözleşme",
-                    description: `${labelIn(CONTRACT_ROLES, String(values["role"]))}, ${labelIn(CONTRACT_KINDS, String(values["kind"])).toLocaleLowerCase("tr")}`,
+                    value: "file",
+                    label: "Teklif cetvelinin Excel dosyasından",
                   },
-                  {
-                    term: "İdare / işveren",
-                    description: sides.data?.employer ?? "Sizin firmanız",
-                  },
-                  {
-                    term: "Yüklenici / taşeron",
-                    description: sides.data?.contractor ?? "Sizin firmanız",
-                  },
-                  {
-                    term: "Kalemler",
-                    description:
-                      chosen?.name ??
-                      (source === "file" ? "Dosyadan alınacak" : "Yazılacak"),
-                  },
-                  {
-                    term: "Kesintiler",
-                    description: isApplied
-                      ? labelIn(DEDUCTION_TEMPLATES, template)
-                      : "Sonra girilecek",
-                  },
-                  {
-                    term: "Fiyat farkı",
-                    description: isEscalated ? "Var" : "Yok",
-                  },
-                  {
-                    term: "Sözleşme bedeli (KDV hariç)",
-                    description: moneyText(Number(values["amount"])),
-                    isTotal: true,
-                  },
+                  ...estimates.map(({ id, name, reference }) => ({
+                    value: id,
+                    label: `Keşif: ${reference} ${name}`,
+                  })),
                 ]}
               />
-            ),
-          },
-        ]}
-      />
+            )}
+          </Field>
+        </div>
+      </NewRecordPage>
       {isAddingFirm && (
         <ProgramRecordDialog
           record="firm"
@@ -308,7 +201,7 @@ const ContractForm = ({
   );
 };
 
-/** Yeni sözleşme: the parties, the amount, the lines and the deductions, step by step. */
+/** Yeni sözleşme: what a contract cannot be without on one screen, its other terms closed under it. */
 const ContractNewPage = ({
   parent,
   estimate,
@@ -337,15 +230,17 @@ const ContractNewPage = ({
     };
   }, [parent, estimate]);
   return load.data === null ? (
-    <Wizard
+    <NewRecordPage
       title="Yeni sözleşme"
-      steps={[]}
-      onFinish={() => undefined}
+      saveLabel="Sözleşmeyi aç"
+      onSave={() => undefined}
       isLoading={load.isLoading}
       error={load.error}
       onRetry={load.reload}
       testId="contract-new"
-    />
+    >
+      {null}
+    </NewRecordPage>
   ) : (
     <ContractForm {...load.data} estimate={estimate} />
   );

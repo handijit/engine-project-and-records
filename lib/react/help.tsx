@@ -78,11 +78,12 @@ const HELP: readonly HelpArticle<Route>[] = [
   {
     id: "contract",
     title: "Yeni sözleşme açmak",
-    summary: "Taraflar, bedel, kalemler ve kesintiler adım adım.",
+    summary: "İş, işveren, imza tarihi, bedel ve kalemler tek ekranda.",
     body: (
       <>
         <p>
-          Sözleşmeler ekranında “Yeni sözleşme” deyin. Boş bıraktığınız taraf
+          Sözleşmeler ekranında “Yeni sözleşme” deyin. Bedel türü, süre, avans,
+          teminat ve fiyat farkı “Diğer koşullar”dadır. Boş bıraktığınız taraf
           sizin firmanızdır. Kalemler bir keşiften gelebilir ya da sözleşme
           açıldıktan sonra teklif cetvelinin Excel dosyasından alınır.
         </p>
@@ -98,14 +99,16 @@ const HELP: readonly HelpArticle<Route>[] = [
   },
   {
     id: "deductions",
-    title: "Kesinti oranlarını onaylamak",
-    summary: "Şablonun oranları öneridir; onaylamadan hakedişe girmez.",
+    title: "Kesinti oranlarına bakmak",
+    summary:
+      "Şablonun oranları öneridir; ilk hakedişi onaylarken bir kez sorulur.",
     body: (
       <p>
-        Sözleşmenin Özet sekmesinde şablonu uygulayın, her oranı sözleşmenizle
-        karşılaştırın, gerekirse değiştirin ve “Oranları onayla” deyin. Oranın
-        dayanağı satırında yazar. Avans mahsubunun oranı sözleşmenin
-        bilgilerinden gelir.
+        Yeni sözleşmeye kesintiler şablondan gelir. Sözleşmenin Özet sekmesinde
+        her oranı sözleşmenizle karşılaştırın, gerekirse değiştirin; oranın
+        dayanağı satırında yazar. İlk hakedişi onaylarken oranlar bir kez
+        sorulur, değiştirdiğiniz oran sonraki onayda yeniden sorulur. Avans
+        mahsubunun oranı sözleşmenin bilgilerinden gelir.
       </p>
     ),
     keywords: ["kesinti", "stopaj", "tevkifat", "damga vergisi", "teminat"],
@@ -187,7 +190,7 @@ const HELP: readonly HelpArticle<Route>[] = [
   {
     id: "payment",
     title: "Hakediş nasıl hesaplanır",
-    summary: "Dönemi seç, hesapla, kontrol listesine bak, onayla, bas.",
+    summary: "Dönemi seç, kontrol listesine bak, onayla ve yazdır.",
     body: (
       <>
         <p>
@@ -195,6 +198,11 @@ const HELP: readonly HelpArticle<Route>[] = [
           Yapılan iş, o güne kadar onaylanan ataşmanların toplamıdır. Buna fiyat
           farkı eklenir, önceki hakedişler düşülür; kalan bu hakedişin
           tutarıdır. Üstüne KDV konur, kesintiler ve avans mahsubu çıkarılır.
+        </p>
+        <p>
+          Hakediş hesaplanmış açılır; ataşman, endeks ya da sözleşme değişirse
+          kendiliğinden yeniden hesaplanır. “Onayla ve yazdır” deyince önce
+          sorulur, sonra rapor açılır.
         </p>
         <p>
           Kontrol listesinde “Düzeltin” yazan satır varken hakediş onaylanmaz;
@@ -215,7 +223,7 @@ const HELP: readonly HelpArticle<Route>[] = [
       <p>
         Hakedişin Fiyat farkı sekmesinde her ayın işi, Pn’i ve farkı ayrı
         satırdır. Endeks yazılmadıysa “Endeksleri yaz” deyin. Henüz
-        yayımlanmadıysa ayı açıp “Fiyat farkını sonraya bırak”ı seçin; endeks
+        yayımlanmadıysa ayın “Sonraya bırak” kutusunu işaretleyin; endeks
         yazılınca fark, sonraki hakedişe ayrı satır olarak girer. Basılmış
         hakediş değişmez.
       </p>

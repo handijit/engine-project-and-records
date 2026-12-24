@@ -68,22 +68,22 @@ const TASKS: readonly GuidedTour<Route>[] = [
   {
     id: "contract",
     title: "Sözleşme açın",
-    summary: "Kalemleri dosyadan alın, kesintileri onaylayın.",
+    summary: "Kalemleri dosyadan alın, kesintilere bakın.",
     steps: [
       {
         id: "new",
         target: action("Yeni sözleşme"),
         title: "Yeni sözleşme",
         content:
-          "Tarafları, tarihleri ve bedeli adım adım yazarsınız. Teklif cetveliniz Excel’deyse Kalemler adımında onu seçin.",
+          "İşin adını, işvereni, imza tarihini ve bedeli yazarsınız. Teklif cetveliniz Excel’deyse kalemler için onu seçin.",
         route: { view: "contracts" },
       },
       {
         id: "deductions",
         target: tab("Özet"),
-        title: "Kesintileri onaylayın",
+        title: "Kesintilere bakın",
         content:
-          "Oranlar şablondan öneri olarak gelir. Sözleşmenizle karşılaştırıp onaylayın; onaylanmayan kesinti hakedişe girmez.",
+          "Oranlar şablondan öneri olarak gelir. Sözleşmenizle karşılaştırın; ilk hakedişi onaylarken bir kez sorulur.",
         route: { view: "contracts" },
         open: listRow,
       },

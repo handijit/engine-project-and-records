@@ -41,7 +41,7 @@ const openContract = async (
   return { site, contract };
 };
 
-it("opens a contract step by step out of an estimate", async () => {
+it("opens a contract on one screen out of an estimate", async () => {
   const site = openSite();
   const list = site.priceList();
   site.item(list, "D.1", 100);
@@ -61,9 +61,13 @@ it("opens a contract step by step out of an estimate", async () => {
   fireEvent.click(
     await screen.findByRole("menuitem", { name: "Sözleşmeye aktar" })
   );
-  await screen.findByRole("heading", { name: "Yeni sözleşme" });
-  // The administration is asked for before the next step.
-  await click(/Devam|İleri|Sonraki/);
+  await screen.findByRole("heading", { level: 1, name: "Yeni sözleşme" });
+  // Its other terms are closed under the needed ones.
+  const more = screen
+    .getByText("Diğer koşullar")
+    .closest("details") as HTMLDetailsElement;
+  expect(more.open).toBe(false);
+  await click("Sözleşmeyi aç");
   await screen.findAllByText("İdareyi ya da işvereni seçin.");
   await click("Yeni firma");
   const dialog = await screen.findByRole("dialog");
@@ -76,18 +80,15 @@ it("opens a contract step by step out of an estimate", async () => {
       { name: "Örnek İdare", kind: "administration" },
     ]);
   });
-  for (const next of ["İmza tarihi", "Sözleşme bedeli", "Kalemler nereden"]) {
-    await click(/Devam|İleri|Sonraki/);
-    await field(new RegExp(next));
-  }
+  await field(/Kalemler nereden/);
   await screen.findByText(/Keşfin toplamı 5\.000,00/);
-  await click(/Devam|İleri|Sonraki/);
+  // A gap in a closed term opens the section it stands in.
   await field(/Kesintileri şablondan al: Özel iş/);
-  await click(/Devam|İleri|Sonraki/);
-  const summary = await screen.findByTestId("contract-new-summary");
-  await waitFor(() => {
-    expect(summary.textContent).toContain("Örnek İdare");
-  });
+  await write(/Verilen avans/, "100");
+  await click("Sözleşmeyi aç");
+  await screen.findAllByText("Sözleşmedeki avans mahsup oranını yazın.");
+  expect(more.open).toBe(true);
+  await write(/Avans mahsup oranı/, "10");
   await click("Sözleşmeyi aç");
   await screen.findByRole("heading", { name: "Okul binası" });
   expect(site.list("contract.contract").rows).toMatchObject([
@@ -96,14 +97,8 @@ it("opens a contract step by step out of an estimate", async () => {
   expect(site.get("estimate.estimate", estimate.id)).toMatchObject({
     status: "transferred",
   });
-  await click("Oranları onayla");
-  await waitFor(() => {
-    expect(
-      site
-        .list("contract.deduction")
-        .rows.every(({ is_confirmed }) => is_confirmed)
-    ).toBe(true);
-  });
+  // The template's rates are proposals until the first payment's approval.
+  expect((await screen.findAllByText("Öneri")).length).toBeGreaterThan(1);
 });
 
 it("writes a contract's lines and says what does not add up", async () => {

@@ -88,8 +88,8 @@ const school = async (page: Page): Promise<Kept> =>
   ) as Kept;
 
 task(
-  "G1: a contract out of its bid schedule, its deductions confirmed",
-  10,
+  "G1: a contract out of its bid schedule, its deductions with it",
+  8,
   async (page, app) => {
     const path = join(qaFolder("qa-files-"), "teklif.xlsx");
     writeFileSync(
@@ -120,18 +120,12 @@ task(
     await button(page, "Yeni sözleşme").click();
     await field(page, "İşin adı").fill("Sağlık ocağı onarımı");
     await choose(page, page, "İdare / işveren", "Örnek İl");
-    await field(page, "İşin adı").press("Enter");
     await page.getByRole("switch", { name: /Kamu ihalesi/ }).press("Space");
     await field(page, "İlan tarihi").fill("2026-02-10");
-    await field(page, "İlan tarihi").press("Enter");
     const amount = field(page, "Sözleşme bedeli (KDV hariç)");
     await amount.fill("10220462,50");
-    await amount.press("Enter");
     await page.getByRole("combobox", { name: /Kalemler nereden/ }).click();
     await page.getByRole("option", { name: /Excel/ }).click();
-    await button(page, "İleri").click();
-    await said(page, /Kesintileri şablondan al/);
-    await page.keyboard.press("ControlOrMeta+Enter");
     await button(page, "Sözleşmeyi aç").click();
     await button(page, "Dosya seç").click();
     await said(page, /· 3 satır/);
@@ -140,9 +134,6 @@ task(
     await page.keyboard.press("ControlOrMeta+Enter");
     await button(page, "İçe aktar").click();
     await said(page, "Beton dökülmesi");
-    await tab(page, "Özet");
-    await button(page, "Oranları onayla").click();
-    await said(page, "Kesinti oranları onaylandı.");
   }
 );
 
@@ -189,8 +180,8 @@ task(
     await tab(page, "Kroki ve fotoğraflar");
     await button(page, "Dosya ekle").click();
     await said(page, "kroki");
-    await button(page, "Kontrole gönder").click();
-    await said(page, "Ataşman kontrole gönderildi.");
+    await button(page, "Onayla").click();
+    await said(page, "Ataşman onaylandı; yeşil deftere girdi.");
   }
 );
 
@@ -199,7 +190,7 @@ task(
   3,
   (page) => menu(page, "Ataşmanlar"),
   async (page) => {
-    await tab(page, /Kontrolde/);
+    await tab(page, /Onay bekleyen/);
     await openRow(page, /ÖR\.03\.002/);
     await button(page, "Onayla").click();
     await said(page, "Ataşman onaylandı; yeşil deftere girdi.");
@@ -208,11 +199,11 @@ task(
 
 task(
   "G3: a waiting measurement goes back with its reason",
-  3,
+  4,
   (page) => menu(page, "Bugün"),
   async (page) => {
     await button(page, /ÖR\.03\.002/).click();
-    await button(page, "İade et").click();
+    await more(page, "İade et");
     await dialog(page).getByRole("textbox").fill("Pencere sayısı eksik.");
     await button(dialog(page), "İade et").click();
     await said(page, "Pencere sayısı eksik.");
@@ -220,14 +211,17 @@ task(
 );
 
 task(
-  "G4: the month's payment, its indices, its approval and its report",
-  9,
+  "G4: the month's payment, its indices, its approval with its report",
+  7,
   async (page) => {
     // The month before is closed, and this month's work is approved.
     const [open] = await listed(page, "payment.payment", {
       filters: { status: ["calculated"] },
     });
-    await ask(page, "payment.approve", { id: open?.id });
+    await ask(page, "payment.approve", {
+      id: open?.id,
+      isDeductionsConfirmed: true,
+    });
     const waiting = await listed(page, "measurement.measurement", {
       filters: { status: ["in_review"] },
     });
@@ -246,10 +240,9 @@ task(
       await index.fill("4900,25");
     await button(dialog(page), "Kaydet").click();
     await closed(page);
-    await button(page, "Hesapla").click();
-    await button(page, "Onayla").click();
-    await button(dialog(page), "Onayla").click();
-    await button(page, "Raporu yazdır").click();
+    await button(page, "Onayla ve yazdır").click();
+    await button(dialog(page), "Onayla ve yazdır").click();
+    await said(page, "Hakediş onaylandı.");
     await expect(dialog(page)).toBeVisible();
   }
 );
@@ -270,7 +263,7 @@ task(
 
 task(
   "G6: a subcontract's payment, beside the main contract",
-  6,
+  5,
   async (page) => {
     const main = await school(page);
     const waiting = await listed(page, "measurement.measurement", {
@@ -285,15 +278,15 @@ task(
         filters: { status: ["calculated", "draft"] },
       })
     ).filter(({ contract }) => contract !== main.id);
-    for (const { id } of open) await ask(page, "payment.approve", { id });
+    for (const { id } of open)
+      await ask(page, "payment.approve", { id, isDeductionsConfirmed: true });
     await menu(page, "Hakedişler");
   },
   async (page) => {
     await button(page, "Yeni hakediş").click();
     await choose(page, dialog(page), "Sözleşme", "uvar");
     await button(dialog(page), "Devam et").click();
-    await button(page, "Hesapla").click();
-    await said(page, "Hakediş hesaplandı.");
+    await button(page, "Onayla ve yazdır").waitFor();
     await menu(page, "Sözleşmeler");
     await openRow(page, new RegExp(SCHOOL));
     await tab(page, "Taşeronlar");

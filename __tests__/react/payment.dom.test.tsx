@@ -255,7 +255,7 @@ it("puts a month off and spreads the work over the months", async () => {
 it("brings a payment up to date and writes an objection to it", async () => {
   const { site, contract, line } = openWall({ price_escalation: false });
   measure(site, contract, line, "2026-11-10", 100);
-  const { id } = site.add("payment.payment", {
+  site.add("payment.payment", {
     contract: contract.id,
     period_end: "2026-11-30",
   });

@@ -75,7 +75,7 @@ const awaitCheck = async (page: Page): Promise<void> => {
 export const openMeasurement = async (page: Page): Promise<void> => {
   await awaitCheck(page);
   await leaveTo(page, "Ataşmanlar");
-  await page.getByRole("tab", { name: /Kontrolde/ }).click();
+  await page.getByRole("tab", { name: /Onay bekleyen/ }).click();
   await page.getByText(MEASURED).first().click();
   await page.getByRole("tab", { name: "Ölçüler" }).waitFor();
 };
@@ -83,7 +83,7 @@ export const openMeasurement = async (page: Page): Promise<void> => {
 /** Opens the sample's payment that waits for its approval. */
 export const openPayment = async (page: Page): Promise<void> => {
   await leaveTo(page, "Hakedişler");
-  await page.getByRole("tab", { name: /Hesaplandı/ }).click();
+  await page.getByRole("tab", { name: /Onay bekleyen/ }).click();
   await page.getByText("24 derslikli okul binası").first().click();
   await page.getByRole("tab", { name: "Yapılan işler" }).waitFor();
 };

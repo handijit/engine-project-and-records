@@ -98,13 +98,12 @@ test("the program is read-only while its license is not valid", async () => {
   await greyed("Taşeron sözleşmesi aç");
   await openMeasurement(page);
   await greyed("Onayla");
-  await greyed("İade et");
-  await greyedItems(["Bilgileri düzenle", "Sil"]);
+  await greyedItems(["İade et", "Bilgileri düzenle", "Sil"]);
   await open("Föyü yazdır");
   await tab(page, "Kroki ve fotoğraflar");
   await greyed("Dosya ekle");
   await openPayment(page);
-  await greyed("Onayla");
+  await greyed("Onayla ve yazdır");
   await greyedItems(["Dönemi değiştir", "Sil"]);
   await open("Taslağı yazdır");
   await tab(page, "Kesintiler");
@@ -167,7 +166,7 @@ test("the program is read-only while its license is not valid", async () => {
     expect.arrayContaining([
       "contract.contract:save",
       "contract.importPriorCumulatives",
-      "estimate.toContract",
+      "contract.open",
       "estimate.line:import-commit",
     ])
   );

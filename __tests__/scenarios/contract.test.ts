@@ -615,8 +615,8 @@ describe("the payments made before the program", () => {
   });
 });
 
-describe("an estimate that becomes a contract", () => {
-  const openBoth = (kind: string) => {
+describe("a contract opened whole", () => {
+  const openEstimate = (kind: string) => {
     const site = open();
     const list = site.priceList();
     site.item(list, "D.1", 100);
@@ -634,33 +634,39 @@ describe("an estimate that becomes a contract", () => {
           qty: four(qty),
         });
     };
-    const contract = site.contract({ kind });
-    const move = () =>
-      site.problem("estimate.toContract", {
-        estimate: estimate.id,
-        contract: contract.id,
-      });
-    return { ...site, estimate, job: contract, works, move };
+    const values: Values = {
+      name: "Okul binası",
+      kind,
+      employer: site.firm("İdare", "administration").id,
+      signed_on: "2026-03-01",
+      amount: 100_000_000,
+    };
+    /** What a contract out of the estimate is opened with. */
+    const asked = (more: Values = {}, template = "private"): Values => ({
+      contract: { ...values, ...more },
+      estimate: estimate.id,
+      template,
+    });
+    const status = () => site.get("estimate.estimate", estimate.id)["status"];
+    return { site, estimate, works, asked, status };
   };
+  const linesOf = (site: Site, { id }: Row): Row[] =>
+    site.list("contract.line", {
+      filters: { contract: [id] },
+      sort: { field: "code", direction: "asc" },
+    }).rows;
 
-  it("gives its works, quantities and prices, and rests", () => {
-    const site = openBoth("unit_price");
-    const { job: contract, estimate, move, works } = site;
-    expect(move()?.code).toBe("INVALID");
+  it("has the estimate's works and the template's deductions, in one step", () => {
+    const { site, works, asked, status } = openEstimate("unit_price");
     works(["Duvar", "D.1", 3], ["Sıva", "S.1", 2]);
-    expect(move()).toBeUndefined();
-    expect(
-      site.list("contract.line", {
-        filters: { contract: [contract.id] },
-        sort: { field: "code", direction: "asc" },
-      }).rows
-    ).toMatchObject([
+    const contract = site.call<Row>("contract.open", asked());
+    expect(contract).toMatchObject({ code: "SZL-000001", line_count: 2 });
+    expect(linesOf(site, contract)).toMatchObject([
       { code: "D.1", contract_qty: four(3), amount: 30_000 },
       { code: "S.1", contract_qty: four(2), amount: 10_000 },
     ]);
-    const status = () => site.get("estimate.estimate", estimate.id)["status"];
+    expect(deductions(site, contract).length).toBeGreaterThan(0);
     expect(status()).toBe("transferred");
-    expect(move()?.code).toBe("WRONG_STATUS");
     const removed = site.call<{ version: number }>("contract.contract:remove", {
       id: contract.id,
       version: site.get("contract.contract", contract.id).version,
@@ -673,21 +679,50 @@ describe("an estimate that becomes a contract", () => {
     expect(status()).toBe("transferred");
   });
 
+  it("is taken back whole", () => {
+    const { site, works, asked, status } = openEstimate("unit_price");
+    works(["Duvar", "D.1", 3]);
+    site.call("contract.open", asked());
+    site.engine().undo.undo();
+    expect(site.list("contract.contract").total).toBe(0);
+    expect(status()).toBe("draft");
+  });
+
+  it("is not opened at all when a part of it is refused", () => {
+    const { site, works, asked, status } = openEstimate("unit_price");
+    const none = () => {
+      expect(site.list("contract.contract").total).toBe(0);
+      expect(site.list("contract.deduction").total).toBe(0);
+      expect(status()).toBe("draft");
+    };
+    // An estimate without works, then a contract without its amount.
+    expect(site.problem("contract.open", asked())?.code).toBe("INVALID");
+    none();
+    works(["Duvar", "D.1", 3]);
+    expect(
+      site.problem("contract.open", asked({ amount: null }))?.fields[0]?.field
+    ).toBe("amount");
+    none();
+    // The estimate's works go into one contract only.
+    site.call("contract.open", asked());
+    expect(site.problem("contract.open", asked())?.code).toBe("WRONG_STATUS");
+    expect(site.list("contract.contract").total).toBe(1);
+  });
+
   it("ties a subcontract's works to the main contract's", () => {
-    const site = openBoth("unit_price");
-    const { estimate, job: main, works } = site;
+    const { site, works, asked } = openEstimate("unit_price");
+    const main = site.contract();
     line(site, main, { code: "D.1", group_name: "Duvar" });
     works(["Duvar", "D.1", 3], ["Sıva", "S.1", 2]);
-    const sub = site.contract({
-      role: "subcontract",
-      parent: main.id,
-      contractor: site.firm("Taş", "subcontractor").id,
-      is_public: false,
-    });
-    site.call("estimate.toContract", {
-      estimate: estimate.id,
-      contract: sub.id,
-    });
+    const sub = site.call<Row>(
+      "contract.open",
+      asked({
+        role: "subcontract",
+        parent: main.id,
+        employer: null,
+        contractor: site.firm("Taş", "subcontractor").id,
+      })
+    );
     expect(
       site.read(
         `SELECT l.code, p.contract_id AS above FROM construction_contract_line l
@@ -702,22 +737,13 @@ describe("an estimate that becomes a contract", () => {
   });
 
   it("gives a lump sum the shares of its work groups", () => {
-    const site = openBoth("lump_sum");
+    const { site, works, asked } = openEstimate("lump_sum");
     // 300,00 and 100,00: %75 and %25.
-    site.works(["Duvar", "D.1", 3], ["Sıva", "S.1", 2]);
-    expect(site.move()).toBeUndefined();
-    expect(
-      site.list("contract.line", { filters: { contract: [site.job.id] } }).rows
-    ).toMatchObject([
+    works(["Duvar", "D.1", 3], ["Sıva", "S.1", 2]);
+    const contract = site.call<Row>("contract.open", asked());
+    expect(linesOf(site, contract)).toMatchObject([
       { code: "1", description: "Duvar", weight: 750_000 },
       { code: "2", description: "Sıva", weight: 250_000 },
     ]);
-  });
-
-  it("goes only into a contract without lines", () => {
-    const site = openBoth("unit_price");
-    site.works(["Duvar", "D.1", 3]);
-    line(site, site.job, { code: "X" });
-    expect(site.move()?.fields[0]?.field).toBe("contract");
   });
 });

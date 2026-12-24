@@ -511,6 +511,30 @@ const compareRevision = (
 
 const asked = z.object({ estimate: z.string() });
 
+/** Gives an estimate's works to a contract that is being opened out of it; the estimate rests. */
+const transferEstimate = (
+  world: ConstructionWorld,
+  estimate: string,
+  contract: string
+): void => {
+  const { data } = world;
+  const source = needDraft(world, estimate);
+  const sheet = sheetOf(world, estimate);
+  if (sheet.lines.length === 0)
+    throw constructionError("INVALID", "Bu keşifte henüz poz yok.");
+  linesFromEstimate(world, contract, sheet);
+  createStore(data, CONSTRUCTION_TABLE.estimate).update(
+    estimate,
+    source.version,
+    { status: "transferred" }
+  );
+  createStore(data, CONSTRUCTION_TABLE.contract).update(
+    contract,
+    needOpen(world, contract).version,
+    { estimate_id: estimate }
+  );
+};
+
 /** `estimate`: the estimates, their lines, their revisions and what is read out of them. */
 const estimateModule = (world: ConstructionWorld): OperationTable => {
   const { bridge, data, operations, quantities, record } = world;
@@ -577,35 +601,6 @@ const estimateModule = (world: ConstructionWorld): OperationTable => {
         run: ({ estimate }) => ({ id: createRevision(world, estimate).id }),
       }),
       /** The estimate's works become the contract's lines, and the estimate rests. */
-      "estimate.toContract": operation({
-        input: asked.extend({ contract: z.string() }),
-        undo: "Keşif sözleşmeye aktarıldı",
-        run: ({ contract: id, estimate }) => {
-          const source = needDraft(world, estimate);
-          const sheet = sheetOf(world, estimate);
-          if (sheet.lines.length === 0)
-            throw constructionError("INVALID", "Bu keşifte henüz poz yok.");
-          const contract = needOpen(world, id);
-          if (contract["line_count"] !== 0)
-            throw constructionError(
-              "CONFLICT",
-              "Bu sözleşmenin kalemleri var; keşif yalnız kalemi olmayan sözleşmeye aktarılır.",
-              "contract"
-            );
-          const lines = linesFromEstimate(world, id, sheet);
-          createStore(data, CONSTRUCTION_TABLE.estimate).update(
-            estimate,
-            source.version,
-            { status: "transferred" }
-          );
-          createStore(data, CONSTRUCTION_TABLE.contract).update(
-            id,
-            contract.version,
-            { estimate_id: estimate }
-          );
-          return { lines };
-        },
-      }),
       "estimate.reprice": operation({
         input: asked.extend({ priceList: z.string() }),
         undo: "Keşif yeniden fiyatlandı",
@@ -623,4 +618,10 @@ const estimateModule = (world: ConstructionWorld): OperationTable => {
   };
 };
 
-export { compareRevision, estimateChoices, estimateModule, materialsOf };
+export {
+  compareRevision,
+  estimateChoices,
+  estimateModule,
+  materialsOf,
+  transferEstimate,
+};

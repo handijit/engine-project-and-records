@@ -147,16 +147,17 @@ const CASES: Readonly<
       site.call("estimate.reprice", { estimate: id, priceList: price_list });
     },
   },
-  "estimate.toContract": {
-    before: (site) => {
-      site.contract({ name: "Yeni iş" });
-    },
+  "contract.open": {
     run: (site) =>
-      site.call("estimate.toContract", {
+      site.call("contract.open", {
+        contract: {
+          name: "Yeni iş",
+          employer: main(site)["employer"],
+          signed_on: "2026-12-01",
+          amount: 100_000,
+        },
         estimate: draft(site).id,
-        contract: site
-          .list("contract.contract", { limit: 200 })
-          .rows.find(({ name }) => name === "Yeni iş")?.id,
+        template: "private",
       }),
   },
   "measurement.submit": {

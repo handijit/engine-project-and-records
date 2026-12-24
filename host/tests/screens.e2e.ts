@@ -184,13 +184,14 @@ test("the screens open over the sample", async () => {
   await page.getByRole("button", { name: "Kesileni iade et" }).click();
   await seen("payment-refund", page.getByRole("dialog"));
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Onayla", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Onayla ve yazdır", exact: true })
+    .click();
   await seen("payment-approve", page.getByText(/onayı geri alınamaz/));
   await page
-    .getByRole("button", { name: "Onayla", exact: true })
+    .getByRole("button", { name: "Onayla ve yazdır", exact: true })
     .last()
     .click();
-  await page.getByRole("button", { name: "Raporu yazdır" }).click();
   await page.waitForTimeout(1_500);
   await seen("payment-report", page.getByRole("dialog"));
   await page.keyboard.press("Escape");
@@ -238,7 +239,7 @@ test("the screens open over the sample", async () => {
     extras: [],
   });
   await menu(page, "Hakedişler");
-  await page.getByRole("tab", { name: /Hesaplandı/ }).click();
+  await page.getByRole("tab", { name: /Onay bekleyen/ }).click();
   await page.getByText("24 derslikli okul binası").first().click();
   await page.getByRole("tab", { name: "Belgeler" }).click();
   await page

@@ -24,6 +24,8 @@ type Fields = {
   readonly isDirty: boolean;
   /** Checks the drawn fields, then the record's own rules on them; the first problem, or null. */
   readonly check: (fields: readonly string[]) => string | null;
+  /** Whether one of the fields is marked with a problem. */
+  readonly hasProblem: (fields: readonly string[]) => boolean;
   /** Marks the fields a save was refused for. */
   readonly refuse: (fields: Readonly<Record<string, string>>) => void;
   /** What a save takes. */
@@ -128,6 +130,7 @@ const useFields = (
       );
       return found[0]?.message ?? null;
     },
+    hasProblem: (asked) => asked.some((key) => Object.hasOwn(errors, key)),
     refuse: setErrors,
     toSave: () => valuesToSave(definition, values),
     draw: (drawn) => (

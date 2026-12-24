@@ -95,7 +95,6 @@ test("a payment of two thousand lines", async () => {
     contract: contract.id,
     template: "public_2025",
   });
-  await ask(page, "contract.confirmDeductions", { contract: contract.id });
   const lines = await ask<readonly Kept[]>(page, "contract.sheet", {
     contract: contract.id,
   });
@@ -124,11 +123,7 @@ test("a payment of two thousand lines", async () => {
   await menu(page, "Hakedişler");
   await took("the draft's page", 3_000, async () => {
     await openRow(page, /Hastane binası/);
-    await button(page, "Hesapla").waitFor();
-  });
-  await took("worked out", 5_000, async () => {
-    await button(page, "Hesapla").click();
-    await button(page, "Onayla").waitFor();
+    await button(page, "Onayla ve yazdır").waitFor();
   });
   await took("its lines", 3_000, async () => {
     await tab(page, "Yapılan işler");
@@ -139,10 +134,13 @@ test("a payment of two thousand lines", async () => {
     await said(page, "Hakediş tutarı");
   });
   await took("approved", 10_000, async () => {
-    await button(page, "Onayla").click();
-    await button(dialog(page), "Onayla").click();
+    await button(page, "Onayla ve yazdır").click();
+    await button(dialog(page), "Onayla ve yazdır").click();
     await button(page, "Raporu yazdır").waitFor();
   });
+  // The report it opens to be printed.
+  await dialog(page).waitFor();
+  await page.keyboard.press("Escape");
   await took("the list of its works on paper", 10_000, async () => {
     await tab(page, "Belgeler");
     await button(page, "Yapılan işler listesi: yazdır").click();

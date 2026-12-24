@@ -16,8 +16,25 @@ All notable changes to this package are documented here. The format follows
 - `qa-screens.json`: what the engine's window tested in full, for its programs to leave out
   (`keepScreenList`); the window also types in every field.
 
+### Changed
+
+- A measurement is approved in one step: "Onayla" writes the measures typed and approves it, both or
+  neither. "Kontrole gönder" and "İade et" are among the other actions; the lists and Bugün say what
+  waits for the approval in one place.
+- A payment opens worked out and stays so: a change on its page is kept at once, and a measurement, an
+  index or a term that changed since is worked in when the page is opened. "Hesapla" is gone; "Onayla ve
+  yazdır" asks, approves and opens the report. A payment something stops says "Eksiği var".
+- A contract's deduction rates are confirmed once, with the first payment approved by them; a changed rate
+  is asked for again. "Oranları onayla" is gone.
+- A new contract is one screen, its seldom asked terms closed under "Diğer koşullar". The contract, the
+  estimate's works and the template's deductions are written together or not at all (`contract.open`, in
+  place of `estimate.toContract`).
+- `payment.sheet` takes no typed values any more; `payment.calculate` takes only what changes and answers
+  the sheet, `payment.refresh` keeps an open payment as it comes out now.
+
 ### Fixed
 
+- A deduction written for one payment under a name the contract took later stops the approval.
 - A price made by an analysis cannot be written over by hand, nor an item of a list of one's own moved
   into an institution's list.
 

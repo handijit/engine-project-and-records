@@ -1,7 +1,12 @@
 import { createSequences, createStore } from "@handijitcom/data/sqlite";
 import { uniqueKey } from "@handijitcom/data";
 import { sum } from "@handijitcom/decimal";
-import type { RecordService } from "@handijitcom/engine-kit";
+import { EngineError } from "@handijitcom/engine-kit";
+import type {
+  RecordService,
+  RecordServiceRow,
+  Refusal,
+} from "@handijitcom/engine-kit";
 import {
   operation,
   operationTable,
@@ -43,6 +48,7 @@ import {
 import { readOpening, removeOpening, writeOpening } from "../opening";
 import { advanceTaken } from "../payment";
 import { CONSTRUCTION_TABLE } from "../schema";
+import { transferEstimate } from "./estimate";
 import { isTaken } from "../words";
 import type { ConstructionWorld } from "../world";
 
@@ -509,14 +515,55 @@ const doubled = (values: readonly string[]): readonly number[] =>
 const asked = z.object({ contract: z.string() });
 const amount = z.number().int().min(0);
 
+const templateId = z.enum(
+  DEDUCTION_TEMPLATES.map(({ value }) => value) as [string, ...string[]]
+);
+
+/** Gives a contract the deductions of a template it does not have yet; answers how many. */
+const applyTemplate = (
+  world: ConstructionWorld,
+  id: string,
+  template: string
+): number => {
+  const { data } = world;
+  const deductions = createStore(data, CONSTRUCTION_TABLE.deduction_def);
+  const contract = needOpen(world, id);
+  const known = deductionsOf(world, id);
+  const offered = deductionsFor(
+    contract as unknown as DeductionContract,
+    data.db
+      .prepare(
+        `SELECT kind, label, base, rate, basis FROM construction_deduction_template
+                  WHERE template = ? AND deleted_at IS NULL ORDER BY sort_order`
+      )
+      .all(template) as Deduction[]
+  );
+  const offset = offsetOf(contract);
+  const added = [...offered, ...(offset === null ? [] : [offset])].filter(
+    ({ kind, label }) =>
+      !known.some(
+        (row) => row.label === label || (row.kind === kind && kind !== "other")
+      )
+  );
+  added.forEach((row, index) =>
+    deductions.insert({
+      ...row,
+      contract_id: id,
+      sort_order: known.length + index,
+      confirmed_at: null,
+    })
+  );
+  return added.length;
+};
+
 /** `contract`: the contracts with their lines, deductions, escalation, schedule and opening. */
 const contractModule = (world: ConstructionWorld): OperationTable => {
   const { bridge, data, operations } = world;
   const contracts = createStore(data, CONSTRUCTION_TABLE.contract);
-  const deductions = createStore(data, CONSTRUCTION_TABLE.deduction_def);
+  const contractOps = bridge(CONTRACT, contractRecord(world));
   return {
     ...bridge(DEDUCTION_TEMPLATE, templateRecord(world)),
-    ...bridge(CONTRACT, contractRecord(world)),
+    ...contractOps,
     ...bridge(CONTRACT_LINE, contractLineRecord(world)),
     ...bridge(DEDUCTION, deductionRecord(world)),
     ...operationTable(operations, "contract", {
@@ -565,49 +612,37 @@ const contractModule = (world: ConstructionWorld): OperationTable => {
           return {};
         },
       }),
-      "contract.applyDeductionTemplate": operation({
-        input: asked.extend({
-          template: z.enum(
-            DEDUCTION_TEMPLATES.map(({ value }) => value) as [
-              string,
-              ...string[],
-            ]
-          ),
+      /**
+       * Opens a contract whole: its record, the works of the estimate it is made out of and the
+       * deductions of its template, or none of them.
+       */
+      "contract.open": operation({
+        input: z.object({
+          contract: z.record(z.string(), z.unknown()),
+          estimate: z.string().optional(),
+          template: templateId.optional(),
         }),
-        undo: "Kesinti şablonu uygulandı",
-        run: ({ contract: id, template }) => {
-          const contract = needOpen(world, id);
-          const known = deductionsOf(world, id);
-          const offered = deductionsFor(
-            contract as unknown as DeductionContract,
-            data.db
-              .prepare(
-                `SELECT kind, label, base, rate, basis FROM construction_deduction_template
-                  WHERE template = ? AND deleted_at IS NULL ORDER BY sort_order`
-              )
-              .all(template) as Deduction[]
-          );
-          const offset = offsetOf(contract);
-          const added = [
-            ...offered,
-            ...(offset === null ? [] : [offset]),
-          ].filter(
-            ({ kind, label }) =>
-              !known.some(
-                (row) =>
-                  row.label === label || (row.kind === kind && kind !== "other")
-              )
-          );
-          added.forEach((row, index) =>
-            deductions.insert({
-              ...row,
-              contract_id: id,
-              sort_order: known.length + index,
-              confirmed_at: null,
-            })
-          );
-          return { added: added.length };
+        undo: "Sözleşme açıldı",
+        run: ({ contract: values, estimate, template }) => {
+          const made = contractOps[`${CONTRACT.channel}:save`]?.(values) as
+            { readonly ok: true; readonly row: RecordServiceRow } | Refusal;
+          if (!made.ok)
+            throw new EngineError(made.message, made.code, {
+              fields: made.fields,
+              details: made.details,
+            });
+          const { id } = made.row;
+          if (estimate !== undefined) transferEstimate(world, estimate, id);
+          if (template !== undefined) applyTemplate(world, id, template);
+          return needContract(world, id);
         },
+      }),
+      "contract.applyDeductionTemplate": operation({
+        input: asked.extend({ template: templateId }),
+        undo: "Kesinti şablonu uygulandı",
+        run: ({ contract, template }) => ({
+          added: applyTemplate(world, contract, template),
+        }),
       }),
       "contract.saveCoefficients": operation({
         input: asked.extend({

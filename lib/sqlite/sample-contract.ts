@@ -69,7 +69,7 @@ const sampleContracts: (
   const { total: amount } = call("estimate.sheet", { estimate }) as {
     total: number;
   };
-  const main = saved("contract.contract", {
+  const school = {
     name: "24 derslikli okul binası yapım işi",
     employer: firm(
       "Örnek İl Özel İdaresi Yapı Kontrol Müdürlüğü",
@@ -93,12 +93,12 @@ const sampleContracts: (
     prepared_by: "Emre Şahin, şantiye şefi",
     checked_by: "Selin Aydın, kontrol mühendisi",
     approved_by: "Okan Tuna, müdür",
-  });
-  call("estimate.toContract", { estimate, contract: main });
-  call("contract.applyDeductionTemplate", {
-    contract: main,
+  };
+  const { id: main } = call("contract.open", {
+    contract: school,
+    estimate,
     template: "public_2025",
-  });
+  }) as { id: string };
   call("contract.saveCoefficients", {
     contract: main,
     rows: [
