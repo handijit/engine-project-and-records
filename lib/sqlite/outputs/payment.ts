@@ -65,6 +65,14 @@ const percentText = (rate: number | null): string | null =>
 const letterKind = (kind: string): string =>
   kind === "final" ? "kesin hakediş" : "geçici hakediş";
 
+const reportTitle = (
+  isSub: boolean,
+  { kind }: Pick<PaymentRow, "kind">
+): string =>
+  isSub
+    ? `taşeron ${kind === "final" ? "kesin " : ""}hakediş raporu`
+    : `${letterKind(kind)} raporu`;
+
 /**
  * The papers of a payment, an objection's petition and a new price's analysis; answers which
  * papers an approved payment keeps as they were.
@@ -127,9 +135,7 @@ const registerPaymentOutputs = (
       document: {
         title:
           code === "payment-report" || code === "sub-payment"
-            ? upper(
-                `${contract["role"] === "subcontract" ? "taşeron " : ""}${letterKind(payment.kind)} raporu`
-              )
+            ? upper(reportTitle(contract["role"] === "subcontract", payment))
             : headOf(code).title,
         subtitle:
           payment.status === "approved"

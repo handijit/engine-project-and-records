@@ -850,7 +850,7 @@ describe("the papers", () => {
     for (const output of ["payment-report", "sub-payment"]) {
       const ofSub = print(site, output, own);
       for (const text of [
-        "TAŞERON GEÇİCİ HAKEDİŞ RAPORU",
+        "TAŞERON HAKEDİŞ RAPORU",
         "Ana yüklenici",
         "Usta Duvar",
         "6.000,00 TL",
@@ -862,6 +862,12 @@ describe("the papers", () => {
       expect(ofMain).toContain("İdare / işveren");
       expect(ofMain.toLocaleLowerCase("tr")).not.toContain("taşeron");
     }
+    site.call("payment.approve", { id: own.id });
+    const last = pay(site, sub, "2026-07-31", { kind: "final" });
+    calculate(site, last);
+    expect(print(site, "sub-payment", last)).toContain(
+      "TAŞERON KESİN HAKEDİŞ RAPORU"
+    );
     expect(
       site.engine().outputs.render({ output: "sub-payment", record: main.id })
         .title
