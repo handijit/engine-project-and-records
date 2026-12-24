@@ -163,7 +163,7 @@ test("the screens open over the sample", async () => {
   await seen("payments", page.getByRole("table", { name: "Hakedişler" }));
   await page.getByRole("tab", { name: "Kurallar" }).click();
   await seen("payment-rules", page.getByText("Taşeronun hakediş raporu"));
-  await page.getByRole("tab", { name: /Taslak/ }).click();
+  await page.getByRole("tab", { name: /Onay bekleyen/ }).click();
   await page.getByRole("button", { name: "Yeni hakediş" }).first().click();
   await seen("payment-new", page.getByRole("dialog"));
   await page.keyboard.press("Escape");
