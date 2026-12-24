@@ -679,6 +679,16 @@ describe("a contract opened whole", () => {
     expect(status()).toBe("transferred");
   });
 
+  it("is opened bare when its works and its deductions are written later", () => {
+    const { site, asked, status } = openEstimate("unit_price");
+    const { contract: values } = asked();
+    const contract = site.call<Row>("contract.open", { contract: values });
+    expect(contract).toMatchObject({ code: "SZL-000001", line_count: 0 });
+    expect(linesOf(site, contract)).toEqual([]);
+    expect(deductions(site, contract)).toEqual([]);
+    expect(status()).toBe("draft");
+  });
+
   it("is taken back whole", () => {
     const { site, works, asked, status } = openEstimate("unit_price");
     works(["Duvar", "D.1", 3]);

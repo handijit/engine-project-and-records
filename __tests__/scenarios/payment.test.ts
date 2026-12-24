@@ -515,6 +515,64 @@ describe("the approval", () => {
     expect(kept().version).toBe(version);
   });
 
+  it("is not worked out again once it is approved", () => {
+    const { site, contract, line } = openWall();
+    measured(site, contract, line, 100);
+    const payment = pay(site, contract);
+    site.call("payment.approve", {
+      id: payment.id,
+      isDeductionsConfirmed: true,
+    });
+    const printed = sheet(site, payment);
+    expect(site.refusal("payment.refresh", { id: payment.id })).toBe(
+      "DOCUMENT_FINAL"
+    );
+    expect(sheet(site, payment)).toEqual(printed);
+  });
+
+  it("takes what is said of its months though none was kept before the coefficients", () => {
+    const { site, contract, line } = openTurnkey();
+    const terms = (rows: readonly Values[]) =>
+      site.call("contract.saveCoefficients", { contract: contract.id, rows });
+    terms([]);
+    index(site, "06.2026", 1_080);
+    measured(site, contract, line, 30, "2026-06-20");
+    measured(site, contract, line, 35, "2026-07-20");
+    const payment = pay(site, contract, "2026-07-31");
+    expect(codes(sheet(site, payment))).toContain("coefficients");
+    expect(sheet(site, payment).escalation).toEqual([]);
+
+    terms([{ symbol: "a", index_name: "Endeks", coef: six(1) }]);
+    // One month is put off, the other takes an earlier index; the rest is as measured.
+    expect(
+      calculate(site, payment, {
+        months: [
+          { month: "2026-06", is_deferred: true },
+          { month: "2026-07", index_month: "2026-06" },
+        ],
+      })
+    ).toBeUndefined();
+    expect(sheet(site, payment)).toMatchObject({
+      is_stale: false,
+      escalation: [
+        {
+          work_month: "2026-06",
+          index_month: "2026-06",
+          work_amount: lira(1_000_000),
+          status: "deferred",
+          amount: null,
+        },
+        {
+          work_month: "2026-07",
+          index_month: "2026-06",
+          work_amount: lira(500_000),
+          status: "calculated",
+          pn: six(1.08),
+        },
+      ],
+    });
+  });
+
   it("asks for the rates used the first time, once", () => {
     const { site, contract, line } = openWall();
     measured(site, contract, line, 100);
@@ -871,6 +929,27 @@ describe("a subcontractor's payment (S07)", () => {
 });
 
 describe("an objection", () => {
+  it("waits until nothing stops the payment", () => {
+    const { site, contract, line } = openTurnkey();
+    measured(site, contract, line, 35);
+    const payment = pay(site, contract);
+    const petition = {
+      payment: payment.id,
+      petition_on: "2026-07-05",
+      subject: "Fiyat farkı",
+      reason: "Endeks yanlış.",
+    };
+    expect(codes(sheet(site, payment))).toContain("indices");
+    expect(site.problem(`${OBJECTION}:save`, petition)?.code).toBe(
+      "WRONG_STATUS"
+    );
+    index(site, "06.2026", 1_080);
+    site.call("payment.refresh", { id: payment.id });
+    expect(site.add(OBJECTION, petition)).toMatchObject({
+      payment: payment.id,
+    });
+  });
+
   it("is written to a payment worked out, and closed with its result", () => {
     const { site, contract, line } = openWall();
     measured(site, contract, line, 100);
