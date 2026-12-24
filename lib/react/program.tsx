@@ -40,7 +40,7 @@ import { SettingsScreen } from "./pages/SettingsScreen";
 import { TakeOffPage } from "./pages/TakeOffPage";
 import { TodayPage } from "./pages/TodayPage";
 import type { Route } from "./routes";
-import { TOURS } from "./tours";
+import { toursOf } from "./tours";
 
 type ConstructionProgramProps = {
   readonly program: ConstructionProgramDefinition;
@@ -71,6 +71,7 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
         : null,
     [bridge, program]
   );
+  const tours = useMemo(() => toursOf(program.menu), [program]);
   const helpScreenOf = useMemo(
     () => createHelpScreenOf([...items, SETTINGS_ITEM]),
     [items]
@@ -226,7 +227,7 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
         />
       }
       help={HELP}
-      tours={TOURS}
+      tours={tours}
       helpScreenOf={helpScreenOf}
       firstRun={(done) => (
         <FirstStart

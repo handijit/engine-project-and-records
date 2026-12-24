@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-24
+
+### Fixed
+
+- The general tour is built from the program's menu and tells of Ayarlar too, on its own screen; a test
+  ties the two together.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added

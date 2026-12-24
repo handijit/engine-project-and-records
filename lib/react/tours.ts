@@ -1,6 +1,8 @@
 import { tourTargets } from "@handijitcom/app-kit/react";
-import type { GuidedTour } from "@handijitcom/app-kit/react";
+import type { GuidedTour, GuidedTourStep } from "@handijitcom/app-kit/react";
+import type { MenuItemId } from "@handijitcom/engine-project-and-records";
 
+import { MENU, SETTINGS_ITEM } from "./menu";
 import type { Route } from "./routes";
 
 const { action, button, listRow, menu, nextStep, tab } = tourTargets;
@@ -11,88 +13,58 @@ const mainContract = (): Element | null =>
     row.textContent.includes("Ana sözleşme")
   ) ?? null;
 
-/**
- * The guided tours (TASARIM section 11): the general one first, which the first start offers, then
- * one for each main task of the engine (program-docs `ux/`); a program's own tasks are its own. A
- * new menu item gets its step here, a new main task its tour.
- */
-const TOURS: readonly GuidedTour<Route>[] = [
-  {
-    id: "general",
-    title: "Programı tanıyın",
-    summary: "Bölümler ve günlük işin sırası.",
-    steps: [
-      {
-        id: "today",
-        target: menu("Bugün"),
-        title: "Bugün",
-        content: "Günün işi burada: ne bekliyor, sırada ne var.",
-        placement: "right",
-        route: { view: "today" },
-      },
-      {
-        id: "contracts",
-        target: menu("Sözleşmeler"),
-        title: "Sözleşmeler",
-        content:
-          "Ana sözleşmeler ve taşeronlar; kalemleri, kesintileri ve iş programı sözleşmenin sayfasındadır.",
-        placement: "right",
-        route: { view: "contracts" },
-      },
-      {
-        id: "measurements",
-        target: menu("Ataşmanlar"),
-        title: "Ataşmanlar",
-        content:
-          "Şantiyede ölçtüğünüz işi burada yazarsınız; onaylanan ataşman yeşil deftere girer.",
-        placement: "right",
-        route: { view: "measurements" },
-      },
-      {
-        id: "payments",
-        target: menu("Hakedişler"),
-        title: "Hakedişler",
-        content:
-          "Dönemin son gününü seçersiniz; tutar, fiyat farkı ve kesintiler hesaplanır, onaylayıp basarsınız.",
-        placement: "right",
-        route: { view: "payments" },
-      },
-      {
-        id: "estimates",
-        target: menu("Keşifler"),
-        title: "Keşifler",
-        content:
-          "İşin pozlarını ve metrajını burada yazarsınız; yaklaşık maliyet kendiliğinden hesaplanır.",
-        placement: "right",
-        route: { view: "estimates" },
-      },
-      {
-        id: "items",
-        target: menu("Poz ve fiyatlar"),
-        title: "Poz ve fiyatlar",
-        content:
-          "Birim fiyat listelerini Excel’den alırsınız; yeni birim fiyat ve endeksler de burada.",
-        placement: "right",
-        route: { view: "items" },
-      },
-      {
-        id: "reports",
-        target: menu("Raporlar"),
-        title: "Raporlar",
-        content: "Raporları istediğiniz tarihlerle görür, yazdırırsınız.",
-        placement: "right",
-        route: { view: "reports" },
-      },
-      {
-        id: "help",
-        target: menu("Yardım"),
-        title: "Yardım",
-        content: "Konular ve bu turlar Yardım’dadır. F1 tuşu da açar.",
-        placement: "right",
-        route: { view: "today" },
-      },
-    ],
-  },
+/** What the general tour says of each item of the sidebar. */
+const STOPS: Readonly<Record<MenuItemId, string>> = {
+  today: "Günün işi burada: ne bekliyor, sırada ne var.",
+  contracts:
+    "Ana sözleşmeler ve taşeronlar; kalemleri, kesintileri ve iş programı sözleşmenin sayfasındadır.",
+  measurements:
+    "Şantiyede ölçtüğünüz işi burada yazarsınız; onaylanan ataşman yeşil deftere girer.",
+  payments:
+    "Dönemin son gününü seçersiniz; tutar, fiyat farkı ve kesintiler hesaplanır, onaylayıp basarsınız.",
+  estimates:
+    "İşin pozlarını ve metrajını burada yazarsınız; yaklaşık maliyet kendiliğinden hesaplanır.",
+  items:
+    "Birim fiyat listelerini Excel’den alırsınız; yeni birim fiyat ve endeksler de burada.",
+  reports: "Raporları istediğiniz tarihlerle görür, yazdırırsınız.",
+};
+
+/** The general tour: the whole sidebar in the program's order, then what stands under it. */
+const generalTour = (items: readonly MenuItemId[]): GuidedTour<Route> => ({
+  id: "general",
+  title: "Programı tanıyın",
+  summary: "Bölümler ve günlük işin sırası.",
+  steps: [
+    ...items.map((id): GuidedTourStep<Route> => ({
+      id,
+      target: menu(MENU[id].label),
+      title: MENU[id].label,
+      content: STOPS[id],
+      placement: "right",
+      route: MENU[id].route,
+    })),
+    {
+      id: "settings",
+      target: menu("Ayarlar"),
+      title: "Ayarlar",
+      content:
+        "Firma bilgileriniz, belge numaraları, dosyadan aktarma, yedekleme ve lisans buradadır.",
+      placement: "right",
+      route: SETTINGS_ITEM.route,
+    },
+    {
+      id: "help",
+      target: menu("Yardım"),
+      title: "Yardım",
+      content: "Konular ve bu turlar Yardım’dadır. F1 tuşu da açar.",
+      placement: "right",
+      route: { view: "today" },
+    },
+  ],
+});
+
+/** One tour for each main task of the engine (program-docs `ux/`). */
+const TASKS: readonly GuidedTour<Route>[] = [
   {
     id: "contract",
     title: "Sözleşme açın",
@@ -265,4 +237,12 @@ const TOURS: readonly GuidedTour<Route>[] = [
   },
 ];
 
-export { TOURS };
+/**
+ * The guided tours (TASARIM section 11): the general one first, which the first start offers, then
+ * the tasks. A new menu item gets its line in `STOPS`, a new main task its tour.
+ */
+const toursOf = (
+  items: readonly MenuItemId[]
+): readonly GuidedTour<Route>[] => [generalTour(items), ...TASKS];
+
+export { toursOf };
