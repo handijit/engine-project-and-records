@@ -64,9 +64,8 @@ const ContractForm = ({
     announced_on: (values["announced_on"] ?? null) as string | null,
   });
   /** What the contract cannot be opened without; the announcement's day chooses the deductions. */
-  const asked = [
-    "name",
-    ...(isSub ? ["parent", "contractor"] : ["employer"]),
+  const job = ["name", ...(isSub ? ["parent", "contractor"] : ["employer"])];
+  const terms = [
     "signed_on",
     "amount",
     "is_public",
@@ -117,7 +116,7 @@ const ContractForm = ({
         title={isSub ? "Yeni taşeron sözleşmesi" : "Yeni sözleşme"}
         saveLabel="Sözleşmeyi aç"
         isDirty={form.isDirty}
-        validate={() => form.check([...asked, ...others])}
+        validate={() => form.check([...job, ...terms, ...others])}
         onSave={save}
         onCancel={() => navigation.navigate({ view: "contracts" })}
         testId="contract-new"
@@ -143,7 +142,7 @@ const ContractForm = ({
         }
       >
         <div className="construction-stack">
-          {form.draw(asked)}
+          {form.draw(job)}
           <span className="construction-row-actions">
             <WriteButton
               type="button"
@@ -154,6 +153,7 @@ const ContractForm = ({
               Yeni firma
             </WriteButton>
           </span>
+          {form.draw(terms)}
           <Field
             label="Kalemler nereden gelsin"
             hint={

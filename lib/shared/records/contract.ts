@@ -78,7 +78,7 @@ const FIELDS: FieldMap = {
     record: "firm",
     display: "name",
     table: "party_account",
-    help: "Boş bırakırsanız sizin firmanızdır.",
+    help: "Taşeron sözleşmesinde boş bırakırsanız sizin firmanızdır.",
   },
   contractor: {
     kind: "ref",
@@ -86,7 +86,7 @@ const FIELDS: FieldMap = {
     record: "firm",
     display: "name",
     table: "party_account",
-    help: "Boş bırakırsanız sizin firmanızdır.",
+    help: "Ana sözleşmede boş bırakırsanız sizin firmanızdır.",
   },
   kind: {
     kind: "choice",
