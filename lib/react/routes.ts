@@ -22,8 +22,7 @@ type ContractTab =
   | "schedule"
   | "subs";
 
-type MeasurementsTab =
-  "entered" | "in_review" | "returned" | "approved" | "all";
+type MeasurementsTab = "waiting" | "returned" | "approved" | "all";
 type PaymentsTab = "draft" | "calculated" | "approved" | "all" | "rules";
 type PaymentTab =
   "summary" | "lines" | "escalation" | "deductions" | "objections" | "papers";

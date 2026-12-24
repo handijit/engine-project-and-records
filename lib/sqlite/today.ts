@@ -6,7 +6,7 @@ import { titleSql } from "./firm";
 import { openObjectionSql } from "./objection";
 import type { ConstructionWorld } from "./world";
 
-/** A measurement waits this many days for its check before it is told. */
+/** A measurement waits this many days for its approval before it is told. */
 const PATIENCE = 3;
 
 const daysBetween = (from: string, to: string): number =>
@@ -76,7 +76,7 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
           JOIN construction_contract k ON k.id = m.contract_id AND k.deleted_at IS NULL
             AND k.status IN ('active', 'provisional_accepted')
           JOIN construction_contract_line l ON l.id = m.contract_line_id
-          WHERE m.status IN ('in_review', 'returned') AND m.deleted_at IS NULL
+          WHERE m.status IN ('entered', 'in_review', 'returned') AND m.deleted_at IS NULL
           ORDER BY m.updated_at, m.code_key`
       )
       .all() as {
@@ -105,8 +105,8 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
           title,
           text:
             days > PATIENCE
-              ? `${String(days)} gündür kontrol bekliyor`
-              : "Kontrol bekliyor",
+              ? `${String(days)} gündür onay bekliyor`
+              : "Onay bekliyor",
           tone: days > PATIENCE ? "danger" : "info",
         };
   });

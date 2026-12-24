@@ -117,7 +117,7 @@ const TASKS: readonly GuidedTour<Route>[] = [
   {
     id: "measurement",
     title: "Ataşman girin, onaylayın",
-    summary: "Ölçüyü yazın, kontrole gönderin, yeşil deftere alın.",
+    summary: "Ölçüyü yazıp onaylayın, yeşil deftere alın.",
     steps: [
       {
         id: "new",
@@ -130,17 +130,17 @@ const TASKS: readonly GuidedTour<Route>[] = [
       {
         id: "review",
         target: listRow,
-        title: "Kontrolde bekleyenler",
-        content: "Kontrole gönderilen ataşmanlar bu sekmededir. Satır açılır.",
-        route: { view: "measurements", tab: "in_review" },
+        title: "Onay bekleyenler",
+        content: "Onaylanmamış ataşmanlar bu sekmededir. Satır açılır.",
+        route: { view: "measurements", tab: "waiting" },
       },
       {
         id: "approve",
         target: nextStep,
         title: "Onaylayın",
         content:
-          "Onaylanan ataşman yeşil deftere girer. Yanlışsa “İade et” deyip nedenini yazın.",
-        route: { view: "measurements", tab: "in_review" },
+          "Onaylanan ataşman yeşil deftere girer. Ölçüyü başkası denetliyorsa Diğer işlemler’den kontrole gönderin.",
+        route: { view: "measurements", tab: "waiting" },
         open: listRow,
       },
     ],

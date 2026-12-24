@@ -30,6 +30,7 @@ import { doerSql, searchSql, titleSql } from "../firm";
 import { registerMeasurementOutput } from "../outputs/measurement";
 import { CONSTRUCTION_TABLE } from "../schema";
 import type { ConstructionWorld } from "../world";
+import { takeOffLines } from "./quantity";
 
 /** The whole of a lump sum's line, in percent. */
 const ALL = 1_000_000;
@@ -298,7 +299,8 @@ const checkQty = (
     );
 };
 
-const one = z.object({ id: z.string() });
+/** The measures as they stand on the page: written with the step they are typed for. */
+const typed = takeOffLines.optional();
 
 /** `measurement`: what is measured on the site, checked, and approved for the ledger. */
 const measurementModule = (world: ConstructionWorld): OperationTable => {
@@ -321,6 +323,11 @@ const measurementModule = (world: ConstructionWorld): OperationTable => {
     },
   });
   registerMeasurementOutput(world, (id) => needMeasurement(world, id));
+  /** A measurement with the measures typed on its page written first, when there are any. */
+  const measured = (id: string, lines: z.infer<typeof typed>): Measurement => {
+    if (lines !== undefined) quantities.save(MEASUREMENT_TARGET, id, lines);
+    return needMeasurement(world, id);
+  };
   return {
     ...bridge(MEASUREMENT, measurementRecord(world)),
     ...operationTable(operations, "measurement", {
@@ -347,10 +354,10 @@ const measurementModule = (world: ConstructionWorld): OperationTable => {
         },
       }),
       "measurement.submit": operation({
-        input: one,
+        input: z.object({ id: z.string(), lines: typed }),
         undo: "Ataşman kontrole gönderildi",
-        run: ({ id }) => {
-          const row = needMeasurement(world, id);
+        run: ({ id, lines }) => {
+          const row = measured(id, lines);
           needOpen(world, row.contract);
           if (row.status !== "entered" && row.status !== "returned")
             throw constructionError(
@@ -371,6 +378,8 @@ const measurementModule = (world: ConstructionWorld): OperationTable => {
           z.object({
             isApproved: z.literal(true),
             ids: z.array(z.string()).min(1).max(10_000),
+            /** Of the one measurement approved on its own page. */
+            lines: typed,
           }),
           z.object({
             isApproved: z.literal(false),
@@ -380,7 +389,13 @@ const measurementModule = (world: ConstructionWorld): OperationTable => {
         ]),
         undo: "Ataşmanın kontrolü yapıldı",
         run: (input) => {
-          const rows = input.ids.map((id) => needMeasurement(world, id));
+          const lines = input.isApproved ? input.lines : undefined;
+          if (lines !== undefined && input.ids.length > 1)
+            throw constructionError(
+              "INVALID",
+              "Ölçüler tek ataşmanla birlikte yazılır."
+            );
+          const rows = input.ids.map((id) => measured(id, lines));
           for (const { contract } of rows) needOpen(world, contract);
           if (input.isApproved) {
             // The earliest first: a lump sum's percents only go up.

@@ -68,22 +68,16 @@ const TABS: readonly {
   readonly about: string;
 }[] = [
   {
-    id: "entered",
-    label: "Girildi",
-    none: "Kontrole gönderilmeyi bekleyen ataşman yok.",
+    id: "waiting",
+    label: "Onay bekleyen",
+    none: "Onay bekleyen ataşman yok.",
     about: "Şantiyede ölçtüğünüz işi yazın; onaylanınca yeşil deftere girer.",
-  },
-  {
-    id: "in_review",
-    label: "Kontrolde",
-    none: "Kontrol bekleyen ataşman yok.",
-    about: "Kontrole gönderilen ataşmanlar burada onaylanır ya da iade edilir.",
   },
   {
     id: "returned",
     label: "İade edildi",
     none: "İade edilen ataşman yok.",
-    about: "İade edilen ataşman düzeltilip yeniden kontrole gönderilir.",
+    about: "İade edilen ataşman düzeltilip onaylanır.",
   },
   {
     id: "approved",
@@ -98,6 +92,15 @@ const TABS: readonly {
     about: "Şantiyede ölçtüğünüz işi yazın; onaylanınca yeşil deftere girer.",
   },
 ];
+
+/** The states a tab lists. */
+const STATES: Readonly<
+  Record<Exclude<MeasurementsTab, "all">, readonly MeasurementState[]>
+> = {
+  waiting: ["entered", "in_review"],
+  returned: ["returned"],
+  approved: ["approved"],
+};
 
 /** Ataşmanlar: what was measured on every site, by where it stands on its way to the ledger. */
 const MeasurementsPage = ({
@@ -126,11 +129,11 @@ const MeasurementsPage = ({
         tabs={TABS.map(({ about, id, label, none }) => ({
           id,
           label,
-          ...(id === "all" ? {} : { filters: { status: [id] } }),
+          ...(id === "all" ? {} : { filters: { status: STATES[id] } }),
           empty: {
             title: none,
             description: about,
-            ...(id === "entered" || id === "all" ? { action: add } : {}),
+            ...(id === "waiting" || id === "all" ? { action: add } : {}),
           },
         }))}
         placeholder="Ataşman no, poz, sözleşme ya da firma"

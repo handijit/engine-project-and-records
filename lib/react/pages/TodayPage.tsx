@@ -52,7 +52,7 @@ const GROUPS: Readonly<
     routeOf: (id) => ({ view: "measurement", id }),
   },
   review: {
-    label: "Kontrolde",
+    label: "Ataşman",
     routeOf: (id) => ({ view: "measurement", id }),
   },
   objection: {
@@ -158,9 +158,9 @@ const TodayPage = (): ReactElement => {
           tile("due", "Hakediş dönemi gelen sözleşme", "warning", {
             view: "contracts",
           }),
-          tile("review", "Kontrolde bekleyen ataşman", "info", {
+          tile("review", "Onay bekleyen ataşman", "info", {
             view: "measurements",
-            tab: "in_review",
+            tab: "waiting",
           }),
           tile("returned", "İade edilen ataşman", "danger", {
             view: "measurements",

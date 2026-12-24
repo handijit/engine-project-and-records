@@ -477,8 +477,7 @@ const waitingMeasurements = (): ReportDefinition => ({
   id: "waiting-measurements",
   group: "measurement",
   title: "Onaylanmamış ataşmanlar",
-  description:
-    "Kontrole gönderilmeyi ya da onayı bekleyen ve iade edilen ataşmanlar, iade nedenleriyle.",
+  description: "Onayı bekleyen ve iade edilen ataşmanlar, iade nedenleriyle.",
   keywords: "ataşman onay kontrol iade bekleyen",
   source: `SELECT m.id AS id, m.code AS code, m.code_key AS code_sort, m.measured_on AS measured_on,
       m.contract_id AS contract_id, ${titleSql("k")} AS contract, l.code AS line, l.description AS description,

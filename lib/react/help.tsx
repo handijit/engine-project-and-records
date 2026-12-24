@@ -132,7 +132,7 @@ const HELP: readonly HelpArticle<Route>[] = [
   {
     id: "measurement",
     title: "Ataşman girmek ve onaylamak",
-    summary: "Kalemi seç, ölçüleri yaz, kontrole gönder, onayla.",
+    summary: "Kalemi seç, ölçüleri yaz, onayla.",
     body: (
       <>
         <p>
@@ -142,9 +142,10 @@ const HELP: readonly HelpArticle<Route>[] = [
           föyde resimler de basılır.
         </p>
         <p>
-          Kontrole gönderilen ataşman onaylanır ya da nedeni yazılarak iade
-          edilir. Götürü bedelde ölçü yerine, işin başından beri gerçekleşen
-          yüzdeyi yazarsınız.
+          “Onayla” ölçüleri kaydeder ve ataşmanı yeşil deftere alır. Ölçüyü
+          başkası denetliyorsa Diğer işlemler’den “Kontrole gönder” deyin; uygun
+          bulunmayan ataşman nedeni yazılarak iade edilir. Götürü bedelde ölçü
+          yerine, işin başından beri gerçekleşen yüzdeyi yazarsınız.
         </p>
       </>
     ),

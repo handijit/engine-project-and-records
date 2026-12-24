@@ -151,6 +151,12 @@ const openProgram = async (
 const click = async (name: string | RegExp): Promise<void> => {
   fireEvent.click(await screen.findByRole("button", { name }));
 };
+
+/** Chooses an action of the page's "Diğer işlemler" menu. */
+const more = async (name: string | RegExp): Promise<void> => {
+  await click("Diğer işlemler");
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+};
 /** The cell of a grid at a place, `row:column`. */
 const cell = (at: string): HTMLElement =>
   document.querySelector(`[data-cell="${at}"]`) as HTMLElement;
@@ -174,4 +180,4 @@ const fill = async (
   fireEvent.keyDown(field, { key: "Enter" });
 };
 
-export { cell, click, fill, openProgram, revokeLicence, type };
+export { cell, click, fill, openProgram, revokeLicence, type, more };

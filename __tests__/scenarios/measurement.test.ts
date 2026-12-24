@@ -123,6 +123,43 @@ describe("a measurement", () => {
     ).toBe("WRONG_STATUS");
   });
 
+  it("is approved together with the measures typed for it, or not at all", () => {
+    const { site, main, wall } = openWalls();
+    const row = measure(site, main, wall, { qty: 0 });
+    const lines = (length: number) => [{ count: four(1), length }];
+    const kept = () => site.get(RECORD, row.id);
+    // Nothing measured is nothing to approve: the lines are not kept either.
+    expect(
+      site.refusal("measurement.review", {
+        isApproved: true,
+        ids: [row.id],
+        lines: lines(0),
+      })
+    ).toBe("INVALID");
+    expect(kept()).toMatchObject({ measure_count: 0, status: "entered" });
+    const other = measure(site, main, wall, { qty: four(3) });
+    expect(
+      site.refusal("measurement.review", {
+        isApproved: true,
+        ids: [row.id, other.id],
+        lines: lines(four(4)),
+      })
+    ).toBe("INVALID");
+    site.call("measurement.review", {
+      isApproved: true,
+      ids: [row.id],
+      lines: lines(four(4)),
+    });
+    expect(kept()).toMatchObject({
+      measure_count: 1,
+      qty: four(4),
+      status: "approved",
+    });
+    // One step: the undo takes the approval and the measures back together.
+    site.engine().undo.undo();
+    expect(kept()).toMatchObject({ measure_count: 0, status: "entered" });
+  });
+
   it("goes back with the reason and comes again", () => {
     const { site, main, wall } = openWalls();
     const row = measure(site, main, wall, { qty: four(40) });

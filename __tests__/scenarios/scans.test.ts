@@ -45,14 +45,14 @@ it(
     for (const channel of [
       "contract.sheet",
       "contract.terms",
-        "measurement.context",
+      "measurement.context",
       "payment.next",
       "payment.scheduleVariance",
       "payment.subCompare",
     ])
       site.call(channel, { contract: id });
     site.call("ledger.build", { contract: id, until: "2026-12-31" });
-  site.call("dashboard.today");
+    site.call("dashboard.today");
     for (const { id: payment } of site.list("payment.payment").rows)
       site.call("payment.sheet", { id: payment });
 

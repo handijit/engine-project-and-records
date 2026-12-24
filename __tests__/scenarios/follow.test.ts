@@ -349,15 +349,12 @@ describe("Bugün", () => {
     });
     const DUE = ["due", "1. hakedişin dönemi geldi", "warning"];
     // Work of a month that is over, though it is not approved yet.
-    expect(waiting(site)).toEqual([DUE]);
+    expect(waiting(site)).toEqual([DUE, ["review", "Onay bekliyor", "info"]]);
     site.call("measurement.submit", { id: entry.id });
-    expect(waiting(site)).toEqual([
-      DUE,
-      ["review", "Kontrol bekliyor", "info"],
-    ]);
+    expect(waiting(site)).toEqual([DUE, ["review", "Onay bekliyor", "info"]]);
     site.clock.now += 4 * 86_400_000;
     expect(waiting(site)).toEqual([
-      ["review", "4 gündür kontrol bekliyor", "danger"],
+      ["review", "4 gündür onay bekliyor", "danger"],
       DUE,
     ]);
     site.call("measurement.review", {
@@ -504,6 +501,8 @@ describe("the reports", { timeout: 60_000 }, () => {
       "approval",
       "due",
       "due",
+      "review",
+      "review",
       "review",
       "review",
       "review",

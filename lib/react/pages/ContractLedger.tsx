@@ -56,14 +56,15 @@ const MeasurementsTab = ({
     [round]
   );
   // "Approve what waits" is said of all of them, on screen or not.
-  const inReview = useLoad(
+  const unapproved = useLoad(
     () =>
       readAll<Measurement>(call, "measurement.measurement:list", {
-        filters: { contract: [contract.id], status: ["in_review"] },
+        filters: { contract: [contract.id], status: ["entered", "in_review"] },
       }),
     [contract.id, round]
   );
-  const waiting = inReview.data ?? [];
+  // One with nothing written in it yet has nothing to approve.
+  const waiting = (unapproved.data ?? []).filter(({ qty }) => qty !== 0);
   const open = ({ id }: Measurement): void =>
     navigation.navigate({ view: "measurement", id });
   const columns = useRecordColumns<Measurement>({
@@ -90,7 +91,7 @@ const MeasurementsTab = ({
                     size={UISize.SMALL}
                     onClick={() => setDialog("approve")}
                   >
-                    {`Kontroldekileri onayla (${String(waiting.length)})`}
+                    {`Bekleyenleri onayla (${String(waiting.length)})`}
                   </WriteButton>
                 )}
                 <WriteButton
@@ -144,7 +145,7 @@ const MeasurementsTab = ({
                 ids: waiting.map(({ id }) => id),
               });
               setDialog(null);
-              toast.success("Kontroldeki ataşmanlar onaylandı.");
+              toast.success("Bekleyen ataşmanlar onaylandı.");
               setRound((value) => value + 1);
             })
           }

@@ -35,7 +35,7 @@ it("reads a contract's measurements to the last and approves every one that wait
     site.call("measurement.submit", { id });
   }
   await openProgram("Ataşmanlar", { site });
-  fireEvent.click(await screen.findByRole("tab", { name: /Kontrolde/ }));
+  fireEvent.click(await screen.findByRole("tab", { name: /Onay bekleyen/ }));
   await screen.findByText(/205 kayıttan ilk 100 tanesi/);
   expect(screen.queryByText("ATŞ-000001")).toBeNull();
   await readToTheEnd();
@@ -49,7 +49,7 @@ it("reads a contract's measurements to the last and approves every one that wait
   fireEvent.click(await screen.findByRole("tab", { name: "Ataşmanlar" }));
   await readToTheEnd();
   await screen.findByText("ATŞ-000001");
-  await click("Kontroldekileri onayla (205)");
+  await click("Bekleyenleri onayla (205)");
   await click("Onayla");
   await waitFor(() => {
     expect(

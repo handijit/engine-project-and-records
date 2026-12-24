@@ -141,18 +141,17 @@ const MeasurementPage = ({
       ? totalOf(rows)
       : (row?.qty ?? 0);
 
-  /** Writes the measures, does what comes next and reads the page again. */
+  /** The typed measures, for the step that writes them with itself. */
+  const measures = isDirty ? { lines: linesOf(rows) } : {};
+  /** Does a step, which writes the typed measures too, and reads the page again. */
   const run = async (
-    next: () => Promise<unknown>,
+    step: () => Promise<unknown>,
     said: string
   ): Promise<void> => {
     setBusy(true);
     try {
-      if (isDirty) {
-        await call("quantity.save", { owner, lines: linesOf(rows) });
-        setTyped(null);
-      }
-      await next();
+      await step();
+      setTyped(null);
       toast.success(said);
     } catch (cause) {
       toast.error(sayError(cause));
@@ -162,15 +161,23 @@ const MeasurementPage = ({
     }
   };
   const save = (): Promise<void> =>
-    run(() => Promise.resolve(), "Ölçüler kaydedildi.");
+    run(
+      () => call("quantity.save", { owner, lines: linesOf(rows) }),
+      "Ölçüler kaydedildi."
+    );
   const submit = (): Promise<void> =>
     run(
-      () => call("measurement.submit", { id }),
+      () => call("measurement.submit", { id, ...measures }),
       "Ataşman kontrole gönderildi."
     );
   const approve = (): Promise<void> =>
     run(
-      () => call("measurement.review", { isApproved: true, ids: [id] }),
+      () =>
+        call("measurement.review", {
+          isApproved: true,
+          ids: [id],
+          ...measures,
+        }),
       "Ataşman onaylandı; yeşil deftere girdi."
     );
   const remove = (): Promise<void> =>
@@ -197,10 +204,19 @@ const MeasurementPage = ({
     });
   const isBlocked = isBusy || isWrong;
   const step = {
-    isLoading: isBusy,
-    isDisabled: isWrong,
-    ...(isWrong ? { disabledReason: "Önce işaretli ölçüleri düzeltin." } : {}),
     isWrite: true,
+    ...(isWrong
+      ? {
+          isDisabled: true,
+          disabledReason: "Önce işaretli ölçüleri düzeltin.",
+        }
+      : {}),
+  };
+  const giveBack = {
+    id: "return",
+    label: "İade et",
+    isWrite: true,
+    onSelect: () => setDialog("return"),
   };
   return (
     <>
@@ -229,34 +245,16 @@ const MeasurementPage = ({
           label: "Ataşmanlar",
           onClick: () => navigation.navigate({ view: "measurements" }),
         }}
-        {...(row?.status === "in_review"
+        {...(isOpen
           ? {
               nextStep: {
                 ...step,
+                isLoading: isBusy,
                 label: "Onayla",
                 onClick: () => void approve(),
               },
-              secondaryActions: [
-                {
-                  id: "return",
-                  label: "İade et",
-                  isWrite: true,
-                  onSelect: () => setDialog("return"),
-                },
-              ],
             }
-          : isOpen
-            ? {
-                nextStep: {
-                  ...step,
-                  label:
-                    row.status === "returned"
-                      ? "Yeniden kontrole gönder"
-                      : "Kontrole gönder",
-                  onClick: () => void submit(),
-                },
-              }
-            : {})}
+          : {})}
         actions={
           row === undefined
             ? []
@@ -275,23 +273,17 @@ const MeasurementPage = ({
                         isWrite: true,
                         onSelect: () => setDialog("edit"),
                       },
-                      ...(row.status === "in_review"
-                        ? []
-                        : [
-                            {
-                              id: "approve",
-                              label: "Kontrole göndermeden onayla",
-                              isWrite: true,
-                              ...(isWrong
-                                ? {
-                                    isDisabled: true,
-                                    disabledReason:
-                                      "Önce işaretli ölçüleri düzeltin.",
-                                  }
-                                : {}),
-                              onSelect: () => void approve(),
-                            },
-                          ]),
+                      row.status === "in_review"
+                        ? giveBack
+                        : {
+                            ...step,
+                            id: "submit",
+                            label:
+                              row.status === "returned"
+                                ? "Yeniden kontrole gönder"
+                                : "Kontrole gönder",
+                            onSelect: () => void submit(),
+                          },
                       {
                         id: "remove",
                         label: "Sil",
@@ -302,14 +294,7 @@ const MeasurementPage = ({
                     ]
                   : row.is_in_payment
                     ? []
-                    : [
-                        {
-                          id: "return",
-                          label: "İade et",
-                          isWrite: true,
-                          onSelect: () => setDialog("return"),
-                        },
-                      ]),
+                    : [giveBack]),
               ]
         }
         isLoading={load.isLoading && load.data === null}

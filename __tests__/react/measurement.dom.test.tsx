@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 import { four, openSite } from "../support/construction";
 import type { Site } from "../support/construction";
-import { click, openProgram, type } from "../support/screen";
+import { click, more, openProgram, type } from "../support/screen";
 
 /** A contract with one wall of 50 m². */
 const withWall = (): { site: Site; contract: string; line: string } => {
@@ -22,7 +22,7 @@ const withWall = (): { site: Site; contract: string; line: string } => {
 };
 const rowsOf = (site: Site) => site.list("measurement.measurement").rows;
 
-it("measures a work, sends it to the check and approves it", async () => {
+it("measures a work and approves it with the measures typed", async () => {
   const { site } = withWall();
   await openProgram("Ataşmanlar", { site });
   fireEvent.click(
@@ -42,7 +42,6 @@ it("measures a work, sends it to the check and approves it", async () => {
   await type("0:7", "Yükseklik", "3");
   // 60 m² where the contract has 50.
   await screen.findByText("Sözleşmedeki miktar aşılıyor");
-  await click("Kontrole gönder");
   await click("Onayla");
   await waitFor(() => {
     expect(rowsOf(site)).toMatchObject([{ qty: four(60), status: "approved" }]);
@@ -60,37 +59,46 @@ it("gives a measurement back with its reason", async () => {
   });
   site.call("measurement.submit", { id });
   await openProgram("Ataşmanlar", { site });
-  fireEvent.click(await screen.findByRole("tab", { name: /Kontrolde/ }));
+  fireEvent.click(await screen.findByRole("tab", { name: /Onay bekleyen/ }));
   fireEvent.click(await screen.findByText("ATŞ-000001"));
-  await click("İade et");
+  await more("İade et");
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByRole("textbox"), {
     target: { value: "Kapı düşülmemiş." },
   });
   fireEvent.click(within(dialog).getByRole("button", { name: "İade et" }));
   await screen.findByText("Kapı düşülmemiş.");
-  await screen.findByRole("button", { name: "Yeniden kontrole gönder" });
   expect(rowsOf(site)).toMatchObject([{ status: "returned" }]);
+  await more("Yeniden kontrole gönder");
+  await waitFor(() => {
+    expect(rowsOf(site)).toMatchObject([{ status: "in_review" }]);
+  });
 });
 
 it("approves what waits in a contract and shows it in the green ledger", async () => {
   const { site, contract, line } = withWall();
   for (const qty of [four(12), four(8)]) {
-    const { id } = site.add("measurement.measurement", {
+    site.add("measurement.measurement", {
       contract,
       line,
       measured_on: "2026-05-20",
       qty,
     });
-    site.call("measurement.submit", { id });
   }
+  // One with nothing written yet waits too, but has nothing to approve.
+  site.add("measurement.measurement", {
+    contract,
+    line,
+    measured_on: "2026-05-21",
+  });
   await openProgram("Sözleşmeler", { site });
   fireEvent.click(await screen.findByText("Okul binası"));
   fireEvent.click(await screen.findByRole("tab", { name: "Ataşmanlar" }));
-  await click("Kontroldekileri onayla (2)");
+  await click("Bekleyenleri onayla (2)");
   await click("Onayla");
   await waitFor(() => {
     expect(rowsOf(site).map(({ status }) => status)).toEqual([
+      "entered",
       "approved",
       "approved",
     ]);
@@ -125,7 +133,7 @@ it("asks a lump sum's percent, not its measures", async () => {
     target: { value: "62,5" },
   });
   await click("Devam et");
-  await screen.findByRole("button", { name: "Kontrole gönder" });
+  await screen.findByRole("button", { name: "Onayla" });
   expect(rowsOf(site)).toMatchObject([{ qty: four(62.5) }]);
   expect(screen.queryByRole("grid", { name: "Metraj" })).toBeNull();
 });
