@@ -1,6 +1,7 @@
 // S13: whatever is done in whatever order, the promises of the engine document's section 3.4 hold.
 import { checkWorlds, runWorld } from "@handijitcom/engine-kit/testing";
 import type { Invariant, WorldStep } from "@handijitcom/engine-kit/testing";
+import type { LedgerLine } from "@handijitcom/engine-project-and-records";
 import type { ConstructionWorld } from "@handijitcom/engine-project-and-records/sqlite";
 import { createTestWorld } from "@handijitcom/engine-project-and-records/testing";
 import type { TestWorld } from "@handijitcom/engine-project-and-records/testing";
@@ -333,6 +334,26 @@ const none =
   (world: World): string[] =>
     all<object>(world, sql).map((row) => JSON.stringify(row));
 
+/** Reads the file as it was on a day: what was measured and paid after it is taken out, and put back. */
+const fileOf = <T>({ engine }: World, day: string, read: () => T): T => {
+  const { db } = engine.data;
+  const later = "(SELECT id FROM construction_payment WHERE period_end > ?)";
+  db.exec("SAVEPOINT that_day");
+  try {
+    for (const sql of [
+      "DELETE FROM construction_measurement WHERE measured_on > ?",
+      `UPDATE construction_measurement SET payment_id = NULL WHERE payment_id IN ${later}`,
+      `UPDATE construction_measurement SET sub_payment_id = NULL WHERE sub_payment_id IN ${later}`,
+      "UPDATE construction_payment SET deleted_at = 'x' WHERE period_end > ?",
+    ])
+      db.prepare(sql).run(day);
+    return read();
+  } finally {
+    db.exec("ROLLBACK TO that_day");
+    db.exec("RELEASE that_day");
+  }
+};
+
 const INVARIANTS: readonly Invariant<World>[] = [
   {
     name: "1: a line goes on from the approved payment before",
@@ -452,6 +473,38 @@ const INVARIANTS: readonly Invariant<World>[] = [
         FROM construction_payment p WHERE p.deleted_at IS NULL
         GROUP BY p.contract_id HAVING open > 1 OR (final > 0 AND final <> last)`
     ),
+  },
+  {
+    // The day is another in every state: the middle of a month, and its end, when a period is over.
+    name: "a past day's ledger is what the file of that day gives",
+    check: (world) =>
+      world.jobs.flatMap(({ id }, index) => {
+        const [{ count }] = all<{ count: number }>(
+          world,
+          "SELECT COUNT(*) AS count FROM construction_measurement"
+        ) as [{ count: number }];
+        const at0 = (count + index) % MONTHS.length;
+        const last = LAST_DAYS[at0] as number;
+        const day = `2026-${MONTHS[at0] as string}-${String(count % 2 === 0 ? last : 15)}`;
+        const figures = (until: string): string =>
+          JSON.stringify(
+            world.host
+              .call<LedgerLine[]>("ledger.build", { contract: id, until })
+              .map(({ cum, measurements, period, prev }) => [
+                prev,
+                period,
+                cum,
+                measurements.map(({ code, is_paid, part }) => [
+                  code,
+                  is_paid,
+                  part,
+                ]),
+              ])
+          );
+        const now = figures(day);
+        const then = fileOf(world, day, () => figures("2026-12-23"));
+        return now === then ? [] : [`${day}: ${now} is not ${then}`];
+      }),
   },
   {
     // What the reports and the contract's page say is what the payments came to.
