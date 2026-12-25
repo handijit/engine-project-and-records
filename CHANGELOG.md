@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The subcontractors' comparison calls what was done of the main contract "Ana sözleşmede yapılan"; "Ana
+  sözleşmede" read as the contract's own quantity.
+
 ## [1.1.1] - 2026-12-25
 
 ### Fixed

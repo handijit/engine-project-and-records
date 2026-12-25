@@ -398,7 +398,7 @@ const subComparison = (
     { key: "description", label: "Tanım", kind: "text" },
     { key: "subs", label: "Taşeron", kind: "text" },
     { key: "unit", label: "Birim", kind: "text" },
-    { key: "main_cum", label: "Ana sözleşmede", kind: "quantity" },
+    { key: "main_cum", label: "Ana sözleşmede yapılan", kind: "quantity" },
     { key: "sub_cum", label: "Taşeronlarda", kind: "quantity" },
     { key: "over", label: "Aşım", kind: "quantity", sort: true },
     {

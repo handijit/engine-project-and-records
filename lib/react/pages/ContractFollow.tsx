@@ -73,7 +73,7 @@ const SubCompareCard = ({
             {
               key: "main",
               readOnly: "computed",
-              label: "Ana sözleşmede",
+              label: "Ana sözleşmede yapılan",
               isNumeric: true,
               render: (row) => `${qtyText(row.main_cum)} ${row.unit}`,
             },
