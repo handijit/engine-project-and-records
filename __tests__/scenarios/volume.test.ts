@@ -148,7 +148,6 @@ it(
       })()
     );
     db.exec("COMMIT");
-    db.exec("ANALYZE");
     say(`written in ${((performance.now() - started) / 1_000).toFixed(0)} s`);
 
     const timed = <T>(name: string, limit: number, run: () => T): T => {
