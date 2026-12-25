@@ -4,6 +4,18 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-25
+
+### Fixed
+
+- The green ledger of a past day, on the screen, on paper and in Excel, goes on from the last payment whose
+  period was over by then. It took the last approved payment whatever the day was, so "Önceki" and
+  "Toplam" had work made after that day. A payment approved before its period is over is behind from its
+  approval on.
+- The subcontracts beside their main contract until a past day (`payment.subCompare`), and with it a
+  subcontract payment's warning that it is past the main contract: work the main contract was paid for
+  later hid it.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
