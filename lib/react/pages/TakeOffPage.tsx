@@ -98,7 +98,7 @@ const TakeOffPage = ({ line }: { readonly line: string }): ReactElement => {
               variant={UIVariant.PRIMARY}
               disabled={typed === null || isWrong}
               isLoading={isSaving}
-              onClick={() => void save()}
+              onClick={() => save()}
             >
               Kaydet
             </WriteButton>

@@ -4,6 +4,14 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.4] - 2026-12-26
+
+### Fixed
+
+- A button that writes, prints or exports by the press alone says it is at work until the answer and takes no second
+  press: "Yazdır" and "Excel’e aktar" of the ledger and of Belgeler, "Dilekçeyi yazdır", "Analizi yazdır", "Dosyadan
+  al", taking a deduction out, "Onayla" and "Kontrole gönder" of an ataşman (`@handijitcom/app-kit` 8.25).
+
 ## [1.1.3] - 2026-12-26
 
 ### Fixed

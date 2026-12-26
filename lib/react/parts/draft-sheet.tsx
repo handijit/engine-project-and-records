@@ -161,7 +161,7 @@ const DraftSheet = <Line extends object>({
             size={UISize.SMALL}
             disabled={typed === null}
             isLoading={isSaving}
-            onClick={() => void save()}
+            onClick={() => save()}
           >
             {saveLabel}
           </WriteButton>

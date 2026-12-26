@@ -18,7 +18,6 @@ import type {
   LedgerLine,
 } from "@handijitcom/engine-project-and-records";
 import {
-  Button,
   ConfirmDialog,
   DataTable,
   DateField,
@@ -281,24 +280,26 @@ const LedgerTab = ({
             value={until}
             onChange={(event) => setUntil(event.target.value)}
           />
-          <Button
+          <WriteButton
+            isWrite={false}
             type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             disabled={!isMade}
-            onClick={() => void excel(paper)}
+            onClick={() => excel(paper)}
           >
             Excel’e aktar
-          </Button>
-          <Button
+          </WriteButton>
+          <WriteButton
+            isWrite={false}
             type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             disabled={!isMade}
-            onClick={() => void print(paper)}
+            onClick={() => print(paper)}
           >
             Yazdır
-          </Button>
+          </WriteButton>
         </span>
       }
     >

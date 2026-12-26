@@ -249,7 +249,7 @@ const OpeningForm = ({
             type="button"
             variant={UIVariant.PRIMARY}
             isLoading={isSaving}
-            onClick={() => void save()}
+            onClick={() => save()}
           >
             Kaydet
           </WriteButton>
@@ -261,14 +261,15 @@ const OpeningForm = ({
       <TableCard
         title="Kalemlerin kümülatifi"
         toolbar={
-          <Button
+          <WriteButton
+            isWrite={false}
             type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
-            onClick={() => void read()}
+            onClick={() => read()}
           >
             Dosyadan al
-          </Button>
+          </WriteButton>
         }
         footer={
           difference === null

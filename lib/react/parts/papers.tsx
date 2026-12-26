@@ -1,6 +1,6 @@
 import { useEngine } from "@handijitcom/app-kit/program-react";
-import { TableCard } from "@handijitcom/app-kit/react";
-import { Button, DataTable, UISize, UIVariant } from "@handijitcom/ui";
+import { TableCard, WriteButton } from "@handijitcom/app-kit/react";
+import { DataTable, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 
 /** A printout of a record, as its Belgeler tab lists it. */
@@ -48,22 +48,24 @@ const Papers = ({
             render: ({ hasExcel, name, output, params }) => (
               <span className="construction-row-actions">
                 {hasExcel === true && (
-                  <Button
+                  <WriteButton
+                    isWrite={false}
                     type="button"
                     variant={UIVariant.SECONDARY}
                     size={UISize.XSMALL}
-                    onClick={() => void excel({ output, record })}
+                    onClick={() => excel({ output, record })}
                   >
                     Excel’e aktar
-                  </Button>
+                  </WriteButton>
                 )}
-                <Button
+                <WriteButton
+                  isWrite={false}
                   type="button"
                   variant={UIVariant.SECONDARY}
                   size={UISize.XSMALL}
                   aria-label={`${name}: yazdır`}
                   onClick={() =>
-                    void print({
+                    print({
                       output,
                       record,
                       ...(params === undefined ? {} : { params }),
@@ -71,7 +73,7 @@ const Papers = ({
                   }
                 >
                   Yazdır
-                </Button>
+                </WriteButton>
               </span>
             ),
           },

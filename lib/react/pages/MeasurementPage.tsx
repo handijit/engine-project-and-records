@@ -251,7 +251,7 @@ const MeasurementPage = ({
                 ...step,
                 isLoading: isBusy,
                 label: "Onayla",
-                onClick: () => void approve(),
+                onClick: () => approve(),
               },
             }
           : {})}
@@ -263,7 +263,7 @@ const MeasurementPage = ({
                   id: "print",
                   label: "Föyü yazdır",
                   onSelect: () =>
-                    void print({ output: "measurement-sheet", record: id }),
+                    print({ output: "measurement-sheet", record: id }),
                 },
                 ...(isOpen
                   ? [
@@ -282,7 +282,7 @@ const MeasurementPage = ({
                               row.status === "returned"
                                 ? "Yeniden kontrole gönder"
                                 : "Kontrole gönder",
-                            onSelect: () => void submit(),
+                            onSelect: () => submit(),
                           },
                       {
                         id: "remove",
@@ -340,7 +340,7 @@ const MeasurementPage = ({
                               variant={UIVariant.SECONDARY}
                               size={UISize.SMALL}
                               disabled={!isDirty || isBlocked}
-                              onClick={() => void save()}
+                              onClick={() => save()}
                             >
                               Ölçüleri kaydet
                             </WriteButton>

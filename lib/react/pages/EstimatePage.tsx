@@ -541,7 +541,7 @@ const EstimatePage = ({
                   id: "revise",
                   label: "Revizyon aç",
                   isWrite: true,
-                  onSelect: () => void revise(),
+                  onSelect: () => revise(),
                 },
                 {
                   id: "reprice",

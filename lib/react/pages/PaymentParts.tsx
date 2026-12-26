@@ -913,7 +913,7 @@ const PaymentDeductions = ({
                         size={UISize.XSMALL}
                         aria-label={`${row.label}: çıkar`}
                         onClick={() =>
-                          void act(() =>
+                          act(() =>
                             change({
                               extras: extras.filter(
                                 ({ label }) => label !== row.label
@@ -974,14 +974,15 @@ const HandSentence = ({ text }: { readonly text: string }): ReactElement => (
     <p>
       <strong>{text}</strong>
     </p>
-    <Button
+    <WriteButton
+      isWrite={false}
       type="button"
       variant={UIVariant.SECONDARY}
       size={UISize.SMALL}
-      onClick={() => void copySentence(text)}
+      onClick={() => copySentence(text)}
     >
       Cümleyi kopyala
-    </Button>
+    </WriteButton>
   </Alert>
 );
 
@@ -1225,17 +1226,18 @@ const ObjectionsCard = ({
                 srLabel: "İşlemler",
                 render: (row) => (
                   <span className="construction-row-actions">
-                    <Button
+                    <WriteButton
+                      isWrite={false}
                       type="button"
                       variant={UIVariant.SECONDARY}
                       size={UISize.XSMALL}
                       onClick={(event) => {
                         event.stopPropagation();
-                        void show(row.id);
+                        return show(row.id);
                       }}
                     >
                       Dilekçeyi yazdır
-                    </Button>
+                    </WriteButton>
                     {!isReadOnly &&
                       isKept(row) &&
                       row.closed_on === null &&

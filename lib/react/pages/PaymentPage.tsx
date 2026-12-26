@@ -157,7 +157,8 @@ const PaymentPage = ({
         setAnswer({ sheet: next, over: load.data });
       }
     : null;
-  const report = (): void => void print({ output: form as string, record: id });
+  const report = (): Promise<void> =>
+    print({ output: form as string, record: id });
   const approve = (): Promise<void> =>
     act(async () => {
       try {
@@ -171,7 +172,7 @@ const PaymentPage = ({
       }
       setDialog(null);
       toast.success("Hakediş onaylandı.");
-      report();
+      void report();
     });
   const remove = (): Promise<void> =>
     act(async () => {

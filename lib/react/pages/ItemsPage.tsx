@@ -18,14 +18,7 @@ import {
   ITEM_KINDS,
   ITEM_SOURCES,
 } from "@handijitcom/engine-project-and-records";
-import {
-  Button,
-  DataTable,
-  Select,
-  toast,
-  UISize,
-  UIVariant,
-} from "@handijitcom/ui";
+import { DataTable, Select, toast, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
@@ -172,18 +165,19 @@ const PrintAnalysis = ({
 }): ReactElement => {
   const { print } = useEngine();
   return (
-    <Button
+    <WriteButton
+      isWrite={false}
       type="button"
       variant={UIVariant.SECONDARY}
       size={UISize.XSMALL}
       aria-label={`${price.code}: analizi yazdır`}
       onClick={(event) => {
         event.stopPropagation();
-        void print({ output: "analysis", record: price.id });
+        return print({ output: "analysis", record: price.id });
       }}
     >
       Analizi yazdır
-    </Button>
+    </WriteButton>
   );
 };
 
@@ -367,7 +361,7 @@ const ItemsPage = ({
     name: "code",
     // An institution's item is as it was published, a new price is made in its own tab.
     canEdit: isOwn,
-    onOpen: (row) => void open(row.id),
+    onOpen: (row) => open(row.id),
     onChanged: page.reload,
     columns: [
       {
@@ -487,7 +481,7 @@ const ItemsPage = ({
           label="Pozlar"
           rows={page.data?.rows ?? []}
           getRowKey={(row) => row.id}
-          onRowActivate={(row) => void open(row.id)}
+          onRowActivate={(row) => open(row.id)}
           columns={columns}
         />
       </ListPage>
