@@ -14,6 +14,11 @@ const LINES = Number(process.env["VOLUME_LINES"] ?? 2_000);
 const CONTRACTS = Number(process.env["VOLUME_CONTRACTS"] ?? 30);
 const MEASUREMENTS = Number(process.env["VOLUME_MEASUREMENTS"] ?? 60_000);
 const ITEMS = Number(process.env["VOLUME_ITEMS"] ?? 45_000);
+const ESTIMATED = Number(process.env["VOLUME_ESTIMATED"] ?? 2_000);
+/** What an estimate's items are made of: so many of them share so many materials and works. */
+const PARTS = 5;
+const COMPONENTS = 300;
+const PART_KINDS = ["material", "labour", "machine"];
 const WORKS = ["kazı", "beton", "duvar", "sıva", "boya", "demir", "kalıp"];
 /** Of the measurements, one in so many still waits for its approval. */
 const WAITING = 500;
@@ -189,6 +194,94 @@ it(
       );
     }
 
+    // An estimate of thousands of items, each with its analysis, and two revisions of it.
+    const [list] = lists.slice(-1) as [Row];
+    const wood = site.item(list, "M.1", 10, { kind: "material" });
+    site.add("pricebook.new-price", {
+      code: "YBF-1",
+      description: "Ahşap kaplama",
+      unit: "m²",
+      overhead_rate: 2_500,
+      lines: [{ item: wood.id, qty: four(1.05) }],
+    });
+    const estimate = site.add("estimate.estimate", {
+      name: "Okul binası",
+      price_list: list.id,
+    });
+    const line = site.add("estimate.line", {
+      estimate: estimate.id,
+      group_name: "Bina",
+      item: (items[2] as Row).id,
+      qty: four(12.5),
+    });
+    const analysis = db
+      .prepare("SELECT id FROM construction_analysis_line")
+      .get() as Row;
+    const components = Array.from({ length: COMPONENTS }, () =>
+      crypto.randomUUID()
+    );
+    db.exec("BEGIN");
+    copies(
+      "construction_item",
+      wood,
+      components.map((id, at) => ({
+        id,
+        code: `R.${String(at)}`,
+        code_key: `R.${String(at)}`,
+        kind: PART_KINDS[at % PART_KINDS.length] ?? "",
+      }))
+    );
+    const estimated = db
+      .prepare(
+        `SELECT id FROM construction_item WHERE price_list_id = ? AND kind = 'item' AND id <> ?
+          ORDER BY code_key LIMIT ?`
+      )
+      .all(list.id, (items[2] as Row).id, ESTIMATED - 1) as Row[];
+    copies(
+      "construction_estimate_line",
+      line,
+      estimated.map(({ id }, at) => ({
+        item_id: id,
+        group_name: `${WORKS[at % 7] ?? ""} işleri`,
+        qty: four(1 + (at % 90)),
+        sort_order: at + 1,
+      }))
+    );
+    copies(
+      "construction_analysis_line",
+      analysis,
+      estimated.flatMap(({ id }, at) =>
+        Array.from({ length: PARTS }, (_, part) => ({
+          item_id: id,
+          component_item_id: components[(at + part * 7) % COMPONENTS] ?? "",
+          qty: four(1.05 + part),
+          sort_order: part,
+        }))
+      )
+    );
+    db.exec("COMMIT");
+    let revision = estimate.id;
+    for (let turn = 0; turn < 2; turn += 1) {
+      revision = site.call<Row>("estimate.revise", { estimate: revision }).id;
+      // Every fifth quantity changes.
+      db.prepare(
+        `UPDATE construction_estimate_line SET qty = qty + 10000,
+          amount = CAST(ROUND((qty + 10000) * unit_price / 1000000.0) AS INTEGER)
+          WHERE estimate_id = ? AND sort_order % 5 = ?`
+      ).run(revision, turn);
+    }
+    const rowsOf = (id: string, filters: object): number =>
+      site.call<{ total: number }>("dashboard.report.page", {
+        id,
+        request: { grouping: null, filters },
+      }).total;
+    expect(rowsOf("revision-difference", { revision, is_changed: true })).toBe(
+      ESTIMATED / 5
+    );
+    expect(rowsOf("estimate-materials", { estimate: revision })).toBe(
+      COMPONENTS
+    );
+
     // A few still wait, among all that was approved.
     db.exec(
       `UPDATE construction_measurement SET status = 'entered' WHERE rowid % ${String(WAITING)} = 0`
@@ -248,16 +341,6 @@ it(
           { id }
         );
         const { filters: known = [], title } = definition;
-        // What it is of has to be there: no estimate is written here.
-        if (
-          known.some(
-            (filter) =>
-              filter.type === "choice" &&
-              filter.required === true &&
-              (filter.options ?? []).length === 0
-          )
-        )
-          return [];
         const opens = {
           ...initialValues(definition, "2026-12-23"),
           ...(known.some(({ key }) => key === "contract") ? of : {}),
@@ -265,7 +348,8 @@ it(
         const narrow = known.flatMap((filter): [string, object][] => {
           if (filter.type === "boolean")
             return [[`, ${filter.label}`, { [filter.key]: true }]];
-          return filter.type === "choice" && filter.key !== "contract"
+          return filter.type === "choice" &&
+            !["contract", "estimate", "revision"].includes(filter.key)
             ? (filter.options ?? []).map(({ label, value }) => [
                 `, ${label}`,
                 { [filter.key]: value },

@@ -92,4 +92,19 @@ describe("two estimates", () => {
       { code: "C", before: null, qtyDifference: four(3) },
     ]);
   });
+
+  it("are compared in one pass, however many items they have", () => {
+    const items = Array.from({ length: 20_000 }, (_, at) =>
+      line(`P.${String(at)}`, 1 + (at % 9), 10)
+    );
+    const before = process.cpuUsage();
+    const differences = compareEstimates(items, items.toReversed());
+    const { system, user } = process.cpuUsage(before);
+    expect(differences).toHaveLength(20_000);
+    expect(differences.every(({ qtyDifference }) => qtyDifference === 0)).toBe(
+      true
+    );
+    // Looking every item up among all the others is 800 million comparisons.
+    expect((user + system) / 1_000).toBeLessThan(1_000);
+  });
 });

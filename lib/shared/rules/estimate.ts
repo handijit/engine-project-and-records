@@ -53,6 +53,18 @@ const sideOf = (lines: readonly ComparedLine[]): ComparedSide | null => {
   };
 };
 
+const byCode = (
+  lines: readonly ComparedLine[]
+): ReadonlyMap<string, readonly ComparedLine[]> => {
+  const groups = new Map<string, ComparedLine[]>();
+  for (const line of lines) {
+    const group = groups.get(line.code);
+    if (group === undefined) groups.set(line.code, [line]);
+    else group.push(line);
+  }
+  return groups;
+};
+
 /** Two estimates item by item (by its number, whatever list it came from), in their order. */
 const compareEstimates = (
   before: readonly ComparedLine[],
@@ -61,10 +73,10 @@ const compareEstimates = (
   const items = new Map(
     [...before, ...after].map((line) => [line.code, line] as const)
   );
+  const [oldLines, newLines] = [byCode(before), byCode(after)];
   return [...items.values()].map(({ code, description, unit }) => {
-    const [old, now] = [before, after].map((lines) =>
-      sideOf(lines.filter((line) => line.code === code))
-    ) as [ComparedSide | null, ComparedSide | null];
+    const old = sideOf(oldLines.get(code) ?? []);
+    const now = sideOf(newLines.get(code) ?? []);
     return {
       code,
       description,

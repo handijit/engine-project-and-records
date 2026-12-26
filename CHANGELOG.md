@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.5] - 2026-12-27
+
+### Fixed
+
+- "Keşif revizyon farkı" and the comparison of two revisions look each item up once: with 2,000 items the report took
+  2.8 s and takes 0.06 s.
+
 ## [1.1.4] - 2026-12-26
 
 ### Fixed
