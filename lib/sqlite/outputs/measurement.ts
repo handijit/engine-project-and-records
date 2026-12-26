@@ -97,13 +97,16 @@ const registerLedgerOutput = (world: ConstructionWorld): void => {
       `${nameOf("green-book")} ${needContract(world, id)["code"] as string}`,
     data: (id, company, { until }) => {
       const contract = needContract(world, id);
+      const lines = linesOf(id, until);
       return {
         company,
         document: headOf("green-book"),
         contract,
         until: until ?? clock.today(),
         signs: signsOf(contract),
-        lines: linesOf(id, until).map((line) => ({
+        // What no payment has yet is not final: the paper says so.
+        hasUnpaid: lines.some(({ period }) => period !== 0),
+        lines: lines.map((line) => ({
           ...line,
           entries: line.measurements.map((entry) => ({
             ...entry,

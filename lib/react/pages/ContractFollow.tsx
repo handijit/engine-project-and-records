@@ -36,8 +36,8 @@ const SubCompareCard = ({
           rows.length === 0
             ? null
             : over === 0
-              ? "Taşeronlar hiçbir pozda ana sözleşmeyi aşmıyor."
-              : `${String(over)} pozda taşeronların toplamı ana sözleşmede yapılanı aşıyor.`
+              ? "Taşeronlar hiçbir pozda ana sözleşmeyi aşmıyor. Hakedişe girmemiş miktarlar düzeltilebilir."
+              : `${String(over)} pozda taşeronların toplamı ana sözleşmede yapılanı aşıyor. Hakedişe girmemiş miktarlar düzeltilebilir.`
         }
       >
         <DataTable<SubCompareRow>
@@ -138,7 +138,7 @@ const VarianceCard = ({
         footer={
           last === undefined
             ? "İş programı henüz başlamadı."
-            : `Onaylı ataşmanlara göre; ${monthText(last.month)} sonuna kadar planlananla karşılaştırılır.`
+            : `Onaylı ataşmanlara göre; ${monthText(last.month)} sonuna kadar planlananla karşılaştırılır. Hakedişe girmemiş miktarlar düzeltilebilir.`
         }
       >
         <DataTable<VarianceMonth>

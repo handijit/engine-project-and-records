@@ -4,6 +4,21 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.3] - 2026-12-26
+
+### Fixed
+
+- Everything that waits on Bugün can be seen: past the tenth line "Daha fazla göster" brings the rest. The list
+  was cut at ten and the button never came.
+- A new price list starts with the year of the day in Istanbul, not of the computer's clock.
+
+### Changed
+
+- app-kit from 8.25.0: Ctrl+N opens the open screen's new record, "Ataşman gir" among them.
+- The green ledger, on the screen and on paper, the subcontractors' comparison, "Poz bazında gerçekleşme" and "İş
+  programı sapması" say that quantities no payment has yet may still be put right. What a payment was approved with
+  never changes.
+
 ## [1.1.2] - 2026-12-25
 
 ### Changed

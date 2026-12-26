@@ -165,7 +165,7 @@ const lineProgress = (
     group: "payment",
     title: "Poz bazında gerçekleşme",
     description:
-      "Her pozun sözleşmedeki miktarı, bugüne kadar onaylanan ataşmanlarla yapılanı ve kalanı.",
+      "Her pozun sözleşmedeki miktarı, bugüne kadar onaylanan ataşmanlarla yapılanı ve kalanı. Hakedişe girmemiş miktarlar düzeltilebilir.",
     keywords: "poz sözleşme gerçekleşen kalan miktar",
     source: (values) => {
       const contract = needContract(world, asked(values, "contract"));
@@ -354,7 +354,7 @@ const subComparison = (
   group: "ledger",
   title: "Ana sözleşme ve taşeron karşılaştırması",
   description:
-    "Taşerona verilen her pozda ana sözleşmede yapılan ile taşeronlarda yazılan miktar; aşım varsa farkı.",
+    "Taşerona verilen her pozda ana sözleşmede yapılan ile taşeronlarda yazılan miktar; aşım varsa farkı. Hakedişe girmemiş miktarlar düzeltilebilir.",
   keywords: "taşeron karşılaştırma aşım miktar",
   source: (values) =>
     rowsAs(
@@ -435,7 +435,7 @@ const schedule = (
   group: "ledger",
   title: "İş programı sapması",
   description:
-    "Ay ay planlanan ve onaylı ataşmanlarla yapılan iş; programın ne kadar gerisinde ya da ilerisinde olduğu.",
+    "Ay ay planlanan ve onaylı ataşmanlarla yapılan iş; programın ne kadar gerisinde ya da ilerisinde olduğu. Hakedişe girmemiş miktarlar düzeltilebilir.",
   keywords: "iş programı sapma gecikme planlanan gerçekleşen",
   source: (values) =>
     rowsAs(

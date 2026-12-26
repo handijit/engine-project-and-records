@@ -70,6 +70,9 @@ ${field("Şu tarihe kadar", "{{until | day}}")}
 {{/each}}
 </tbody>
 </table>
+{{#if hasUnpaid}}
+<div class="hd-note">“Bu dönem” sütunundaki miktarlar hakedişe girmemiştir; düzeltilebilir.</div>
+{{/if}}
 ${SIGNS}
 {{> footer}}`,
 };

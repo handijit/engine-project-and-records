@@ -272,7 +272,7 @@ const LedgerTab = ({
   return (
     <TableCard
       title="Yeşil defter"
-      footer="Yalnız onaylı ataşmanlar sayılır. Ataşmanlarını görmek için kalemi açın."
+      footer="Yalnız onaylı ataşmanlar sayılır; hakedişe girmemiş miktarlar düzeltilebilir. Ataşmanlarını görmek için kalemi açın."
       toolbar={
         <span className="construction-row-actions">
           <DateField

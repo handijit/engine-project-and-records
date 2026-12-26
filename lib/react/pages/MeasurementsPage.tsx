@@ -110,7 +110,11 @@ const MeasurementsPage = ({
 }): ReactElement => {
   const navigation = useNavigation<Route>();
   const [isAdding, setAdding] = useState(false);
-  const add = { label: "Ataşman gir", onClick: () => setAdding(true) };
+  const add = {
+    label: "Ataşman gir",
+    isNew: true,
+    onClick: () => setAdding(true),
+  };
   return (
     <>
       <TabbedList<Measurement>

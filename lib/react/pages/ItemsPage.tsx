@@ -1,4 +1,4 @@
-import { formatDay } from "@handijitcom/app-kit";
+import { formatDay, todayIso } from "@handijitcom/app-kit";
 import {
   ListPage,
   useNavigation,
@@ -125,7 +125,7 @@ const PriceLists = (): ReactElement => {
       addLabel="Yeni fiyat listesi"
       emptyMessage="Henüz fiyat listesi yok. Kurumu ve yılı yazıp ekleyin, sonra dosyasını içe alın."
       fields={["source", "year", "version_label", "kind", "published_on"]}
-      initial={{ year: new Date().getFullYear() }}
+      initial={{ year: Number(todayIso().slice(0, 4)) }}
       renderField={SOURCE_EDITOR}
       rowActions={(row) => (
         <WriteButton

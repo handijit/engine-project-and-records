@@ -28,9 +28,28 @@ describe("Bugün", { timeout: 30_000 }, () => {
     await screen.findByRole("tab", { name: "Yapılan işler" });
   });
 
-  it("starts a measurement at once", async () => {
+  it("lists ten of what waits and brings the rest when asked", async () => {
+    const site = openSite();
+    const employer = site.firm("İdare").id;
+    for (let index = 1; index <= 15; index += 1)
+      site.contract({
+        name: `İş ${String(index)}`,
+        employer,
+        end_on: "2026-04-01",
+      });
+    await openProgram("Bugün", { site });
+    await screen.findByRole("heading", { name: "Bekleyenler" });
+    const late = () => screen.getAllByText("Süresi geçti");
+
+    expect(late()).toHaveLength(10);
+    await click("Daha fazla göster");
+    expect(late()).toHaveLength(15);
+  });
+
+  it("starts a measurement at once with Ctrl+N", async () => {
     await openProgram("Bugün", { site: sampled() });
-    await click("Ataşman gir");
+    await screen.findByRole("button", { name: "Ataşman gir" });
+    fireEvent.keyDown(document.body, { key: "n", code: "KeyN", ctrlKey: true });
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByRole("combobox", { name: /Kalem/ });
   });

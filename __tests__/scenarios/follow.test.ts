@@ -393,6 +393,25 @@ describe("Bugün", () => {
     expect(waiting(site)).toEqual([]);
   });
 
+  it("tells a payment that lacks something apart from one that waits for its approval", () => {
+    const { site, main, line } = openConcrete();
+    measured(site, main, line, 5, "2026-11-10");
+    measured(site, main, line, -2, "2026-10-10");
+    const payment = site.add("payment.payment", {
+      contract: main.id,
+      period_end: "2026-10-31",
+    });
+    expect(waiting(site)).toEqual([
+      ["draft", "1. hakediş tamamlanmayı bekliyor", "info"],
+    ]);
+    expect(today(site).figures.approval).toBe(1);
+    // Until a day that has both nothing is lacking.
+    site.change("payment.payment", payment, { period_end: "2026-11-30" });
+    expect(waiting(site)).toEqual([
+      ["approval", "1. hakediş onay bekliyor", "warning"],
+    ]);
+  });
+
   it("counts a month over on its own last day, and a job past its time", () => {
     const { site, main, line } = openConcrete();
     measured(site, main, line, 5, "2026-12-15");

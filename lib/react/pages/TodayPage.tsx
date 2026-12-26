@@ -24,9 +24,6 @@ import type { Page } from "../kit";
 import { MeasurementDialog } from "../parts/measurement-dialog";
 import type { Route } from "../routes";
 
-/** How many waiting lines Bugün draws; the most pressing stand first. */
-const WAITING = 10;
-
 /** What a waiting line is, and where it opens. */
 const GROUPS: Readonly<
   Record<
@@ -148,7 +145,11 @@ const TodayPage = (): ReactElement => {
         primaryAction={
           // A measurement is of a contract: the first of them comes before it.
           data === null || hasContract
-            ? { label: "Ataşman gir", onClick: () => setAdding(true) }
+            ? {
+                label: "Ataşman gir",
+                isNew: true,
+                onClick: () => setAdding(true),
+              }
             : {
                 label: "Yeni sözleşme",
                 onClick: () => navigation.navigate({ view: "contract-new" }),
@@ -171,20 +172,14 @@ const TodayPage = (): ReactElement => {
             tab: "waiting",
           }),
         ]}
-        nextUp={items
-          .slice(0, WAITING)
-          .map(({ group, id, text, title, tone }) => ({
-            id: `${group}-${id}`,
-            title,
-            meta: text,
-            status: { label: GROUPS[group].label, tone },
-            onOpen: () => navigation.navigate(GROUPS[group].routeOf(id)),
-          }))}
-        nextUpTitle={
-          items.length > WAITING
-            ? `Bekleyenler (${String(items.length)}, ilk ${String(WAITING)})`
-            : "Bekleyenler"
-        }
+        nextUp={items.map(({ group, id, text, title, tone }) => ({
+          id: `${group}-${id}`,
+          title,
+          meta: text,
+          status: { label: GROUPS[group].label, tone },
+          onOpen: () => navigation.navigate(GROUPS[group].routeOf(id)),
+        }))}
+        nextUpTitle="Bekleyenler"
         emptyNextUp={{
           text: "Bekleyen iş yok.",
           tip: "Dönemi gelen hakediş, onay bekleyen ataşman ve sonuçlanmayan itiraz burada görünür.",
