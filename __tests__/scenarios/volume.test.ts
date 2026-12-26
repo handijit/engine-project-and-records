@@ -3,6 +3,8 @@
 import { performance } from "node:perf_hooks";
 
 import type { PaymentSheet } from "@handijitcom/engine-project-and-records";
+import { initialValues } from "@handijitcom/report";
+import type { ReportDefinition } from "@handijitcom/report";
 import { expect, it } from "vitest";
 
 import { four, openSite } from "../support/construction";
@@ -13,6 +15,8 @@ const CONTRACTS = Number(process.env["VOLUME_CONTRACTS"] ?? 30);
 const MEASUREMENTS = Number(process.env["VOLUME_MEASUREMENTS"] ?? 60_000);
 const ITEMS = Number(process.env["VOLUME_ITEMS"] ?? 45_000);
 const WORKS = ["kazı", "beton", "duvar", "sıva", "boya", "demir", "kalıp"];
+/** Of the measurements, one in so many still waits for its approval. */
+const WAITING = 500;
 const MONTHS = ["06", "07", "08", "09", "10", "11"];
 const say = (text: string): void => {
   process.stdout.write(`${text}\n`);
@@ -185,6 +189,10 @@ it(
       );
     }
 
+    // A few still wait, among all that was approved.
+    db.exec(
+      `UPDATE construction_measurement SET status = 'entered' WHERE rowid % ${String(WAITING)} = 0`
+    );
     const page =
       (channel: string, query: object = {}) =>
       (): unknown =>
@@ -229,8 +237,55 @@ it(
       ],
       ["report: waiting", 1_000, report("waiting-measurements")],
     ];
+    // Every report as a plain list in the order it opens with, and through each of its filters by
+    // itself: a page is read by the index of its order, so the few rows a filter keeps may cost all.
+    const plain = site
+      .call<{ reports: { id: string }[] }[]>("dashboard.report.list")
+      .flatMap((group) => group.reports)
+      .flatMap(({ id }): [string, number, () => unknown][] => {
+        const { definition } = site.call<{ definition: ReportDefinition }>(
+          "dashboard.report.get",
+          { id }
+        );
+        const { filters: known = [], title } = definition;
+        // What it is of has to be there: no estimate is written here.
+        if (
+          known.some(
+            (filter) =>
+              filter.type === "choice" &&
+              filter.required === true &&
+              (filter.options ?? []).length === 0
+          )
+        )
+          return [];
+        const opens = {
+          ...initialValues(definition, "2026-12-23"),
+          ...(known.some(({ key }) => key === "contract") ? of : {}),
+        };
+        const narrow = known.flatMap((filter): [string, object][] => {
+          if (filter.type === "boolean")
+            return [[`, ${filter.label}`, { [filter.key]: true }]];
+          return filter.type === "choice" && filter.key !== "contract"
+            ? (filter.options ?? []).map(({ label, value }) => [
+                `, ${label}`,
+                { [filter.key]: value },
+              ])
+            : [];
+        });
+        return [["", {}] as [string, object], ...narrow].map(
+          ([words, filters]) => [
+            `plain ${title}${words}`,
+            1_000,
+            () =>
+              site.call("dashboard.report.page", {
+                id,
+                request: { grouping: null, filters: { ...opens, ...filters } },
+              }),
+          ]
+        );
+      });
     // The better of three: a busy computer is not the program's slowness.
-    for (const [name, limit, run] of reads) {
+    for (const [name, limit, run] of [...reads, ...plain]) {
       const taken = Math.min(
         ...[1, 2, 3].map(() => {
           const from = performance.now();
