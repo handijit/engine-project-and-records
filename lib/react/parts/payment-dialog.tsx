@@ -101,7 +101,8 @@ const PaymentDialog = ({
         : call<Next>("payment.next", { contract }),
     [contract]
   );
-  const next = load.data;
+  // The last contract's answer stays with the load meanwhile: it is not the chosen one's.
+  const next = load.isLoading ? null : load.data;
   const open = row === undefined ? (next?.open ?? null) : null;
   const periodEnd =
     typedEnd ?? (next === null ? "" : suggestedEnd(next.period_start));
@@ -145,7 +146,8 @@ const PaymentDialog = ({
             : "Kaydet"
       }
       isSubmitting={save.isSaving}
-      error={save.error ?? contracts.error ?? load.error}
+      error={save.error}
+      reads={[contracts, load]}
       onSubmit={submit}
       testId="payment-dialog"
     >

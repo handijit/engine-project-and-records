@@ -44,7 +44,7 @@ const useRecordColumns = <Row extends CellRow>({
   /** The cells of a row that are open; every one the definition opens by default. */
   readonly canEdit?: (row: Row, key: string) => boolean;
   readonly canWrite?: boolean;
-  readonly onOpen: (row: Row) => void | Promise<void>;
+  readonly onOpen: (row: Row) => void;
   readonly onChanged: () => void;
 }): DataTableColumn<Row>[] => {
   const { title } = useEngine().recordOf(record) as AnyRecordDefinition;
@@ -56,11 +56,7 @@ const useRecordColumns = <Row extends CellRow>({
         ...column,
         readOnly: "page",
         render: (row, index) => (
-          <RecordLink
-            onOpen={() => {
-              void onOpen(row);
-            }}
-          >
+          <RecordLink onOpen={() => onOpen(row)}>
             {render?.(row, index)}
           </RecordLink>
         ),

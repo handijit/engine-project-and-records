@@ -4,6 +4,16 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.6] - 2026-12-27
+
+### Fixed
+
+- A form writes nothing before what it shows is read, and nothing of the contract chosen before: "Yeni ataşman" and
+  "Yeni hakediş" take the lines and the days of the contract chosen last, and "Yeni sözleşme" and "Yeniden fiyatla"
+  wait for their lists. A read that fails is said with "Yeniden dene" (`reads` of `@handijitcom/app-kit` 8.27).
+- An estimate without a line opens "Yeni sözleşme" with its lines left for later; the form asked for an estimate it
+  did not offer.
+
 ## [1.1.5] - 2026-12-27
 
 ### Fixed

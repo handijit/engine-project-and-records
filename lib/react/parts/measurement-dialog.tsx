@@ -123,9 +123,11 @@ const MeasurementDialog = ({
         : call<MeasurementContext>("measurement.context", { contract }),
     [contract]
   );
-  const work = context.data?.lines.find(({ id }) => id === line);
+  // The last contract's lines stay with the load meanwhile: they are not the chosen one's.
+  const lines = context.isLoading ? [] : (context.data?.lines ?? []);
+  const work = lines.find(({ id }) => id === line);
   const takers = (context.data?.subcontracts ?? []).filter(
-    ({ lines }) => work?.is_shared === false && lines.includes(work.id)
+    (taker) => work?.is_shared === false && taker.lines.includes(work.id)
   );
   const isMeasured = (row?.measure_count ?? 0) > 0;
   const submit = async (): Promise<void> => {
@@ -143,7 +145,7 @@ const MeasurementDialog = ({
       ...(contract === null
         ? [{ field: "contract", message: "Sözleşmeyi seçin." }]
         : []),
-      ...(line === null
+      ...(work === undefined
         ? [{ field: "line", message: "Ölçülen kalemi seçin." }]
         : []),
       ...(measuredOn === ""
@@ -162,7 +164,8 @@ const MeasurementDialog = ({
       title={row === undefined ? "Ataşman gir" : `${row.code} bilgileri`}
       submitLabel={row === undefined ? "Devam et" : "Kaydet"}
       isSubmitting={save.isSaving}
-      error={save.error ?? contracts.error ?? context.error}
+      error={save.error}
+      reads={[contracts, context]}
       onSubmit={submit}
       testId="measurement-dialog"
     >
@@ -209,15 +212,21 @@ const MeasurementDialog = ({
               emptyMessage: "Bu sözleşmede böyle bir kalem yok.",
             }}
             value={line}
-            onChange={setLine}
+            onChange={(next) => {
+              // A percent typed is no quantity, nor a quantity a percent.
+              if (
+                lines.find(({ id }) => id === next)?.is_shared !==
+                work?.is_shared
+              )
+                setQty(null);
+              setLine(next);
+            }}
             isLoading={context.isLoading}
-            options={(context.data?.lines ?? []).map(
-              ({ code, description, group_name, id }) => ({
-                value: id,
-                label: `${code} ${description}`,
-                description: group_name,
-              })
-            )}
+            options={lines.map(({ code, description, group_name, id }) => ({
+              value: id,
+              label: `${code} ${description}`,
+              description: group_name,
+            }))}
           />
         )}
       </Field>

@@ -74,6 +74,7 @@ const RepriceDialog = ({
       submitLabel="Yeniden fiyatla"
       isSubmitting={save.isSaving}
       error={save.error}
+      reads={[lists]}
       onSubmit={async () => {
         let made: { id: string; missing: { code: string }[] } | undefined;
         const isDone = await save.run(

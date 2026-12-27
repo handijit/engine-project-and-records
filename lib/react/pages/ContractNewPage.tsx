@@ -5,6 +5,7 @@ import {
   useEngine,
   useLoad,
 } from "@handijitcom/app-kit/program-react";
+import type { Load } from "@handijitcom/app-kit/program-react";
 import {
   NewRecordPage,
   useNavigation,
@@ -42,23 +43,27 @@ const ContractForm = ({
   initial,
   estimate,
   estimates,
+  reads,
 }: {
   readonly initial: FormValues;
   readonly estimate: string | undefined;
   readonly estimates: readonly Estimate[];
+  readonly reads: readonly Load<unknown>[];
 }): ReactElement => {
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
   const land = useLanding();
   const form = useFields(CONTRACT as FormShape, initial);
   const { values } = form;
-  const [source, setSource] = useState<Source>(estimate ?? "later");
+  const [wanted, setSource] = useState<Source>(estimate ?? "later");
   const [isApplied, setApplied] = useState(true);
   const [isAddingFirm, setAddingFirm] = useState(false);
   const isSub = values["role"] === "subcontract";
   const isPublic = values["is_public"] === true;
   const isEscalated = values["price_escalation"] === true;
-  const chosen = estimates.find(({ id }) => id === source);
+  const chosen = estimates.find(({ id }) => id === wanted);
+  // An estimate that is not on the list (no lines, no draft any more) brings none: it is said so.
+  const source = chosen === undefined && wanted !== "file" ? "later" : wanted;
   const template = templateFor({
     is_public: isPublic,
     announced_on: (values["announced_on"] ?? null) as string | null,
@@ -118,6 +123,7 @@ const ContractForm = ({
         isDirty={form.isDirty}
         validate={() => form.check([...job, ...terms, ...others])}
         onSave={save}
+        reads={reads}
         onCancel={() => navigation.navigate({ view: "contracts" })}
         testId="contract-new"
         summary={[
@@ -237,12 +243,13 @@ const ContractNewPage = ({
       isLoading={load.isLoading}
       error={load.error}
       onRetry={load.reload}
+      reads={[load]}
       testId="contract-new"
     >
       {null}
     </NewRecordPage>
   ) : (
-    <ContractForm {...load.data} estimate={estimate} />
+    <ContractForm {...load.data} estimate={estimate} reads={[load]} />
   );
 };
 

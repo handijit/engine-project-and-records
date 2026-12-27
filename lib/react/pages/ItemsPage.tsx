@@ -324,19 +324,14 @@ const ItemsPage = ({
     },
     [tab]
   );
-  const open = async (id: string): Promise<void> => {
-    try {
-      const row = await call<Item>("pricebook.item:get", id);
-      if (row.source === "private") setDialog({ row });
-      else if (row.source === "new")
-        navigation.navigate({ view: "items", tab: "new" });
-      else
-        toast.info(
-          "Kurum listesinin pozu değiştirilemez; yanlışsa silip yeniden ekleyin."
-        );
-    } catch (cause) {
-      toast.error(sayError(cause));
-    }
+  const open = (row: Item): void => {
+    if (row.source === "private") setDialog({ row });
+    else if (row.source === "new")
+      navigation.navigate({ view: "items", tab: "new" });
+    else
+      toast.info(
+        "Kurum listesinin pozu değiştirilemez; yanlışsa silip yeniden ekleyin."
+      );
   };
   useEffect(() => {
     // A found item is looked at in the list, alone.
@@ -361,7 +356,7 @@ const ItemsPage = ({
     name: "code",
     // An institution's item is as it was published, a new price is made in its own tab.
     canEdit: isOwn,
-    onOpen: (row) => open(row.id),
+    onOpen: open,
     onChanged: page.reload,
     columns: [
       {
@@ -481,7 +476,7 @@ const ItemsPage = ({
           label="Pozlar"
           rows={page.data?.rows ?? []}
           getRowKey={(row) => row.id}
-          onRowActivate={(row) => open(row.id)}
+          onRowActivate={open}
           columns={columns}
         />
       </ListPage>
