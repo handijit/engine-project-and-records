@@ -19,10 +19,12 @@ const openContract = async (
     more = {},
     lines = [],
     sheet = [],
+    sheetError = null,
   }: {
     readonly more?: Values;
     readonly lines?: readonly Values[];
     readonly sheet?: readonly (readonly string[])[];
+    readonly sheetError?: string | null;
   } = {}
 ): Promise<{ site: Site; contract: Row }> => {
   const site = openSite();
@@ -35,7 +37,7 @@ const openContract = async (
       unit: "m²",
       ...line,
     });
-  await openProgram("Sözleşmeler", { site, sheet });
+  await openProgram("Sözleşmeler", { site, sheet, sheetError });
   fireEvent.click(await screen.findByText("Okul binası"));
   fireEvent.click(await screen.findByRole("tab", { name: tab }));
   return { site, contract };
@@ -175,3 +177,50 @@ it("takes the payments before the program with their file", async () => {
     last_payment: 4,
   });
 });
+
+const UNREAD = "Bu dosya bir Excel ya da CSV dosyası değil.";
+const REFUSED = [
+  ["cannot be read", { sheetError: UNREAD }, UNREAD],
+  [
+    "is empty",
+    { sheet: [] },
+    "Bu dosyada satır yok. Başlıkları ve satırları olan bir dosya seçin.",
+  ],
+] as const;
+
+it.each([
+  ...REFUSED,
+  [
+    "lacks a column",
+    { sheet: [["Ay"], ["03.2026"]] },
+    "Dosyada şu sütun bulunamadı: Planlanan tutar.",
+  ],
+] as const)(
+  "says why the schedule's file is not taken when it %s",
+  async (_name, file, reason) => {
+    await openContract("İş programı", file);
+    await click("Dosyadan al");
+    await screen.findByText(reason);
+  }
+);
+
+it.each([
+  ...REFUSED,
+  [
+    "lacks a column",
+    { sheet: [["Poz no"], ["D.1"]] },
+    "Dosyada şu sütun bulunamadı: Kümülatif.",
+  ],
+] as const)(
+  "says why the file of the payments before is not taken when it %s",
+  async (_name, file, reason) => {
+    await openContract("Hakedişler", {
+      lines: [{ code: "D.1", contract_qty: four(100), unit_price: four(100) }],
+      ...file,
+    });
+    await click("Önceki hakedişleri gir");
+    await screen.findByRole("grid", { name: "Kalemlerin kümülatifi" });
+    await click("Dosyadan al");
+    await screen.findByText(reason);
+  }
+);

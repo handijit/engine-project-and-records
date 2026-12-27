@@ -73,10 +73,13 @@ const openProgram = async (
   {
     site = openSite(),
     sheet = [],
+    sheetError = null,
     printer = () => ({ printed: true, error: null }),
   }: {
     readonly site?: Site;
     readonly sheet?: readonly (readonly string[])[];
+    /** Why the chosen file cannot be read. */
+    readonly sheetError?: string | null;
     /** What the system's print dialog answers. */
     readonly printer?: () => { printed: boolean; error: string | null };
   } = {}
@@ -123,8 +126,11 @@ const openProgram = async (
       if (channel === "transfer:read-sheet")
         return Promise.resolve({
           fileName: "liste.xlsx",
-          sheets: [{ name: "Liste", rows: wireRows(sheet) }],
-          error: null,
+          sheets:
+            sheetError === null
+              ? [{ name: "Liste", rows: wireRows(sheet) }]
+              : [],
+          error: sheetError,
         });
       return Promise.resolve(null);
     },

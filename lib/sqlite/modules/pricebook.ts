@@ -66,6 +66,9 @@ const USED = `FROM construction_analysis_line l
 const ESTIMATED = `FROM construction_estimate_line l
   JOIN construction_estimate e ON e.id = l.estimate_id AND e.deleted_at IS NULL
   WHERE l.deleted_at IS NULL`;
+/** A list's items by their index, which holds the items of no list under ''. */
+const LISTED = `SELECT id FROM construction_item
+  WHERE IFNULL(price_list_id, '') = ? AND deleted_at IS NULL`;
 const ESTIMATED_TEXT = "Bu poz bir keşifte kullanılıyor; silinemez.";
 const isEstimated = ({ db }: DataContext, item: string): boolean =>
   db.prepare(`SELECT 1 ${ESTIMATED} AND l.item_id = ? LIMIT 1`).get(item) !==
@@ -77,7 +80,7 @@ const priceListRecord = (data: DataContext): RecordService =>
     select: `t.title AS title, t.kind AS kind, t.source AS source, t.year AS year,
       NULLIF(t.version_label, '') AS version_label, t.published_on AS published_on,
       (SELECT COUNT(*) FROM construction_item i
-        WHERE i.price_list_id = t.id AND i.deleted_at IS NULL) AS item_count`,
+        WHERE IFNULL(i.price_list_id, '') = +t.id AND i.deleted_at IS NULL) AS item_count`,
     name: "t.title_key",
     sorts: { title: "t.title_key" },
     keys: { title: "title_key" },
@@ -127,7 +130,7 @@ const priceListRecord = (data: DataContext): RecordService =>
         data.db
           .prepare(
             `SELECT 1 ${USED} AND l.component_item_id IN
-              (SELECT id FROM construction_item WHERE price_list_id = ?) LIMIT 1`
+              (${LISTED}) LIMIT 1`
           )
           .get(id) !== undefined
       )
@@ -140,7 +143,7 @@ const priceListRecord = (data: DataContext): RecordService =>
           .prepare(
             `SELECT 1 FROM construction_estimate WHERE price_list_id = ? AND deleted_at IS NULL
               UNION ALL SELECT 1 ${ESTIMATED} AND l.item_id IN
-                (SELECT id FROM construction_item WHERE price_list_id = ?) LIMIT 1`
+                (${LISTED}) LIMIT 1`
           )
           .get(id, id) !== undefined
       )

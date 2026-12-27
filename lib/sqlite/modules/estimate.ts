@@ -69,9 +69,9 @@ const newerOf = (
   db
     .prepare(
       `SELECT 1 FROM construction_estimate
-        WHERE code = ? AND revision > ? AND deleted_at IS NULL`
+        WHERE code_key = ? AND revision > ? AND deleted_at IS NULL`
     )
-    .get(code as string, revision as number) !== undefined;
+    .get(uniqueKey(code as string), revision as number) !== undefined;
 
 const need = ({ record }: ConstructionWorld, id: string): RecordServiceRow => {
   const row = record(ESTIMATE.id).get(id);

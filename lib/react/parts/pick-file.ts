@@ -1,3 +1,4 @@
+import { ProgramRefusalError } from "@handijitcom/app-kit";
 import type { Engine } from "@handijitcom/app-kit/program-react";
 import type { ImportSheet } from "@handijitcom/app-kit/records";
 import { suggestMapping } from "@handijitcom/data";
@@ -5,12 +6,16 @@ import { toast } from "@handijitcom/ui";
 
 type Transfer = Engine["client"]["transfer"];
 
+/** Why a file is not taken, as a refusal: a page says a refusal's sentence and hides any other error's. */
+const refusal = (message: string): ProgramRefusalError =>
+  new ProgramRefusalError({ ok: false, code: "INVALID", message });
+
 /** Asks for a spreadsheet and reads its filled sheets, headers first; null when none was chosen. */
 const pickFile = async (transfer: Transfer): Promise<ImportSheet | null> => {
   const { fileName, sheets, error } = await transfer.readSheet({
     withTime: true,
   });
-  if (error !== null) throw new Error(error);
+  if (error !== null) throw refusal(error);
   if (fileName === null) {
     toast.info("Dosya seçilmedi.");
     return null;
@@ -27,7 +32,7 @@ const pickFile = async (transfer: Transfer): Promise<ImportSheet | null> => {
     });
   const [first] = filled;
   if (first === undefined)
-    throw new Error(
+    throw refusal(
       "Bu dosyada satır yok. Başlıkları ve satırları olan bir dosya seçin."
     );
   return {
@@ -55,7 +60,7 @@ const pickColumns = async <Key extends string>(
   );
   const missing = keys.filter((key) => typeof mapping[key] !== "number");
   if (missing.length > 0)
-    throw new Error(
+    throw refusal(
       `Dosyada şu sütun bulunamadı: ${missing.map((key) => columns[key][0]).join(", ")}.`
     );
   return file.rows.map(

@@ -48,9 +48,9 @@ const partyModule = ({
             data.db
               .prepare(
                 `SELECT 1 FROM construction_contract
-                  WHERE ? IN (employer_id, contractor_id) AND deleted_at IS NULL`
+                  WHERE (employer_id = ? OR contractor_id = ?) AND deleted_at IS NULL`
               )
-              .get(accountId) !== undefined
+              .get(accountId, accountId) !== undefined
           )
             throw constructionError(
               "CONFLICT",

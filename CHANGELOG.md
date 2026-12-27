@@ -4,6 +4,15 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.7] - 2026-12-27
+
+### Fixed
+
+- "Dosyadan al" of the schedule and of the payments before the program says why a file is not taken: it cannot be read,
+  it has no row, or which column it lacks. Both said only "İşlem yapılamadı. Yeniden deneyin.".
+- Removing a firm, a contract, an estimate or a price list, and taking an import back, finds what uses the record by an
+  index; each read whole tables of contracts, measurements, estimates and items.
+
 ## [1.1.6] - 2026-12-27
 
 ### Fixed

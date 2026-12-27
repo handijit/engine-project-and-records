@@ -315,9 +315,9 @@ const contractRecord = (world: ConstructionWorld): RecordService => {
         data.db
           .prepare(
             `SELECT 1 FROM construction_measurement
-              WHERE ? IN (contract_id, subcontract_id) AND deleted_at IS NULL`
+              WHERE (contract_id = ? OR subcontract_id = ?) AND deleted_at IS NULL`
           )
-          .get(id) !== undefined
+          .get(id, id) !== undefined
       )
         throw constructionError(
           "CONFLICT",
