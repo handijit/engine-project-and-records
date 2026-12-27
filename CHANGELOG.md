@@ -4,6 +4,15 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.8] - 2026-12-28
+
+### Fixed
+
+- A firm given another name is called by it everywhere at once: the contracts, the measurements, the payments and their
+  sheets, "Bugün", the reports and the papers of what is still open said the old one. The papers of an approved payment
+  keep the name they were approved with. A file whose firms were renamed before is put right once, as it is opened
+  (`@handijitcom/domain-party` 1.25.2).
+
 ## [1.1.7] - 2026-12-27
 
 ### Fixed
