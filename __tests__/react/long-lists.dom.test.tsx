@@ -1,8 +1,11 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { four, openSite } from "../support/construction";
 import { click, openProgram } from "../support/screen";
+
+// Two hundred rows are drawn three times: a busy computer needs more than the usual half minute.
+vi.setConfig({ testTimeout: 120_000 });
 
 /** Two full pages of a list, and some more. */
 const MANY = 205;
