@@ -83,7 +83,7 @@ it("offers no line of the contract before", async () => {
   const { site } = openJobs();
   await openProgram("Ataşmanlar", { site });
   const dialog = await openForm("Ataşman gir");
-  await dialog.findByText("Okul binası");
+  await dialog.findByDisplayValue("Okul binası");
   const held = hold(site, "measurement.context");
   await choose(dialog, /Sözleşme/, /Hastane/);
   await waitFor(() => {

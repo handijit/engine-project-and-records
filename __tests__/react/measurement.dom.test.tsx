@@ -30,7 +30,7 @@ it("measures a work and approves it with the measures typed", async () => {
   );
   const dialog = await screen.findByRole("dialog");
   // The only open contract stands chosen.
-  await within(dialog).findByText("Okul binası");
+  await within(dialog).findByDisplayValue("Okul binası");
   await click("Devam et");
   await screen.findByText("Ölçülen kalemi seçin.");
   fireEvent.click(within(dialog).getByRole("combobox", { name: /Kalem/ }));

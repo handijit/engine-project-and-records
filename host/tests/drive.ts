@@ -139,9 +139,14 @@ export const choose = async (
   text: string
 ): Promise<void> => {
   const choice = scope.getByRole("combobox", { name: new RegExp(`^${label}`) });
-  await choice.focus();
-  await page.keyboard.press("Enter");
-  await page.keyboard.type(text);
+  // The box is typed in; what stood in it goes. A short list is a button.
+  if (await choice.evaluate((node) => node.tagName === "INPUT"))
+    await choice.fill(text);
+  else {
+    await choice.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(text);
+  }
   await expect(page.getByRole("option").first()).toContainText(text);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox")).toHaveCount(0);
