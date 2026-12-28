@@ -25,6 +25,7 @@ import {
   openUnpaid,
   said,
   tab,
+  thisYear,
 } from "./drive";
 import type { Kept } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
@@ -302,7 +303,7 @@ task(
   async (page) => {
     const list = await ask<Kept>(page, "pricebook.price-list:save", {
       source: "Örnek Kurum",
-      year: 2027,
+      year: thisYear() + 1,
       kind: "private",
     });
     for (const [code, unit_price] of [
@@ -321,7 +322,9 @@ task(
   async (page) => {
     await more(page, "Yeniden fiyatla");
     await dialog(page).getByRole("combobox").click();
-    await page.getByRole("option", { name: /2027/ }).click();
+    await page
+      .getByRole("option", { name: new RegExp(String(thisYear() + 1)) })
+      .click();
     await button(dialog(page), "Yeniden fiyatla").click();
     await said(page, "Keşif yeniden fiyatlandı.");
     await said(page, /poz yeni listede yok/);

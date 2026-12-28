@@ -196,3 +196,11 @@ export const listed = async (
       ...query,
     })
   ).rows;
+
+/** The year of the sample's price list: the sample follows the day, in Istanbul as the program does. */
+export const thisYear = (): number =>
+  Number(
+    new Date()
+      .toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" })
+      .slice(0, 4)
+  );

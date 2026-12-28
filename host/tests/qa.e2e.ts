@@ -27,6 +27,7 @@ import {
   openUnpaid,
   settings,
   tab,
+  thisYear,
 } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
@@ -416,7 +417,7 @@ test("QA imports", async () => {
         await click(asPage(each), "İçe aktarmayı başlat");
       },
       values: {
-        "pricebook.item": { price_list: "Örnek Kurum 2026" },
+        "pricebook.item": { price_list: `Örnek Kurum ${String(thisYear())}` },
         "pricebook.index-value": { month: "03.2027" },
         "estimate.line": { estimate: "KŞF-000001", code: "ÖR.02.005" },
         // A work of the price list: its words come from there.
