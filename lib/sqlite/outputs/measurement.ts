@@ -137,7 +137,7 @@ const registerLedgerOutput = (world: ConstructionWorld): void => {
             line.group_name,
             line.code,
             line.description,
-            line.unit,
+            line.is_shared ? "%" : line.unit,
             ...[line.planned, line.prev, line.period, line.cum].map((qty) =>
               toNumber(qty, 4)
             ),

@@ -1,6 +1,6 @@
 import type { TemplateDefinition } from "@handijitcom/doc-template";
 
-import { field, FULL } from "./fields";
+import { field, FULL, made } from "./fields";
 import { SIGNS } from "./signs";
 
 const MEASUREMENT_SHEET: TemplateDefinition = {
@@ -29,7 +29,7 @@ ${field("İşi yapan taşeron", '{{subcontract | default:"–"}}', FULL)}
 </table>
 {{/if}}
 <div class="hd-boxes">
-${field("{{qtyLabel}}", "<strong>{{qty | quantity:4:unit}}</strong>", FULL)}
+${field("{{qtyLabel}}", `<strong>${made("qty", "")}</strong>`, FULL)}
 </div>
 {{#if photos}}
 <div class="hd-section">KROKİ VE FOTOĞRAFLAR</div>
@@ -63,7 +63,7 @@ ${field("Şu tarihe kadar", "{{until | day}}")}
 <thead><tr><th>Poz no</th><th>Tanım</th><th>Ataşman</th><th>Tarih</th><th class="num">Sözleşmede</th><th class="num">Önceki</th><th class="num">Bu dönem</th><th class="num">Toplam</th></tr></thead>
 <tbody>
 {{#each lines as line}}
-<tr><td><strong>{{line.code}}</strong></td><td colspan="3"><strong>{{line.description}}</strong> ({{line.group_name}})</td><td class="num">{{line.planned | quantity:4:line.unit}}</td><td class="num">{{line.prev | quantity:4}}</td><td class="num">{{line.period | quantity:4}}</td><td class="num"><strong>{{line.cum | quantity:4}}</strong></td></tr>
+<tr><td><strong>{{line.code}}</strong></td><td colspan="3"><strong>{{line.description}}</strong> ({{line.group_name}})</td><td class="num">${made("planned")}</td><td class="num">{{line.prev | quantity:4}}</td><td class="num">{{line.period | quantity:4}}</td><td class="num"><strong>{{line.cum | quantity:4}}</strong></td></tr>
 {{#each line.entries as entry}}
 <tr><td></td><td>{{entry.subcontract}}</td><td>{{entry.code}}</td><td>{{entry.measured_on | day}}</td><td></td><td class="num">{{entry.before | quantity:4}}</td><td class="num">{{entry.now | quantity:4}}</td><td class="num">{{entry.until | quantity:4}}</td></tr>
 {{/each}}

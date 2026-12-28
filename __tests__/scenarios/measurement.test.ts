@@ -532,7 +532,12 @@ describe("the papers", () => {
     expect(bare).not.toContain("KROKİ VE FOTOĞRAFLAR");
     expect(bare).toContain("buraya elle çizilir");
     const lump = site.contract({ kind: "lump_sum" });
-    const all = lineOf(site, lump, { code: "1", weight: 1_000_000 });
+    // A work with a unit of its own is still paid by its percent: no paper calls that a quantity.
+    const all = lineOf(site, lump, {
+      code: "1",
+      unit: "m²",
+      weight: 1_000_000,
+    });
     const percent = measure(site, lump, all, { qty: four(50) });
     const share = site.engine().outputs.render({
       output: "measurement-sheet",
@@ -540,11 +545,23 @@ describe("the papers", () => {
     }).html;
     expect(share).toContain("Bugüne kadar gerçekleşen");
     expect(share).not.toContain("elle çizilir");
+    expect(share).toContain("<strong>%50</strong>");
     approve(site, percent);
-    expect(
-      site.engine().outputs.render({ output: "green-book", record: lump.id })
-        .missing
-    ).toEqual([]);
+    const book = site
+      .engine()
+      .outputs.render({ output: "green-book", record: lump.id });
+    expect(book.missing).toEqual([]);
+    expect(book.html).toContain('<td class="num">%100</td>');
+    for (const paper of [share, book.html]) {
+      expect(paper).not.toContain("50 m²");
+      expect(paper).not.toContain("100 m²");
+    }
+    const { rows } = site
+      .engine()
+      .outputs.excel({ output: "green-book", record: lump.id }).tables[0] ?? {
+      rows: [],
+    };
+    expect(rows.map((row) => row.slice(3))).toEqual([["%", 100, 0, 50, 50]]);
   });
 
   it("print the green ledger until a day, and write it to Excel", () => {

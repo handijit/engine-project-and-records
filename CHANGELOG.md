@@ -28,6 +28,8 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- A lump sum's works print their percent as "%62,5" on every paper, and on the green ledger and its Excel no longer as a
+  quantity of the work's own unit.
 - A row of a contract or an estimate that lacks something is not dropped in silence: the sheet says what it lacks, its
   empty cells are marked and leaving the page asks.
 - "1,500" in a unit price is 1.500, as everywhere else.

@@ -128,7 +128,6 @@ const registerPaymentOutputs = (
     const contract = needContract(world, payment.contract);
     const lines = sheet.lines.map((line) => ({
       ...line,
-      measure: line.is_shared ? "%" : line.unit,
       // A lump sum's line is paid by its share, not at a price.
       price: line.is_shared ? null : line.unit_price,
       period_amount: line.cum_amount - line.prev_amount,
@@ -255,7 +254,7 @@ const registerPaymentOutputs = (
       const amount = done?.cum_amount ?? 0;
       return {
         ...line,
-        measure: isPercent ? "%" : line.unit,
+        is_shared: isPercent,
         price: isPercent ? null : line.unit_price,
         planned,
         qty,
@@ -323,7 +322,7 @@ const registerPaymentOutputs = (
               line.group_name,
               line.code,
               line.description,
-              line.measure,
+              line.is_shared ? "%" : line.unit,
               toNumber(line.planned, 4),
               toNumber(line.qty, 4),
               toNumber(line.difference, 4),

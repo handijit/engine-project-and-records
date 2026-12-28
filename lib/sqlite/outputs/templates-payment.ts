@@ -1,6 +1,6 @@
 import type { TemplateDefinition } from "@handijitcom/doc-template";
 
-import { field, FULL } from "./fields";
+import { field, FULL, made } from "./fields";
 import { SIGNS } from "./signs";
 
 /** The two parties and the job, as every paper of a payment says them. */
@@ -93,7 +93,7 @@ const SUB_PAYMENT: TemplateDefinition = {
 <thead><tr><th>Poz no</th><th>Tanım</th><th class="num">Önceki</th><th class="num">Bu dönem</th><th class="num">Toplam</th><th class="num">Birim fiyat</th><th class="num">Tutar</th></tr></thead>
 <tbody>
 {{#each lines as line}}
-<tr><td>{{line.code}}</td><td>{{line.description}}</td><td class="num">{{line.prev | quantity:4}}</td><td class="num">{{line.period | quantity:4}}</td><td class="num">{{line.cum | quantity:4:line.measure}}</td><td class="num">{{line.price | price}}</td><td class="num">{{line.cum_amount | money}}</td></tr>
+<tr><td>{{line.code}}</td><td>{{line.description}}</td><td class="num">{{line.prev | quantity:4}}</td><td class="num">{{line.period | quantity:4}}</td><td class="num">${made("cum")}</td><td class="num">{{line.price | price}}</td><td class="num">{{line.cum_amount | money}}</td></tr>
 {{/each}}
 </tbody>
 </table>
@@ -120,7 +120,7 @@ const WORK_DONE_LIST: TemplateDefinition = {
 {{#each groups as group}}
 <tr><td colspan="6"><strong>{{group.name}}</strong></td><td class="num"><strong>{{group.prev | money}}</strong></td><td class="num"><strong>{{group.period | money}}</strong></td><td class="num"><strong>{{group.cum | money}}</strong></td></tr>
 {{#each group.lines as line}}
-<tr><td>{{line.code}}</td><td>{{line.description}}</td><td class="num">{{line.prev | quantity:4}}</td><td class="num">{{line.period | quantity:4}}</td><td class="num">{{line.cum | quantity:4:line.measure}}</td><td class="num">{{line.price | price}}</td><td class="num">{{line.prev_amount | money}}</td><td class="num">{{line.period_amount | money}}</td><td class="num">{{line.cum_amount | money}}</td></tr>
+<tr><td>{{line.code}}</td><td>{{line.description}}</td><td class="num">{{line.prev | quantity:4}}</td><td class="num">{{line.period | quantity:4}}</td><td class="num">${made("cum")}</td><td class="num">{{line.price | price}}</td><td class="num">{{line.prev_amount | money}}</td><td class="num">{{line.period_amount | money}}</td><td class="num">{{line.cum_amount | money}}</td></tr>
 {{/each}}
 {{/each}}
 <tr><td colspan="6"><strong>Toplam (KDV hariç)</strong></td><td class="num"><strong>{{sums.prev | money}}</strong></td><td class="num"><strong>{{sums.period | money}}</strong></td><td class="num"><strong>{{sums.cum | money}}</strong></td></tr>
@@ -162,7 +162,7 @@ const FINAL_ACCOUNT: TemplateDefinition = {
 {{#each groups as group}}
 <tr><td colspan="6"><strong>{{group.name}}</strong></td><td class="num"><strong>{{group.amount | money}}</strong></td><td class="num"><strong>{{group.done_amount | money}}</strong></td><td class="num"><strong>{{group.amount_difference | money}}</strong></td></tr>
 {{#each group.lines as line}}
-<tr><td>{{line.code}}</td><td>{{line.description}}</td><td class="num">{{line.planned | quantity:4:line.measure}}</td><td class="num">{{line.qty | quantity:4:line.measure}}</td><td class="num">{{line.difference | quantity:4}}</td><td class="num">{{line.price | price}}</td><td class="num">{{line.amount | money}}</td><td class="num">{{line.done_amount | money}}</td><td class="num">{{line.amount_difference | money}}</td></tr>
+<tr><td>{{line.code}}</td><td>{{line.description}}</td><td class="num">${made("planned")}</td><td class="num">${made("qty")}</td><td class="num">{{line.difference | quantity:4}}</td><td class="num">{{line.price | price}}</td><td class="num">{{line.amount | money}}</td><td class="num">{{line.done_amount | money}}</td><td class="num">{{line.amount_difference | money}}</td></tr>
 {{/each}}
 {{/each}}
 <tr><td colspan="6"><strong>Toplam (KDV hariç)</strong></td><td class="num"><strong>{{sums.amount | money}}</strong></td><td class="num"><strong>{{sums.done_amount | money}}</strong></td><td class="num"><strong>{{sums.amount_difference | money}}</strong></td></tr>
