@@ -15,12 +15,19 @@ import {
   fieldErrors,
   OBJECTION,
   PAYMENT,
+  RECEIPT,
 } from "@handijitcom/engine-project-and-records";
 import { z } from "zod";
 
 import { needContract, needOpen } from "../contract";
 import { subCompareOf, varianceOf } from "../follow";
-import { searchSql, titleSql } from "../firm";
+import {
+  isOwedSql,
+  otherSideNameSql,
+  otherSidePhoneSql,
+  searchSql,
+  titleSql,
+} from "../firm";
 import { openObjectionSql } from "../objection";
 import { registerPaymentOutputs } from "../outputs/payment";
 import {
@@ -37,6 +44,7 @@ import {
 } from "../payment";
 import type { Given, Payment } from "../payment";
 import { sheetOf } from "../payment-sheet";
+import { leftSql, receiptRecord, receivedSql } from "../receipt";
 import { CONSTRUCTION_TABLE } from "../schema";
 import type { ConstructionWorld } from "../world";
 import { paymentFinal } from "../write-lock";
@@ -88,6 +96,10 @@ const nextOf = (world: ConstructionWorld, contract: string) => {
   };
 };
 
+/** Whose money is still waited for: what is to come and what is to be paid. */
+const MONEY = `CASE WHEN ${leftSql("t")} > 0
+        THEN CASE WHEN ${isOwedSql("k")} THEN 'payable' ELSE 'receivable' END END`;
+
 const paymentRecord = (world: ConstructionWorld): RecordService => {
   const { clock, data } = world;
   const service = tableRecord(data, {
@@ -97,17 +109,24 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
       t.period_start AS period_start, t.period_end AS period_end, t.a_amount AS a,
       t.b_amount AS b, t.c_amount AS c, t.d_amount AS d, t.e_amount AS e, t.f_amount AS f,
       t.g_amount AS g, t.h_amount AS h, t.payable_amount AS payable, t.status AS status,
-      t.approved_at AS approved_at, t.reopened AS reopened, ${titleSql("k")} AS contract_name, k.code AS contract_code,
+      t.approved_at AS approved_at, t.reopened AS reopened,
+      ${receivedSql("t")} AS received, ${leftSql("t")} AS "left",
+      ${otherSideNameSql("k")} AS party, ${otherSidePhoneSql("k")} AS phone,
+      ${isOwedSql("k")} AS is_owed, ${MONEY} AS money, ${titleSql("k")} AS contract_name, k.code AS contract_code,
       k.role AS contract_role,
       EXISTS (SELECT 1 FROM construction_objection o WHERE o.payment_id = t.id
         AND ${openObjectionSql("o")}) AS is_objected`,
     joins:
       "JOIN construction_contract k ON k.id = t.contract_id AND k.deleted_at IS NULL",
-    booleans: ["is_last_interim", "is_opening", "is_objected"],
+    booleans: ["is_last_interim", "is_opening", "is_objected", "is_owed"],
     search: searchSql("k"),
     sorts: { period_end: "t.period_end" },
     name: "t.no DESC",
-    filters: { status: "t.status", contract: "t.contract_id" },
+    filters: {
+      status: "t.status",
+      contract: "t.contract_id",
+      money: MONEY,
+    },
     write: ({ value, previous }) => {
       const contract = needOpen(world, value("contract") as string);
       if (previous?.["status"] === "approved") throw paymentFinal();
@@ -161,6 +180,11 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
     canRemove: ({ contract, id, status }) => {
       if (status === "approved") throw paymentFinal();
       needOpen(world, contract as string);
+      if (needPayment(world, id).received > 0)
+        throw constructionError(
+          "CONFLICT",
+          "Bu hakedişe para yazılmış; önce Özet sekmesinde o satırları silin."
+        );
       const { count, printed } = data.db
         .prepare(
           `SELECT COUNT(*) AS count, IFNULL(MAX(is_printed), 0) AS printed
@@ -392,6 +416,7 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
   const papersOf = registerPaymentOutputs(world);
   return {
     ...bridge(PAYMENT, paymentRecord(world)),
+    ...bridge(RECEIPT, receiptRecord(world)),
     ...bridge(OBJECTION, objectionRecord(world)),
     ...operationTable(operations, "payment", {
       /** What the next payment of a contract starts from. */
@@ -567,6 +592,7 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
           payments.update(id, payment.version, {
             status: "approved",
             approved_at: clock.now(),
+            is_awaited: 1,
           });
           for (const row of openObjections.all(id) as {
             id: string;

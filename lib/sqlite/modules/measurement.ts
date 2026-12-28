@@ -1,5 +1,6 @@
 import { createSequences, createStore } from "@handijitcom/data/sqlite";
 import { uniqueKey } from "@handijitcom/data";
+import { asPrice4, asQty4, lineAmount } from "@handijitcom/decimal";
 import type { RecordService, RecordServiceRow } from "@handijitcom/engine-kit";
 import {
   hasWord,
@@ -140,15 +141,23 @@ const measurementRecord = (world: ConstructionWorld): RecordService => {
       ${titleSql("k")} AS contract_name, k.code AS contract_code, l.code AS line_code,
       l.description AS line_description, l.unit AS unit, l.group_name AS group_name,
       CASE WHEN s.id IS NOT NULL THEN ${doerSql("s")} END AS subcontract_name,
-      s.name AS subcontract_work,
+      s.name AS subcontract_work, l.unit_price AS unit_price, p.no AS payment_no,
       k.kind = 'lump_sum' AND l.is_addition = 0 AS is_shared,
       t.payment_id IS NOT NULL OR t.sub_payment_id IS NOT NULL AS is_in_payment,
       (SELECT COUNT(*) FROM construction_quantity_line q WHERE q.owner_id = t.id
         AND q.owner_type = '${MEASUREMENT_TARGET}' AND q.deleted_at IS NULL) AS measure_count`,
     joins: `JOIN construction_contract k ON k.id = t.contract_id AND k.deleted_at IS NULL
       JOIN construction_contract_line l ON l.id = t.contract_line_id
-      LEFT JOIN construction_contract s ON s.id = t.subcontract_id`,
+      LEFT JOIN construction_contract s ON s.id = t.subcontract_id
+      LEFT JOIN construction_payment p ON p.id = t.payment_id`,
     booleans: ["is_shared", "is_in_payment"],
+    read: ({ is_shared, qty, unit_price }) => ({
+      // A lump sum's measurement says all that is made until its day: it has no amount of its own.
+      amount:
+        is_shared === 1
+          ? null
+          : lineAmount(asQty4(qty as number), asPrice4(unit_price as number)),
+    }),
     sorts: { code: "t.code_key", measured_on: "t.measured_on" },
     name: "t.code_key DESC",
     keys: { code: "code_key" },

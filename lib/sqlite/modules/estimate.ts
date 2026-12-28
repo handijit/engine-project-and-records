@@ -120,6 +120,7 @@ const estimateRecord = (world: ConstructionWorld): RecordService => {
     table: CONSTRUCTION_TABLE.estimate,
     select: `t.code || ' R' || t.revision AS reference, t.code AS code, t.revision AS revision,
       t.name AS name, t.price_list_id AS price_list, t.status AS status,
+      (SELECT p.title FROM construction_price_list p WHERE p.id = t.price_list_id) AS price_list_name,
       (SELECT IFNULL(SUM(l.amount), 0) FROM construction_estimate_line l
         WHERE l.estimate_id = t.id AND l.deleted_at IS NULL) AS total,
       (SELECT COUNT(*) FROM construction_estimate_line l

@@ -8,6 +8,15 @@ All notable changes to this package are documented here. The format follows
 
 ### Added
 
+- "Para geldi" on an approved payment, "Ödedim" on a subcontractor's: an amount, a day when it is known and a note, as
+  many times as it came in, corrected in its cell, removed and brought back. The payment, its contract and both lists say
+  what came and what is left; "Bugün" and two tabs of "Hakedişler" say whose money is waited for; "Hakediş özeti" has both
+  amounts. More than is left asks first. No till and no account is opened. `payment.receipt`, the table
+  `construction_payment_receipt` and `construction_payment.is_awaited` (schema step 4): a payment approved before this
+  step is told as unpaid nowhere until money is written into it.
+- `dashboard.bar` says the money to come and the money to pay (`receivable`, `payable`).
+- The report given to a private employer and the firm's own priced bid say the IBANs of the company's settings; a public
+  job's papers and a subcontractor's never do.
 - `dashboard.bar` gives the bottom bar its figures: the jobs that run and the payments that wait, each as many as the
   list it opens has.
 - The approval of a contract's last payment can be taken back ("Onayı geri al"): the payment is worked out again, its
@@ -20,6 +29,9 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- The contracts' and the payments' lists say the other side and their phone, and have their columns in the order they are
+  asked for: which job, whose, how much, what came, what is left, the state. A measurement says its amount and the
+  payment it is in, an estimate its price list, a subcontract what was paid and what is left.
 - A saved PDF or Excel file is named after the job, the paper and its number ("duvar-isleri-hakedis-raporu-1.pdf").
 - A contract's line needs its name and unit only: the program gives the next number and the last work group. The number
   is never that of another work of the main contract or of its subcontracts.

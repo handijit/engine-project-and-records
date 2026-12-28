@@ -7,7 +7,10 @@ import {
 import { createAttachmentStore } from "@handijitcom/domain-attachment/sqlite";
 import type { AttachmentStore } from "@handijitcom/domain-attachment/sqlite";
 import type { PartyStore } from "@handijitcom/domain-party/sqlite";
-import { serviceRecordOps } from "@handijitcom/engine-kit";
+import {
+  BANK_ACCOUNTS_SETTING,
+  serviceRecordOps,
+} from "@handijitcom/engine-kit";
 import type {
   FieldMap,
   RecordDefinition,
@@ -87,20 +90,21 @@ const createWorld = (
     track: undo.track,
     transaction,
   };
+  const settings = createSettingStore(data, {
+    table: SETTING_TABLE,
+    defaults: { ...SETTING_DEFAULTS, [BANK_ACCOUNTS_SETTING]: [] },
+  });
   return {
     ...engine,
     program,
     data,
     operations,
     clock: createCompanyClock(data),
-    settings: createSettingStore(data, {
-      table: SETTING_TABLE,
-      defaults: SETTING_DEFAULTS,
-    }),
+    settings,
     outputs: createOutputs({
       data,
       store: createDocTemplateStore(data),
-      company: () => companyLetterhead(data),
+      company: () => companyLetterhead(data, settings),
       stylesheet,
     }),
     party: createParty(data, context.events, attachments),

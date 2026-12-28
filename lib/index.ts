@@ -64,6 +64,7 @@ export {
   PAYMENT_KINDS,
   PAYMENT_STATE_TONES,
   PAYMENT_STATES,
+  RECEIPT,
 } from "./shared/records/payment";
 export type {
   PaymentForm,

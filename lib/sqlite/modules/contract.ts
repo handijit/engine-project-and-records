@@ -38,7 +38,15 @@ import type {
 } from "@handijitcom/engine-project-and-records";
 import { z } from "zod";
 
-import { doerSql, searchSql, titleSql } from "../firm";
+import {
+  doerSql,
+  isOwedSql,
+  otherSideNameSql,
+  otherSidePhoneSql,
+  searchSql,
+  titleSql,
+} from "../firm";
+import { leftSql, receivedSql } from "../receipt";
 import { isPaid, needContract, needOpen } from "../contract";
 import type { Contract } from "../contract";
 import {
@@ -184,13 +192,17 @@ const contractRecord = (world: ConstructionWorld): RecordService => {
           AND q.deleted_at IS NULL AND q.status = 'approved')) AS done_amount,
       (SELECT MAX(p.no) ${PAID}) AS last_payment,
       (SELECT MAX(p.period_end) ${PAID}) AS paid_until,
+      ${otherSideNameSql("t")} AS party, ${otherSidePhoneSql("t")} AS phone,
+      ${isOwedSql("t")} AS is_owed,
+      (SELECT IFNULL(SUM(${receivedSql("p")}), 0) ${PAID}) AS received,
+      (SELECT SUM(${leftSql("p")}) ${PAID}) AS "left",
       EXISTS (SELECT 1 ${PAID} AND (p.status <> 'approved' OR p.kind = 'final')) AS has_no_next,
       (SELECT MIN(day) FROM (SELECT MIN(m.measured_on) AS day FROM construction_measurement m
           WHERE m.contract_id = t.id AND m.payment_id IS NULL AND m.deleted_at IS NULL
         UNION ALL SELECT MIN(m.measured_on) FROM construction_measurement m
           WHERE m.subcontract_id = t.id AND m.sub_payment_id IS NULL AND m.deleted_at IS NULL
       )) AS unpaid_from`,
-    booleans: ["is_public", "price_escalation"],
+    booleans: ["is_public", "price_escalation", "is_owed"],
     read: ({
       base_index_month,
       end_on,

@@ -37,6 +37,7 @@ import { useState } from "react";
 import {
   act,
   labelIn,
+  LeftText,
   moneyText,
   qtyText,
   ratioText,
@@ -53,6 +54,7 @@ import {
   contractState,
   shareText,
 } from "./ContractsPage";
+import { moneyFacts } from "./PaymentMoney";
 import type { Contract } from "./ContractsPage";
 import { SubCompareCard, VarianceCard } from "./ContractFollow";
 import { PaymentsTab } from "./ContractPayments";
@@ -322,11 +324,26 @@ const SubsTab = ({
         render: (row) => row.name,
       },
       {
-        key: "done",
+        key: "amount",
+        label: "Bedel",
+        isMoney: true,
+        isAlwaysVisible: true,
+        render: (row) => moneyText(row.amount),
+      },
+      {
+        key: "received",
         readOnly: "computed",
-        label: "Gerçekleşen",
-        isNumeric: true,
-        render: shareText,
+        label: "Ödenen",
+        isMoney: true,
+        render: (row) => (row.received === 0 ? "" : moneyText(row.received)),
+      },
+      {
+        key: "left",
+        readOnly: "computed",
+        label: "Kalan",
+        isMoney: true,
+        isAlwaysVisible: true,
+        render: (row) => <LeftText kurus={row.left} />,
       },
       {
         key: "status",
@@ -335,11 +352,17 @@ const SubsTab = ({
         render: contractBadge,
       },
       {
-        key: "amount",
-        label: "Bedel",
-        isMoney: true,
-        isAlwaysVisible: true,
-        render: (row) => moneyText(row.amount),
+        key: "done",
+        readOnly: "computed",
+        label: "Gerçekleşen",
+        isNumeric: true,
+        render: shareText,
+      },
+      {
+        key: "phone",
+        readOnly: "page",
+        label: "Telefon",
+        render: (row) => row.phone ?? "",
       },
     ],
   });
@@ -503,7 +526,9 @@ const ContractPage = ({
               meta: [
                 contract.code,
                 labelIn(CONTRACT_ROLES, contract.role),
+                ...(contract.party === null ? [] : [contract.party]),
                 `${moneyText(contract.amount)} (KDV hariç)`,
+                ...moneyFacts(contract),
                 ...(contract.due_on === null
                   ? []
                   : [`bitiş ${formatDay(contract.due_on)}`]),

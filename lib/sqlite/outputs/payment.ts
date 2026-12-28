@@ -159,6 +159,12 @@ const registerPaymentOutputs = (
         .filter(({ amount }) => amount !== 0)
         .map((row) => ({ ...row, percent: percentText(row.rate) })),
       signs: signsOf(contract),
+      // The firm's accounts: on the report a private employer pays by, never on a public job's
+      // paper nor on one the firm itself pays.
+      isPaidToUs:
+        contract["contractor"] === null &&
+        contract["role"] === "main" &&
+        contract["is_public"] !== true,
       reservation: reservationOf(payment),
     };
   };

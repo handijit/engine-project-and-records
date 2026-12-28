@@ -21,6 +21,7 @@ describe("Bugün", { timeout: 30_000 }, () => {
     expect((await box(/Onay bekleyen ataşman/)).textContent).toContain("5");
     expect((await box(/İade edilen ataşman/)).textContent).toContain("1");
     expect((await box(/Onay bekleyen hakediş/)).textContent).toContain("1");
+    expect((await box(/Parası gelmeyen hakediş/)).textContent).toContain("1");
     const line = (await screen.findByText(/^4. hakediş onay bekliyor/)).closest(
       "li"
     ) as HTMLElement;

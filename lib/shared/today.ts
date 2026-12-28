@@ -1,6 +1,14 @@
 /** What waits on Bugün, by what it is about. */
 type TodayGroup =
-  "approval" | "draft" | "due" | "late" | "objection" | "returned" | "review";
+  | "approval"
+  | "draft"
+  | "due"
+  | "late"
+  | "objection"
+  | "returned"
+  | "review"
+  | "unpaid"
+  | "unreceived";
 
 type TodayItem = {
   readonly group: TodayGroup;
@@ -15,7 +23,7 @@ type TodayItem = {
 type Today = {
   readonly day: string;
   readonly figures: Readonly<
-    Record<"approval" | "due" | "returned" | "review", number>
+    Record<"approval" | "due" | "returned" | "review" | "unreceived", number>
   >;
   readonly items: readonly TodayItem[];
 };

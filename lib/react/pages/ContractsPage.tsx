@@ -1,4 +1,4 @@
-import { todayIso } from "@handijitcom/app-kit";
+import { formatDay, todayIso } from "@handijitcom/app-kit";
 import { useNavigation } from "@handijitcom/app-kit/react";
 import {
   BAR_LISTS,
@@ -14,7 +14,7 @@ import type { ContractState } from "@handijitcom/engine-project-and-records";
 import { StatusBadge } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 
-import { labelIn, moneyText, rateText } from "../kit";
+import { labelIn, LeftText, moneyText, rateText } from "../kit";
 import { TabbedList } from "../parts/list";
 import { SmallList } from "../parts/small-list";
 import type { ContractsTab, Route } from "../routes";
@@ -44,6 +44,14 @@ type Contract = Readonly<Record<string, unknown>> & {
   readonly line_total: number;
   readonly done_amount: number;
   readonly last_payment: number | null;
+  /** The other side: who pays a main contract, who is paid for a subcontract. */
+  readonly party: string | null;
+  readonly phone: string | null;
+  /** The firm itself pays its payments. */
+  readonly is_owed: boolean;
+  /** What came of its payments or was paid for them, and what is left of them. */
+  readonly received: number;
+  readonly left: number | null;
   /** A month is over with work in it that no payment has. */
   readonly is_payment_due: boolean;
 };
@@ -254,6 +262,40 @@ const ContractsPage = ({
             `${row.doer === null ? labelIn(CONTRACT_ROLES, row.role) : `Taşeron: ${row.doer}`}, ${labelIn(CONTRACT_KINDS, row.kind).toLocaleLowerCase("tr")}`,
         },
         {
+          key: "party",
+          label: "Karşı taraf",
+          readOnly: "page",
+          render: (row) => row.party ?? "",
+        },
+        {
+          key: "amount",
+          label: "Bedel",
+          isMoney: true,
+          isAlwaysVisible: true,
+          render: (row) => moneyText(row.amount),
+        },
+        {
+          key: "received",
+          readOnly: "computed",
+          label: "Alınan / ödenen",
+          isMoney: true,
+          render: (row) => (row.received === 0 ? "" : moneyText(row.received)),
+        },
+        {
+          key: "left",
+          readOnly: "computed",
+          label: "Kalan",
+          isMoney: true,
+          isAlwaysVisible: true,
+          render: (row) => <LeftText kurus={row.left} />,
+        },
+        {
+          key: "status",
+          label: "Durum",
+          readOnly: "page",
+          render: contractBadge,
+        },
+        {
           key: "done",
           readOnly: "computed",
           label: "Gerçekleşen",
@@ -274,17 +316,16 @@ const ContractsPage = ({
             ),
         },
         {
-          key: "status",
-          label: "Durum",
-          readOnly: "page",
-          render: contractBadge,
+          key: "due_on",
+          readOnly: "computed",
+          label: "İşin bitimi",
+          render: (row) => (row.due_on === null ? "" : formatDay(row.due_on)),
         },
         {
-          key: "amount",
-          label: "Bedel",
-          isMoney: true,
-          isAlwaysVisible: true,
-          render: (row) => moneyText(row.amount),
+          key: "phone",
+          label: "Telefon",
+          readOnly: "page",
+          render: (row) => row.phone ?? "",
         },
       ]}
       testId="contracts"

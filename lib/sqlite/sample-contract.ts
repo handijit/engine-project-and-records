@@ -195,6 +195,15 @@ const sampleContracts: (
     for (const ago of ends) {
       const id = saved("payment.payment", { contract, period_end: endOf(ago) });
       call("payment.approve", { id, isDeductionsConfirmed: true });
+      // All of the older payments' money came; half of the last one's is waited for.
+      const {
+        totals: { payable },
+      } = call("payment.sheet", { id }) as { totals: { payable: number } };
+      saved("payment.receipt", {
+        payment: id,
+        amount: ago === 2 ? Math.round(payable / 2) : payable,
+        received_on: dayAfter(endOf(ago), 20),
+      });
     }
   // The last month's waits for the user's look.
   saved("payment.payment", { contract: main, period_end: endOf(1) });

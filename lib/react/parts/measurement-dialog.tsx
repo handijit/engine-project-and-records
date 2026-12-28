@@ -43,6 +43,10 @@ type Measurement = {
   /** Whether the line is paid by its percent and not by its quantity. */
   readonly is_shared: boolean;
   readonly is_in_payment: boolean;
+  /** What it comes to at the contract's price; null for a lump sum's. */
+  readonly amount: number | null;
+  /** The payment of the main contract it is in. */
+  readonly payment_no: number | null;
   readonly measure_count: number;
 };
 /** What a contract's measurements are chosen from (`measurement.context`). */

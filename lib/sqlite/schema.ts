@@ -421,6 +421,30 @@ const CONSTRUCTION_SCHEMA_V2_SQL = `ALTER TABLE ${ENGINE.prefix}payment_escalati
 const reopened = whole("$ >= 0", 0);
 const CONSTRUCTION_SCHEMA_V3_SQL = `ALTER TABLE ${ENGINE.prefix}payment ADD COLUMN reopened ${reopened.sql.replaceAll("$", "reopened")};`;
 
+/** What came of a payment, or what was paid to a subcontractor for one: no till and no account. */
+const RECEIPTS = {
+  payment_receipt: {
+    columns: {
+      payment_id: ref("construction_payment"),
+      amount: scaled("kurus", "$ > 0"),
+      received_on: optionalDay,
+      note: text,
+    },
+    index: [["payment_id"]],
+  },
+} satisfies Readonly<Record<string, SchemaTable>>;
+/**
+ * Whether the payment's money is waited for: set by its approval. One approved by an older
+ * release, which asked nobody whether the money came, is told as unpaid nowhere.
+ */
+const is_awaited = flag();
+const receiptsSql = defineSchema(ENGINE.prefix, RECEIPTS).sql.slice(
+  // Without the settings table every schema starts with: the first step made it.
+  defineSchema(ENGINE.prefix, {}).sql.length
+);
+const CONSTRUCTION_SCHEMA_V4_SQL = `${receiptsSql}
+ALTER TABLE ${ENGINE.prefix}payment ADD COLUMN is_awaited ${is_awaited.sql.replaceAll("$", "is_awaited")};`;
+
 /** The tables (engine document section 3.1) as every step has left them. */
 const { table: CONSTRUCTION_TABLE, tables: CONSTRUCTION_TABLES } = defineSchema(
   ENGINE.prefix,
@@ -428,8 +452,9 @@ const { table: CONSTRUCTION_TABLE, tables: CONSTRUCTION_TABLES } = defineSchema(
     ...TABLES,
     payment: {
       ...TABLES.payment,
-      columns: { ...TABLES.payment.columns, reopened },
+      columns: { ...TABLES.payment.columns, reopened, is_awaited },
     },
+    ...RECEIPTS,
     payment_escalation: {
       ...TABLES.payment_escalation,
       columns: { ...TABLES.payment_escalation.columns, measured_amount },
@@ -443,6 +468,7 @@ export {
   CONSTRUCTION_SCHEMA_V1_SQL,
   CONSTRUCTION_SCHEMA_V2_SQL,
   CONSTRUCTION_SCHEMA_V3_SQL,
+  CONSTRUCTION_SCHEMA_V4_SQL,
   CONSTRUCTION_TABLE,
   CONSTRUCTION_TABLES,
   ENGINE,

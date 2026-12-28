@@ -121,6 +121,7 @@ const registerEstimateOutputs = (
       return {
         company,
         ...head("bid-schedule", id),
+        isPriced: isPriced === true,
         bidTotal: isPriced === true ? total : null,
         lines: lines.map((line, index) => ({
           ...line,

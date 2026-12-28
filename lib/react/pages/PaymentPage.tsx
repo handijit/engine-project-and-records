@@ -35,6 +35,7 @@ import {
   PaymentDeductions,
   TotalsPanel,
 } from "./PaymentParts";
+import { moneyFacts, PaymentMoney } from "./PaymentMoney";
 import { FORM_KEYS, periodText } from "./PaymentsPage";
 
 /** Which tab of the contract a check is put right on. */
@@ -256,6 +257,7 @@ const PaymentPage = ({
                 }`,
                 periodText(payment),
                 `ödenecek ${moneyText(sheet?.totals.payable ?? 0)}`,
+                ...moneyFacts(payment),
                 ...(payment.is_objected ? ["itiraz sonuç bekliyor"] : []),
               ].join(" · "),
             })}
@@ -352,6 +354,10 @@ const PaymentPage = ({
               <>
                 {payment?.status !== "approved" && (
                   <ChecksPanel checks={sheet.checks} actionOf={actionOf} />
+                )}
+                {(sheet.payment.status === "approved" ||
+                  sheet.payment.received > 0) && (
+                  <PaymentMoney payment={sheet.payment} onChanged={reload} />
                 )}
                 <TotalsPanel totals={sheet.totals} />
               </>

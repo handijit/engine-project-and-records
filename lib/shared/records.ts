@@ -10,7 +10,7 @@ import { ESTIMATE, ESTIMATE_LINE } from "./records/estimate";
 import { MEASUREMENT } from "./records/measurement";
 import { PRICE_SOURCE, UNIT, WORK_GROUP } from "./records/lists";
 import { FIRM } from "./records/party";
-import { OBJECTION, PAYMENT } from "./records/payment";
+import { OBJECTION, PAYMENT, RECEIPT } from "./records/payment";
 import { INDEX_VALUE, ITEM, NEW_PRICE, PRICE_LIST } from "./records/pricebook";
 
 /** The records engine-kit keeps itself (their tables come from the definition). */
@@ -34,6 +34,7 @@ const SERVICE_RECORDS: readonly RecordDefinition[] = Object.freeze([
   DEDUCTION,
   MEASUREMENT,
   PAYMENT,
+  RECEIPT,
   OBJECTION,
 ]);
 

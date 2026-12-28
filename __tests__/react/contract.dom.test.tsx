@@ -142,7 +142,7 @@ it("says what a row still lacks, and does not leave it behind unasked", async ()
   fireEvent.click(await screen.findByRole("tab", { name: "Özet" }));
   const asked = await screen.findByRole("dialog");
   expect(site.list("contract.line").total).toBe(0);
-  fireEvent.click(within(asked).getByRole("button", { name: "Vazgeç" }));
+  fireEvent.click(within(asked).getByRole("button", { name: "Ekranda kal" }));
   await type("0:2", "Tanım", "Tuğla duvar");
   await type("0:3", "Birim", "m²");
   await screen.findByText(/Değişiklikler hemen kaydedilir/);

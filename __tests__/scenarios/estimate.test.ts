@@ -475,6 +475,17 @@ it("its papers have its prices, its measures and the bidders' blanks", () => {
   expect(takeOff.html).toContain("Pencere");
   expect(print("bid-schedule").html).not.toContain("340,50");
   expect(print("bid-schedule", { isPriced: true }).html).toContain("340,50");
+  // The firm's own bid says where to pay; the schedule given to the bidders does not.
+  site.call("core.settings.save", {
+    key: "company.bank_accounts",
+    value: [
+      { bank: "Ziraat", iban: "TR330006100519786457841326", isShown: true },
+    ],
+  });
+  expect(print("bid-schedule", { isPriced: true }).html).toContain(
+    "ÖDEME İÇİN"
+  );
+  expect(print("bid-schedule").html).not.toContain("ÖDEME İÇİN");
   expect(
     site.engine().outputs.excel({
       output: "estimate-summary",

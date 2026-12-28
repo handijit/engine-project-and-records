@@ -1,9 +1,11 @@
+import { formatMoney } from "@handijitcom/app-kit";
 import type { RecordServiceRow } from "@handijitcom/engine-kit";
 import { CONTRACT } from "@handijitcom/engine-project-and-records";
 import type { Today, TodayItem } from "@handijitcom/engine-project-and-records";
 
-import { titleSql } from "./firm";
+import { isOwedSql, titleSql } from "./firm";
 import { openObjectionSql } from "./objection";
+import { leftSql } from "./receipt";
 import type { ConstructionWorld } from "./world";
 
 /** A measurement waits this many days for its approval before it is told. */
@@ -67,6 +69,29 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
     text: `${String(no)}. hakediş ${status === "draft" ? "tamamlanmayı bekliyor" : "onay bekliyor"}`,
     tone: status === "draft" ? "info" : "warning",
   }));
+  const unpaid = (
+    db
+      .prepare(
+        `SELECT * FROM (SELECT p.id AS id, p.no AS no, p.approved_at AS since, ${titleSql("k")} AS name,
+            ${isOwedSql("k")} AS is_owed, ${leftSql("p")} AS "left"
+          FROM construction_payment p JOIN construction_contract k ON k.id = p.contract_id
+          WHERE p.status = 'approved' AND p.deleted_at IS NULL AND k.deleted_at IS NULL)
+          WHERE "left" > 0 ORDER BY since`
+      )
+      .all() as {
+      id: string;
+      no: number;
+      name: string;
+      is_owed: number;
+      left: number;
+    }[]
+  ).map(({ id, is_owed, left, name, no }): TodayItem => ({
+    group: is_owed === 1 ? "unpaid" : "unreceived",
+    id,
+    title: name,
+    text: `${String(no)}. hakedişten ${formatMoney(left as never)} ${is_owed === 1 ? "ödenmedi" : "gelmedi"}`,
+    tone: "info",
+  }));
   const measurements = (
     db
       .prepare(
@@ -127,7 +152,14 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
     text: `${String(no)}. hakedişe itiraz ${String(daysBetween(since, day))} gündür sonuç bekliyor`,
     tone: "info",
   }));
-  const items = [...late, ...payments, ...due, ...measurements, ...objections];
+  const items = [
+    ...late,
+    ...payments,
+    ...due,
+    ...measurements,
+    ...objections,
+    ...unpaid,
+  ];
   const count = (group: TodayItem["group"]): number =>
     items.filter((item) => item.group === group).length;
   const rank = { danger: 0, warning: 1, info: 2 } as const;
@@ -138,6 +170,7 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
       review: count("review"),
       returned: count("returned"),
       approval: count("approval") + count("draft"),
+      unreceived: count("unreceived"),
     },
     items: items.toSorted((a, b) => rank[a.tone] - rank[b.tone]),
   };

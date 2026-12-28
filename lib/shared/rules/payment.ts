@@ -235,6 +235,15 @@ type PaymentRow = PaymentTotals & {
   readonly approved_at: string | null;
   /** How many times its approval was taken back. */
   readonly reopened: number;
+  /** The other side's name and phone; none when the contract names nobody. */
+  readonly party: string | null;
+  readonly phone: string | null;
+  /** The firm itself pays it: a subcontractor's. */
+  readonly is_owed: boolean;
+  /** What came of it, or was paid for it. */
+  readonly received: number;
+  /** What is still to come or to be paid, below zero when more came; null: nothing is waited for. */
+  readonly left: number | null;
 };
 
 /** A line of the works done, with its quantities (`Qty4`, a lump sum's percents) and amounts. */

@@ -79,6 +79,7 @@ const BID_SCHEDULE: TemplateDefinition = {
 <tr><td colspan="6"><strong>Toplam (KDV hariç)</strong></td><td class="num"><strong>{{bidTotal | money}}</strong></td></tr>
 </tbody>
 </table>
+{{#if isPriced}}{{> payment}}{{/if}}
 <div class="hd-signs"><div><div class="hd-sign__title">Teklif veren</div><div class="hd-sign__caption">Ad, kaşe ve imza</div></div></div>
 {{> footer}}`,
 };

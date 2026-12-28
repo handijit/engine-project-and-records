@@ -36,6 +36,7 @@ const sampleModule = (
         ["construction_payment_line", "payment_id"],
         ["construction_payment_deduction", "payment_id"],
         ["construction_payment_escalation", "payment_id"],
+        ["construction_payment_receipt", "payment_id"],
         ["construction_objection", "payment_id"],
       ],
     },

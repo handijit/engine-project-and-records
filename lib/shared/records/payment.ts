@@ -32,6 +32,12 @@ const PAYMENT_FORMS = Object.freeze([
 ] as const);
 type PaymentForm = (typeof PAYMENT_FORMS)[number]["value"];
 
+/** Whose money is waited for: an approved payment that is not received or paid whole. */
+const PAYMENT_MONEY = Object.freeze([
+  { value: "receivable", label: "Parası gelmeyen" },
+  { value: "payable", label: "Ödenmeyen taşeron" },
+] as const);
+
 const total = (label: string) =>
   ({ kind: "number", scale: "kurus", label, readOnly: true }) as const;
 
@@ -72,6 +78,14 @@ const PAYMENT = defineRecord({
     g: total("Tahakkuk tutarı (G)"),
     h: total("Kesintiler ve mahsuplar (H)"),
     payable: total("Ödenecek"),
+    received: total("Alınan / ödenen"),
+    left: total("Kalan"),
+    money: {
+      kind: "choice",
+      label: "Parası",
+      readOnly: true,
+      options: PAYMENT_MONEY,
+    },
     status: {
       kind: "choice",
       label: "Durum",
@@ -85,11 +99,13 @@ const PAYMENT = defineRecord({
       { field: "no", sortable: false },
       { field: "period_end" },
       { field: "payable", sortable: false },
+      { field: "left", sortable: false },
       { field: "status", sortable: false },
     ],
     defaultSort: { field: "period_end", direction: "desc" },
     filters: [
       { id: "status", label: "Durum", field: "status", kind: "choice" },
+      { id: "money", label: "Parası", field: "money", kind: "choice" },
       { id: "contract", label: "Sözleşme", field: "contract", kind: "ref" },
     ],
   },
@@ -106,9 +122,57 @@ const PAYMENT = defineRecord({
       "g",
       "h",
       "payable",
+      "received",
+      "left",
       "status",
     ],
   },
+  print: false,
+});
+
+/**
+ * What came of an approved payment, or what was paid to the subcontractor for it
+ * (`payment.receipt`). It is a note of the payment alone: it opens no till and no account.
+ */
+const RECEIPT = defineRecord({
+  id: "receipt",
+  module: "payment",
+  class: "main",
+  channel: "payment.receipt",
+  terms: { one: "receipt", many: "receipt.plural" },
+  fields: {
+    payment: {
+      kind: "ref",
+      label: "Hakediş",
+      record: "payment",
+      display: "no",
+      table: "construction_payment",
+      required: true,
+    },
+    amount: {
+      kind: "number",
+      scale: "kurus",
+      label: "Tutar",
+      required: true,
+      min: 1,
+    },
+    received_on: { kind: "date", label: "Tarih" },
+    note: { kind: "text", label: "Açıklama", maxLength: 300 },
+  },
+  title: "amount",
+  list: {
+    columns: [
+      { field: "received_on" },
+      { field: "amount", sortable: false },
+      { field: "note", sortable: false },
+    ],
+    defaultSort: { field: "received_on", direction: "asc" },
+    filters: [
+      { id: "payment", label: "Hakediş", field: "payment", kind: "ref" },
+    ],
+  },
+  import: false,
+  export: { columns: ["payment", "received_on", "amount", "note"] },
   print: false,
 });
 
@@ -195,4 +259,5 @@ export {
   PAYMENT_KINDS,
   PAYMENT_STATE_TONES,
   PAYMENT_STATES,
+  RECEIPT,
 };

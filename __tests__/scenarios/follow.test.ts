@@ -1,5 +1,6 @@
 // What is followed over a contract's payments: its subcontracts, its schedule, its final account,
 // the day's list and the reports.
+import { sum } from "@handijitcom/decimal";
 import { BAR_LISTS } from "@handijitcom/engine-project-and-records";
 import type {
   BarFigure,
@@ -338,7 +339,13 @@ describe("Bugün", () => {
     const { site, main, line } = openConcrete();
     expect(today(site)).toEqual({
       day: "2026-12-23",
-      figures: { due: 0, review: 0, returned: 0, approval: 0 },
+      figures: {
+        due: 0,
+        review: 0,
+        returned: 0,
+        approval: 0,
+        unreceived: 0,
+      },
       items: [],
     });
     const entry = site.add("measurement.measurement", {
@@ -378,6 +385,10 @@ describe("Bugün", () => {
     ]);
     expect(today(site).figures.approval).toBe(1);
     approve(site, payment);
+    expect(waiting(site)).toEqual([
+      ["unreceived", "1. hakedişten 600,00 TL gelmedi", "info"],
+    ]);
+    site.add("payment.receipt", { payment: payment.id, amount: lira(600) });
     expect(waiting(site)).toEqual([]);
     const objection = site.add("payment.objection", {
       payment: payment.id,
@@ -520,6 +531,8 @@ describe("the reports", { timeout: 60_000 }, () => {
       "review",
       "review",
       "review",
+      "unreceived",
+      "unpaid",
     ]);
   });
 
@@ -581,7 +594,12 @@ it("says on the bottom bar as many as the list it opens has, what is years old a
   const site = openSite();
   site.call("shell.day.start");
   const bar = () => site.call<Record<BarFigure, number>>("dashboard.bar");
-  expect(bar()).toEqual({ running: 0, waiting: 0 });
+  expect(bar()).toEqual({
+    running: 0,
+    waiting: 0,
+    receivable: 0,
+    payable: 0,
+  });
   const old = site.contract({ name: "Eski iş", signed_on: "2023-05-02" });
   site.contract({ name: "Yeni iş" });
   const line = lineOf(site, old, {
@@ -591,13 +609,16 @@ it("says on the bottom bar as many as the list it opens has, what is years old a
   });
   measured(site, old, line, 4, "2026-06-20");
   const paid = pay(site, old, { period_end: "2026-06-30" });
-  expect(bar()).toEqual({ running: 2, waiting: 1 });
+  expect(bar()).toMatchObject({ running: 2, waiting: 1, receivable: 0 });
   approve(site, paid);
-  expect(bar()).toEqual({ running: 2, waiting: 0 });
+  expect(bar()).toMatchObject({ running: 2, waiting: 0 });
+  expect(bar().receivable).toBeGreaterThan(0);
   measured(site, old, line, 6, "2026-07-20");
   pay(site, old, { period_end: "2026-07-31" });
-  for (const [figure, { filters, record }] of Object.entries(BAR_LISTS))
-    expect(bar()[figure as BarFigure]).toBe(
-      site.call<{ total: number }>(`${record.channel}:list`, { filters }).total
+  for (const [figure, { filters, record }] of Object.entries(BAR_LISTS)) {
+    const { rows, total } = site.list(record.channel as string, { filters });
+    expect(bar()[figure as BarFigure], figure).toBe(
+      "money" in filters ? sum(rows.map(({ left }) => left as number)) : total
     );
+  }
 });

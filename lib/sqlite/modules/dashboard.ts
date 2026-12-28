@@ -1,3 +1,4 @@
+import { sum } from "@handijitcom/decimal";
 import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import { BAR_LISTS } from "@handijitcom/engine-project-and-records";
@@ -33,21 +34,25 @@ const dashboardModule = (world: ConstructionWorld): OperationTable => {
       input: z.object({}).default({}),
       run: () => todayOf(world),
     }),
-    /** What the bottom bar says: as many as the list it opens has. */
+    /** What the bottom bar says: as many as the list it opens has, or what is left in it. */
     "dashboard.bar": operation({
       input: z.object({}).default({}),
       run: () =>
         Object.fromEntries(
-          Object.entries(BAR_LISTS).map(([id, { filters, record: of }]) => [
-            id,
-            record(of.id).list({
+          Object.entries(BAR_LISTS).map(([id, { filters, record: of }]) => {
+            const isMoney = "money" in filters;
+            const { rows, total } = record(of.id).list({
               search: "",
               filters,
               sort: of.list.defaultSort,
               offset: 0,
-              limit: 1,
-            }).total,
-          ])
+              limit: isMoney ? Number.MAX_SAFE_INTEGER : 1,
+            });
+            return [
+              id,
+              isMoney ? sum(rows.map(({ left }) => left as number)) : total,
+            ];
+          })
         ) as Readonly<Record<BarFigure, number>>,
     }),
   });

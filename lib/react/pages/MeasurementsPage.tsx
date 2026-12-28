@@ -9,7 +9,7 @@ import type { DataTableColumn } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { labelIn } from "../kit";
+import { labelIn, moneyText } from "../kit";
 import { TabbedList } from "../parts/list";
 import {
   dayText,
@@ -43,17 +43,37 @@ const MEASUREMENT_COLUMNS: readonly DataTableColumn<Measurement>[] = [
     render: (row) => row.subcontract_name ?? "",
   },
   {
+    key: "qty",
+    label: "Miktar",
+    isNumeric: true,
+    isAlwaysVisible: true,
+    render: (row) => measuredText(row.qty, row),
+  },
+  {
+    key: "amount",
+    readOnly: "computed",
+    label: "Tutar",
+    isMoney: true,
+    render: (row) => (row.amount === null ? "" : moneyText(row.amount)),
+  },
+  {
     key: "status",
     readOnly: "page",
     label: "Durum",
     render: (row) => measurementBadge(row.status),
   },
   {
-    key: "qty",
-    label: "Miktar",
-    isNumeric: true,
-    isAlwaysVisible: true,
-    render: (row) => measuredText(row.qty, row),
+    key: "payment_no",
+    readOnly: "computed",
+    label: "Hakediş",
+    render: (row) =>
+      row.payment_no === null ? "" : `${String(row.payment_no)}. hakediş`,
+  },
+  {
+    key: "return_note",
+    readOnly: "page",
+    label: "İade nedeni",
+    render: (row) => row.return_note ?? "",
   },
 ];
 

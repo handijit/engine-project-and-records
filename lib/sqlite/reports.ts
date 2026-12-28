@@ -26,6 +26,7 @@ import {
   estimateChoices,
   materialsOf,
 } from "./modules/estimate";
+import { leftSql, receivedSql } from "./receipt";
 import type { ConstructionWorld } from "./world";
 
 /** Raporlar's headings: the modules that have reports, in order. */
@@ -110,7 +111,8 @@ const paymentSummary = (contracts: ReportFilter): ReportDefinition => ({
       (SELECT IFNULL(SUM(x.amount), 0) FROM construction_payment_escalation x
         WHERE x.payment_id = p.id AND x.deleted_at IS NULL)
         + CASE WHEN p.is_opening = 1 THEN p.b_amount ELSE 0 END AS escalation,
-      p.f_amount AS f, p.g_amount AS g, p.h_amount AS h, p.payable_amount AS payable
+      p.f_amount AS f, p.g_amount AS g, p.h_amount AS h, p.payable_amount AS payable,
+      ${receivedSql("p")} AS received, ${leftSql("p")} AS "left"
     FROM construction_payment p WHERE p.status = 'approved' AND p.deleted_at IS NULL`,
   rowKey: "id",
   fields: ["contract_id", "no"],
@@ -126,6 +128,13 @@ const paymentSummary = (contracts: ReportFilter): ReportDefinition => ({
     { key: "g", label: "Tahakkuk", kind: "money", total: "sum" },
     { key: "h", label: "Kesintiler", kind: "money", total: "sum" },
     { key: "payable", label: "Ödenecek", kind: "money", total: "sum" },
+    {
+      key: "received",
+      label: "Alınan / ödenen",
+      kind: "money",
+      total: "sum",
+    },
+    { key: "left", label: "Kalan", kind: "money", total: "sum" },
   ],
   filters: [
     contracts,

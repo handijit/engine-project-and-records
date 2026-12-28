@@ -21,6 +21,7 @@ type Estimate = {
   readonly revision: number;
   readonly name: string;
   readonly price_list: string | null;
+  readonly price_list_name: string | null;
   readonly total: number;
   readonly line_count: number;
   readonly status: EstimateState;
@@ -99,6 +100,14 @@ const EstimatesPage = ({
             render: (row) => row.name,
           },
           {
+            key: "total",
+            readOnly: "computed",
+            label: "Yaklaşık maliyet",
+            isMoney: true,
+            isAlwaysVisible: true,
+            render: (row) => moneyText(row.total),
+          },
+          {
             key: "revision",
             readOnly: "computed",
             label: "Revizyon",
@@ -119,12 +128,10 @@ const EstimatesPage = ({
             render: (row) => estimateBadge(row.status),
           },
           {
-            key: "total",
-            readOnly: "computed",
-            label: "Yaklaşık maliyet",
-            isMoney: true,
-            isAlwaysVisible: true,
-            render: (row) => moneyText(row.total),
+            key: "price_list_name",
+            readOnly: "page",
+            label: "Fiyat listesi",
+            render: (row) => row.price_list_name ?? "",
           },
         ]}
         testId="estimates"

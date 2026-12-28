@@ -235,6 +235,12 @@ const HELP: readonly HelpArticle<Route>[] = [
           değişmez. Yanlışsa sonraki hakedişi açmadan Diğer işlemler’den “Onayı
           geri al” deyin, düzeltip yeniden onaylayın.
         </p>
+        <p>
+          Onaylı hakedişin parası gelince Özet sekmesinde “Para geldi”, taşerona
+          ödeyince “Ödedim” deyip tutarı yazın; parça parça da yazabilirsiniz.
+          Kalan para hakedişte, sözleşmede ve Bugün’de görünür. Kasa ya da cari
+          hesap açılmaz.
+        </p>
       </>
     ),
     keywords: ["hakediş", "kdv", "ödenecek", "tahakkuk", "onay", "avans"],

@@ -52,6 +52,14 @@ const GROUPS: Readonly<
     label: "Ataşman",
     routeOf: (id) => ({ view: "measurement", id }),
   },
+  unreceived: {
+    label: "Parası gelmedi",
+    routeOf: (id) => ({ view: "payment", id }),
+  },
+  unpaid: {
+    label: "Ödenmedi",
+    routeOf: (id) => ({ view: "payment", id }),
+  },
   objection: {
     label: "İtiraz",
     routeOf: (id) => ({ view: "payment", id, tab: "objections" }),
@@ -170,6 +178,10 @@ const TodayPage = (): ReactElement => {
           tile("approval", "Onay bekleyen hakediş", "warning", {
             view: "payments",
             tab: "waiting",
+          }),
+          tile("unreceived", "Parası gelmeyen hakediş", "info", {
+            view: "payments",
+            tab: "receivable",
           }),
         ]}
         nextUp={items.map(({ group, id, text, title, tone }) => ({

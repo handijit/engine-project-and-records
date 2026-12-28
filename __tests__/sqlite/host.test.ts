@@ -68,8 +68,18 @@ describe("the migration chain", () => {
     migrateModules(db, CONSTRUCTION_MIGRATION_CHAIN);
     // An approval of an older release prints the paper kept for it, not a new one.
     expect(
-      db.prepare("SELECT status, reopened FROM construction_payment").all()
-    ).toEqual([{ status: "approved", reopened: 0 }]);
+      db
+        .prepare(
+          "SELECT status, reopened, payable_amount, is_awaited FROM construction_payment"
+        )
+        .all()
+      // Its money was never asked after: it is not told as unpaid.
+    ).toEqual([
+      { status: "approved", reopened: 0, payable_amount: 0, is_awaited: 0 },
+    ]);
+    expect(
+      db.prepare("SELECT COUNT(*) AS n FROM construction_payment_receipt").get()
+    ).toEqual({ n: 0 });
     expect(
       db
         .prepare(

@@ -72,6 +72,7 @@ ${field("Hakedişin dönemi", "{{payment.period_start | day}} – {{payment.peri
 ${field("Düzenleme tarihi", "{{today | day}}", " hd-field--2")}
 </div>
 ${ACCOUNT}
+{{#if isPaidToUs}}{{> payment}}{{/if}}
 {{#if reservation}}
 <div class="hd-note"><strong>{{reservation}}</strong></div>
 {{/if}}
@@ -101,6 +102,7 @@ const SUB_PAYMENT: TemplateDefinition = {
 ${ACCOUNT}
 <div class="hd-section">03 · KESİNTİLER VE MAHSUPLAR</div>
 ${DEDUCTIONS}
+{{#if isPaidToUs}}{{> payment}}{{/if}}
 {{#if reservation}}
 <div class="hd-note"><strong>{{reservation}}</strong></div>
 {{/if}}

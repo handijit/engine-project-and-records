@@ -25,7 +25,7 @@ import type { DataTableColumn } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { labelIn, moneyText } from "../kit";
+import { labelIn, LeftText, moneyText } from "../kit";
 import { TabbedList } from "../parts/list";
 import { PaymentDialog } from "../parts/payment-dialog";
 import type { PaymentsTab, Route } from "../routes";
@@ -79,12 +79,6 @@ const PAYMENT_COLUMNS: readonly DataTableColumn<PaymentRow>[] = [
     render: periodText,
   },
   {
-    key: "status",
-    label: "Durum",
-    readOnly: "computed",
-    render: (row) => paymentBadge(row.status),
-  },
-  {
     key: "e",
     readOnly: "computed",
     label: "Hakediş tutarı",
@@ -99,6 +93,27 @@ const PAYMENT_COLUMNS: readonly DataTableColumn<PaymentRow>[] = [
     isAlwaysVisible: true,
     render: (row) =>
       row.status === "draft" || row.is_opening ? "" : moneyText(row.payable),
+  },
+  {
+    key: "received",
+    readOnly: "computed",
+    label: "Alınan / ödenen",
+    isMoney: true,
+    render: (row) => (row.received === 0 ? "" : moneyText(row.received)),
+  },
+  {
+    key: "left",
+    readOnly: "computed",
+    label: "Kalan",
+    isMoney: true,
+    isAlwaysVisible: true,
+    render: (row) => <LeftText kurus={row.left} />,
+  },
+  {
+    key: "status",
+    label: "Durum",
+    readOnly: "computed",
+    render: (row) => paymentBadge(row.status),
   },
 ];
 
@@ -170,6 +185,16 @@ const TABS: readonly {
     label: "Onay bekleyen",
     none: "Onay bekleyen hakediş yok.",
   },
+  {
+    id: "receivable",
+    label: "Parası gelmeyen",
+    none: "Parası beklenen hakediş yok.",
+  },
+  {
+    id: "payable",
+    label: "Ödenmeyen taşeron",
+    none: "Ödenecek taşeron hakedişi yok.",
+  },
   { id: "approved", label: "Onaylı", none: "Onaylı hakediş yok." },
   { id: "all", label: "Tümü", none: "Henüz hakediş yok." },
 ];
@@ -201,9 +226,10 @@ const PaymentsPage = ({
             ? {}
             : {
                 filters:
-                  id === "waiting"
-                    ? BAR_LISTS.waiting.filters
-                    : { status: [id] },
+                  id === "approved"
+                    ? { status: [id] }
+                    : BAR_LISTS[id as "payable" | "receivable" | "waiting"]
+                        .filters,
               }),
           empty: {
             title: none,
@@ -223,7 +249,19 @@ const PaymentsPage = ({
             isAlwaysVisible: true,
             render: (row) => row.contract_name,
           },
+          {
+            key: "party",
+            label: "Karşı taraf",
+            readOnly: "page",
+            render: (row) => row.party ?? "",
+          },
           ...PAYMENT_COLUMNS,
+          {
+            key: "phone",
+            label: "Telefon",
+            readOnly: "page",
+            render: (row) => row.phone ?? "",
+          },
         ]}
         testId="payments"
       />
