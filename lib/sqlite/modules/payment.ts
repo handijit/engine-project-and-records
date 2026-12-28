@@ -100,6 +100,8 @@ const nextOf = (world: ConstructionWorld, contract: string) => {
 const MONEY = `CASE WHEN ${leftSql("t")} > 0
         THEN CASE WHEN ${isOwedSql("k")} THEN 'payable' ELSE 'receivable' END END`;
 
+const SIDE = `CASE WHEN ${isOwedSql("k")} THEN 'subcontract' ELSE 'ours' END`;
+
 const paymentRecord = (world: ConstructionWorld): RecordService => {
   const { clock, data } = world;
   const service = tableRecord(data, {
@@ -112,7 +114,7 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
       t.approved_at AS approved_at, t.reopened AS reopened,
       ${receivedSql("t")} AS received, ${leftSql("t")} AS "left",
       ${otherSideNameSql("k")} AS party, ${otherSidePhoneSql("k")} AS phone,
-      ${isOwedSql("k")} AS is_owed, ${MONEY} AS money, ${titleSql("k")} AS contract_name, k.code AS contract_code,
+      ${isOwedSql("k")} AS is_owed, ${MONEY} AS money, ${SIDE} AS side, ${titleSql("k")} AS contract_name, k.code AS contract_code,
       k.role AS contract_role,
       EXISTS (SELECT 1 FROM construction_objection o WHERE o.payment_id = t.id
         AND ${openObjectionSql("o")}) AS is_objected`,
@@ -126,6 +128,14 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
       status: "t.status",
       contract: "t.contract_id",
       money: MONEY,
+      side: SIDE,
+    },
+    // Nothing is waited for of a payment without `left`: it is in none of the three, so that what
+    // came and what is left are the whole.
+    totals: {
+      payable: `CASE WHEN ${leftSql("t")} IS NOT NULL THEN t.payable_amount ELSE 0 END`,
+      received: receivedSql("t"),
+      left: `IFNULL(${leftSql("t")}, 0)`,
     },
     write: ({ value, previous }) => {
       const contract = needOpen(world, value("contract") as string);

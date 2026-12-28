@@ -14,7 +14,9 @@ All notable changes to this package are documented here. The format follows
   amounts. More than is left asks first. No till and no account is opened. `payment.receipt`, the table
   `construction_payment_receipt` and `construction_payment.is_awaited` (schema step 4): a payment approved before this
   step is told as unpaid nowhere until money is written into it.
-- `dashboard.bar` says the money to come and the money to pay (`receivable`, `payable`).
+- `dashboard.bar` says the money of the approved payments: the whole, what came and what is left, and of the
+  subcontractors' what was paid and what is left. "Onaylı" and "Onaylı taşeron" of "Hakedişler" say the same under the
+  list (`payment.payment:totals`; filter `side`).
 - The report given to a private employer and the firm's own priced bid say the IBANs of the company's settings; a public
   job's papers and a subcontractor's never do.
 - `dashboard.bar` gives the bottom bar its figures: the jobs that run and the payments that wait, each as many as the
@@ -39,7 +41,8 @@ All notable changes to this package are documented here. The format follows
   "Kaydet" are gone. A row without a quantity waits, says so, and is asked about before the page is left.
 - A new contract opens on its lines; the reason of a deduction or a refund is optional.
 - "Hakediş özeti" has the approved payments only: one that waits was in the totals.
-- Requires @handijitcom/domain-party ^1.26.0.
+- Requires @handijitcom/domain-party ^1.26.0, @handijitcom/engine-kit ^2.33.0, @handijitcom/app-kit ^8.31.1 and
+  @handijitcom/ui ^4.31.0.
 
 ### Fixed
 

@@ -32,7 +32,10 @@ type Asked = {
 
 const BODY = "((?:[^{}]|\\{[^{}]*\\})*)";
 
-/** What the screens narrow their lists by, each with the list it is asked of. */
+/**
+ * What the screens narrow their lists by, each with the list it is asked of. The lists of the bottom
+ * bar are asked in `scenarios/follow.test.ts`.
+ */
 const asked = (): { readonly found: Asked[]; readonly lost: string[] } => {
   const files = (readdirSync(SCREENS, { recursive: true }) as string[]).filter(
     (file) => file.endsWith(".tsx")
@@ -63,7 +66,7 @@ const asked = (): { readonly found: Asked[]; readonly lost: string[] } => {
     const places = [
       ...text.matchAll(
         new RegExp(
-          `\\bfilters(?:: |=\\{)(?:\\(\\w*\\) => \\()?(?:\\{${BODY}\\}|([A-Z_]+)\\b)`,
+          `\\bfilters(?:: |=\\{)(?:\\(\\w*\\) => \\()?(?:\\{${BODY}\\}|(?!BAR_LISTS\\b)([A-Z_]+)\\b)`,
           "gu"
         )
       ),

@@ -597,8 +597,11 @@ it("says on the bottom bar as many as the list it opens has, what is years old a
   expect(bar()).toEqual({
     running: 0,
     waiting: 0,
-    receivable: 0,
-    payable: 0,
+    total: 0,
+    received: 0,
+    left: 0,
+    subPaid: 0,
+    subLeft: 0,
   });
   const old = site.contract({ name: "Eski iş", signed_on: "2023-05-02" });
   site.contract({ name: "Yeni iş" });
@@ -609,16 +612,19 @@ it("says on the bottom bar as many as the list it opens has, what is years old a
   });
   measured(site, old, line, 4, "2026-06-20");
   const paid = pay(site, old, { period_end: "2026-06-30" });
-  expect(bar()).toMatchObject({ running: 2, waiting: 1, receivable: 0 });
+  expect(bar()).toMatchObject({ running: 2, waiting: 1, total: 0 });
   approve(site, paid);
   expect(bar()).toMatchObject({ running: 2, waiting: 0 });
-  expect(bar().receivable).toBeGreaterThan(0);
+  expect(bar().total).toBeGreaterThan(0);
+  expect(bar().left).toBe(bar().total);
   measured(site, old, line, 6, "2026-07-20");
   pay(site, old, { period_end: "2026-07-31" });
-  for (const [figure, { filters, record }] of Object.entries(BAR_LISTS)) {
+  for (const [figure, { filters, record, ...by }] of Object.entries(
+    BAR_LISTS
+  )) {
     const { rows, total } = site.list(record.channel as string, { filters });
     expect(bar()[figure as BarFigure], figure).toBe(
-      "money" in filters ? sum(rows.map(({ left }) => left as number)) : total
+      "sum" in by ? sum(rows.map((row) => row[by.sum] as number)) : total
     );
   }
 });

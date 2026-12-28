@@ -24,7 +24,13 @@ type ContractTab =
 
 type MeasurementsTab = "waiting" | "returned" | "approved" | "all";
 type PaymentsTab =
-  "waiting" | "receivable" | "payable" | "approved" | "all" | "rules";
+  | "waiting"
+  | "receivable"
+  | "payable"
+  | "approved"
+  | "approved-sub"
+  | "all"
+  | "rules";
 type PaymentTab =
   "summary" | "lines" | "escalation" | "deductions" | "objections" | "papers";
 

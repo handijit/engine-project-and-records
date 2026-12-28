@@ -27,6 +27,7 @@ import { useState } from "react";
 
 import { labelIn, LeftText, moneyText } from "../kit";
 import { TabbedList } from "../parts/list";
+import type { ListTab } from "../parts/list";
 import { PaymentDialog } from "../parts/payment-dialog";
 import type { PaymentsTab, Route } from "../routes";
 
@@ -175,27 +176,57 @@ const PaymentRules = (): ReactElement => {
   );
 };
 
+/** The same three the bottom bar says. */
+const moneyOf =
+  (came: string): NonNullable<ListTab["totals"]> =>
+  (sums) => {
+    const { left, payable, received } = sums as Readonly<
+      Record<"left" | "payable" | "received", number>
+    >;
+    return `Toplam ${moneyText(payable)} · ${came} ${moneyText(received)} · Kalan ${moneyText(left)}`;
+  };
+
 const TABS: readonly {
   readonly id: PaymentsTab;
   readonly label: string;
   readonly none: string;
+  readonly filters?: ListTab["filters"];
+  readonly totals?: ListTab["totals"];
 }[] = [
   {
     id: "waiting",
     label: "Onay bekleyen",
     none: "Onay bekleyen hakediş yok.",
+    filters: BAR_LISTS.waiting.filters,
   },
   {
     id: "receivable",
     label: "Parası gelmeyen",
     none: "Parası beklenen hakediş yok.",
+    filters: { money: ["receivable"] },
+    totals: moneyOf("Alınan"),
   },
   {
     id: "payable",
     label: "Ödenmeyen taşeron",
     none: "Ödenecek taşeron hakedişi yok.",
+    filters: { money: ["payable"] },
+    totals: moneyOf("Ödenen"),
   },
-  { id: "approved", label: "Onaylı", none: "Onaylı hakediş yok." },
+  {
+    id: "approved",
+    label: "Onaylı",
+    none: "Onaylı hakediş yok.",
+    filters: BAR_LISTS.total.filters,
+    totals: moneyOf("Alınan"),
+  },
+  {
+    id: "approved-sub",
+    label: "Onaylı taşeron",
+    none: "Onaylı taşeron hakedişi yok.",
+    filters: BAR_LISTS.subPaid.filters,
+    totals: moneyOf("Ödenen"),
+  },
   { id: "all", label: "Tümü", none: "Henüz hakediş yok." },
 ];
 
@@ -219,23 +250,15 @@ const PaymentsPage = ({
           navigation.replace({ view: "payments", tab: id as PaymentsTab })
         }
         primaryAction={add}
-        tabs={TABS.map(({ id, label, none }) => ({
-          id,
-          label,
-          ...(id === "all"
-            ? {}
-            : {
-                filters:
-                  id === "approved"
-                    ? { status: [id] }
-                    : BAR_LISTS[id as "payable" | "receivable" | "waiting"]
-                        .filters,
-              }),
+        tabs={TABS.map(({ none, ...own }) => ({
+          ...own,
           empty: {
             title: none,
             description:
               "Sözleşmeyi ve dönemin son gününü seçersiniz; tutarlar onaylı ataşmanlardan hesaplanır.",
-            ...(id === "waiting" || id === "all" ? { action: add } : {}),
+            ...(own.id === "waiting" || own.id === "all"
+              ? { action: add }
+              : {}),
           },
         }))}
         panels={[{ id: "rules", label: "Kurallar", content: <PaymentRules /> }]}

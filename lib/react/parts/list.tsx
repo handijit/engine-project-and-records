@@ -22,6 +22,8 @@ type ListTab = {
   readonly label: string;
   readonly filters?: Readonly<Record<string, readonly unknown[]>>;
   readonly empty: NonNullable<ListPageProps["empty"]>;
+  /** What stands under the tab of the record's `list.totals`, over every page. */
+  readonly totals?: (sums: Readonly<Record<string, number>>) => string;
 };
 
 /**
@@ -88,6 +90,20 @@ const TabbedList = <Row extends CellRow>({
     filters: current.filters ?? {},
     ...(search === "" ? {} : { search, countLimit: LIST_COUNT_LIMIT }),
   });
+  const { totals } = current;
+  const sums = useLoad(
+    () =>
+      totals === undefined
+        ? Promise.resolve(null)
+        : call<{ readonly sums: Readonly<Record<string, number>> }>(
+            `${channel}:totals`,
+            {
+              filters: current.filters ?? {},
+              ...(search === "" ? {} : { search }),
+            }
+          ),
+    [channel, current.id, search]
+  );
   const shown = useRecordColumns<Row>({
     record,
     columns,
@@ -97,6 +113,7 @@ const TabbedList = <Row extends CellRow>({
     onChanged: () => {
       list.reload();
       counts.reload();
+      sums.reload();
     },
   });
   return (
@@ -124,7 +141,12 @@ const TabbedList = <Row extends CellRow>({
         },
       }}
       search={{ value: search, onChange: setSearch, placeholder }}
-      footer={{ count: <ListCount list={list} /> }}
+      footer={{
+        count: <ListCount list={list} />,
+        ...(totals === undefined || sums.data === null
+          ? {}
+          : { hint: totals(sums.data.sums) }),
+      }}
       isLoading={list.isLoading && list.data === null}
       error={list.error}
       onRetry={list.reload}

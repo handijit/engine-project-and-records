@@ -38,6 +38,12 @@ const PAYMENT_MONEY = Object.freeze([
   { value: "payable", label: "Ödenmeyen taşeron" },
 ] as const);
 
+/** Whose payment it is: the firm's own, or a subcontractor's. */
+const PAYMENT_SIDES = Object.freeze([
+  { value: "ours", label: "Kendi hakedişimiz" },
+  { value: "subcontract", label: "Taşeron hakedişi" },
+] as const);
+
 const total = (label: string) =>
   ({ kind: "number", scale: "kurus", label, readOnly: true }) as const;
 
@@ -86,6 +92,12 @@ const PAYMENT = defineRecord({
       readOnly: true,
       options: PAYMENT_MONEY,
     },
+    side: {
+      kind: "choice",
+      label: "Kimin hakedişi",
+      readOnly: true,
+      options: PAYMENT_SIDES,
+    },
     status: {
       kind: "choice",
       label: "Durum",
@@ -106,8 +118,15 @@ const PAYMENT = defineRecord({
     filters: [
       { id: "status", label: "Durum", field: "status", kind: "choice" },
       { id: "money", label: "Parası", field: "money", kind: "choice" },
+      {
+        id: "side",
+        label: "Kimin hakedişi",
+        field: "side",
+        kind: "choice",
+      },
       { id: "contract", label: "Sözleşme", field: "contract", kind: "ref" },
     ],
+    totals: ["payable", "received", "left"],
   },
   import: false,
   export: {

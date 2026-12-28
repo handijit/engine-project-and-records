@@ -80,8 +80,11 @@ describe("the money of a payment", () => {
       left,
     });
     expect(site.call("dashboard.bar")).toMatchObject({
-      receivable: left,
-      payable: 0,
+      total: payable,
+      received: lira(50_000),
+      left,
+      subPaid: 0,
+      subLeft: 0,
     });
     // The rest came on a day nobody remembers.
     const rest = site.add(RECEIPT, { payment: payment.id, amount: left });
@@ -117,7 +120,7 @@ describe("the money of a payment", () => {
     site.change(RECEIPT, kept, { note: "Havale" });
     site.change(RECEIPT, kept, { amount: amount - lira(500) });
     expect(read()["left"]).toBe(-lira(500));
-    expect(site.call("dashboard.bar")).toMatchObject({ receivable: 0 });
+    expect(site.call("dashboard.bar")).toMatchObject({ left: -lira(500) });
   });
 
   it("is written into an approved payment alone, on a day that came", () => {
@@ -176,7 +179,8 @@ describe("the money of a payment", () => {
     );
     expect(read()["is_owed"]).toBe(true);
     expect(site.call("dashboard.bar")).toMatchObject({
-      payable: read()["left"],
+      subPaid: 0,
+      subLeft: read()["left"],
     });
     expect(
       unpaid(site).filter((text) => text.includes("ödenmedi"))
@@ -198,7 +202,7 @@ describe("the money of a payment", () => {
       .run();
     expect(read()).toMatchObject({ received: 0, left: null });
     expect(unpaid(site)).toEqual([]);
-    expect(site.call("dashboard.bar")).toMatchObject({ receivable: 0 });
+    expect(site.call("dashboard.bar")).toMatchObject({ total: 0, left: 0 });
     site.add(RECEIPT, { payment: payment.id, amount: 100 });
     expect(read()["left"]).toBe(payableOf(read()) - 100);
   });
