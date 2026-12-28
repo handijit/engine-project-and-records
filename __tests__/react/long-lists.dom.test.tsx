@@ -4,8 +4,9 @@ import { expect, it, vi } from "vitest";
 import { four, openSite } from "../support/construction";
 import { click, openProgram } from "../support/screen";
 
-// Two hundred rows are drawn three times: a busy computer needs more than the usual half minute.
-vi.setConfig({ testTimeout: 120_000 });
+// Two hundred rows are drawn three times, in two seconds; a computer that is ten times as busy
+// needs more than the usual half minute.
+vi.setConfig({ testTimeout: 60_000 });
 
 /** Two full pages of a list, and some more. */
 const MANY = 205;
