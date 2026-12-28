@@ -481,7 +481,10 @@ it("its papers have its prices, its measures and the bidders' blanks", () => {
       record: estimate.id,
     })
   ).toMatchObject({
-    fileName: "KŞF-000001 R1.xlsx",
+    fileName: {
+      document: "Keşif özeti ve yaklaşık maliyet",
+      detail: "KŞF-000001 R1",
+    },
     tables: [
       {
         rows: [

@@ -25,8 +25,15 @@ const registerEstimateOutputs = (
   { need, sheet }: Estimates
 ): void => {
   const name = (code: string): string => OUTPUT_NAMES[code] as string;
-  const title = (code: string) => (id: string) =>
-    `${name(code)} ${need(id)["reference"] as string}`;
+  const named = (code: string) => ({
+    title: (id: string): string =>
+      `${name(code)} ${need(id)["reference"] as string}`,
+    fileName: (id: string) => ({
+      of: need(id)["name"] as string,
+      document: name(code),
+      detail: need(id)["reference"] as string,
+    }),
+  });
   const head = (code: string, id: string) => {
     const estimate = need(id);
     const list = estimate["price_list"] as string | null;
@@ -45,7 +52,7 @@ const registerEstimateOutputs = (
   outputs.register({
     code: "estimate-summary",
     layouts: { A4: ESTIMATE_SUMMARY },
-    title: title("estimate-summary"),
+    ...named("estimate-summary"),
     data: (id, company) => {
       const { groups, lines, total } = sheet(id);
       return {
@@ -60,7 +67,6 @@ const registerEstimateOutputs = (
       };
     },
     excel: (id) => ({
-      fileName: `${need(id)["reference"] as string}.xlsx`,
       tables: [
         {
           name: "Yaklaşık maliyet",
@@ -89,7 +95,7 @@ const registerEstimateOutputs = (
   outputs.register({
     code: "quantity-sheet",
     layouts: { "A4-landscape": QUANTITY_SHEET },
-    title: title("quantity-sheet"),
+    ...named("quantity-sheet"),
     data: (id, company) => ({
       company,
       ...head("quantity-sheet", id),
@@ -108,7 +114,7 @@ const registerEstimateOutputs = (
   outputs.register({
     code: "bid-schedule",
     layouts: { A4: BID_SCHEDULE },
-    title: title("bid-schedule"),
+    ...named("bid-schedule"),
     // For the bidders the prices are left blank; the firm's own bid has them.
     data: (id, company, { isPriced }) => {
       const { lines, total } = sheet(id);

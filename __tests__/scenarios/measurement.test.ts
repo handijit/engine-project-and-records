@@ -508,11 +508,15 @@ describe("the papers", () => {
         record: row.id,
         ...(params === undefined ? {} : { params }),
       });
-    const { html, missing, title } = print({
+    const { fileName, html, missing, title } = print({
       images: [{ title: "Kroki", image: "data:image/png;base64,iVBORw0KGgo=" }],
     });
     expect(missing).toEqual([]);
     expect(title).toBe("Ataşman föyü ATŞ-000001");
+    expect(fileName).toMatchObject({
+      document: "Ataşman föyü",
+      detail: "ATŞ-000001",
+    });
     for (const text of [
       "Zemin, A",
       "Kapı (BOY * 2)",
@@ -584,8 +588,14 @@ describe("the papers", () => {
     });
     expect(early.html).toContain("30.06.2026");
     expect(early.html).not.toContain("ATŞ-000002");
+    // Saved until an earlier day, it does not take the place of today's.
+    expect(early.fileName).toEqual({
+      of: main["name"],
+      document: "Yeşil defter (metraj icmali)",
+      detail: "SZL-000001 2026-06-30",
+    });
     const { fileName, tables } = site.engine().outputs.excel(item);
-    expect(fileName).toBe("SZL-000001 yeşil defter.xlsx");
+    expect(fileName).toEqual(all.fileName);
     expect(tables[0]?.rows).toEqual([
       ["Duvar işleri", "D.1", "Tuğla duvar", "m²", 500, 0, 42.5, 42.5],
     ]);

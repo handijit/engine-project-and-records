@@ -5,6 +5,7 @@ import {
 } from "@handijitcom/app-kit/program-react";
 import { RulesPanel, useNavigation } from "@handijitcom/app-kit/react";
 import {
+  BAR_LISTS,
   PAYMENT_FORMS,
   PAYMENT_STATE_TONES,
   PAYMENT_STATES,
@@ -199,9 +200,10 @@ const PaymentsPage = ({
           ...(id === "all"
             ? {}
             : {
-                filters: {
-                  status: id === "waiting" ? ["draft", "calculated"] : [id],
-                },
+                filters:
+                  id === "waiting"
+                    ? BAR_LISTS.waiting.filters
+                    : { status: [id] },
               }),
           empty: {
             title: none,

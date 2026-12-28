@@ -1,6 +1,7 @@
 import { todayIso } from "@handijitcom/app-kit";
 import { useNavigation } from "@handijitcom/app-kit/react";
 import {
+  BAR_LISTS,
   CONTRACT_KINDS,
   CONTRACT_ROLES,
   CONTRACT_STATE_TONES,
@@ -209,7 +210,12 @@ const ContractsPage = ({
       tabs={TABS.map(({ id, label, none }) => ({
         id,
         label,
-        ...(id === "all" ? {} : { filters: { status: [id] } }),
+        ...(id === "all"
+          ? {}
+          : {
+              filters:
+                id === "active" ? BAR_LISTS.running.filters : { status: [id] },
+            }),
         empty: {
           title: none,
           description:

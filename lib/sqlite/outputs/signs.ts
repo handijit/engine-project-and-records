@@ -1,3 +1,4 @@
+import type { OutputName } from "@handijitcom/doc-template/sqlite";
 import type { RecordServiceRow } from "@handijitcom/engine-kit";
 import { OUTPUT_NAMES } from "@handijitcom/engine-project-and-records";
 
@@ -10,6 +11,17 @@ const headOf = (
 ): { readonly title: string; readonly subtitle: string } => ({
   title: upper(`${before}${nameOf(code)}`),
   subtitle: "",
+});
+
+/** A contract's paper as a file: the job's name as it was printed, the paper, its number. */
+const fileOf = (
+  document: string,
+  printed: Readonly<Record<string, unknown>>,
+  detail: string
+): OutputName => ({
+  of: (printed["contract"] as { readonly name: string }).name,
+  document,
+  detail,
 });
 
 /** Who signs a contract's papers. */
@@ -32,4 +44,4 @@ const SIGNS = `<div class="hd-signs">
 {{/each}}
 </div>`;
 
-export { headOf, nameOf, SIGNS, signsOf, upper };
+export { fileOf, headOf, nameOf, SIGNS, signsOf, upper };

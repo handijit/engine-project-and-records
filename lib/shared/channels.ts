@@ -53,6 +53,7 @@ const CONSTRUCTION_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "payment.subCompare": "read",
     "payment.scheduleVariance": "read",
     "dashboard.today": "read",
+    "dashboard.bar": "read",
     "dashboard.report.list": "read",
     "dashboard.report.get": "read",
     "dashboard.report.page": "read",

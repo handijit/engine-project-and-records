@@ -1,5 +1,7 @@
 import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
+import { BAR_LISTS } from "@handijitcom/engine-project-and-records";
+import type { BarFigure } from "@handijitcom/engine-project-and-records";
 import { reportOutput } from "@handijitcom/report/print";
 import {
   createReportOperations,
@@ -13,7 +15,7 @@ import type { ConstructionWorld } from "../world";
 
 /** `dashboard`: Bugün, and Raporlar, each report as a page, a printout and an Excel file. */
 const dashboardModule = (world: ConstructionWorld): OperationTable => {
-  const { clock, db, operations, outputs, program } = world;
+  const { clock, db, operations, outputs, program, record } = world;
   registerReportFunctions(db.raw);
   const reports = createReportOperations({
     db: db.raw,
@@ -30,6 +32,23 @@ const dashboardModule = (world: ConstructionWorld): OperationTable => {
     "dashboard.today": operation({
       input: z.object({}).default({}),
       run: () => todayOf(world),
+    }),
+    /** What the bottom bar says: as many as the list it opens has. */
+    "dashboard.bar": operation({
+      input: z.object({}).default({}),
+      run: () =>
+        Object.fromEntries(
+          Object.entries(BAR_LISTS).map(([id, { filters, record: of }]) => [
+            id,
+            record(of.id).list({
+              search: "",
+              filters,
+              sort: of.list.defaultSort,
+              offset: 0,
+              limit: 1,
+            }).total,
+          ])
+        ) as Readonly<Record<BarFigure, number>>,
     }),
   });
 };

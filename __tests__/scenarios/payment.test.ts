@@ -972,9 +972,14 @@ describe("an objection", () => {
     const objection = site.add(OBJECTION, values);
     expect(site.get(PAYMENT, payment.id)).toMatchObject({ is_objected: true });
     expect(site.remove(PAYMENT, payment)).toBe("CONFLICT");
-    const { html } = site.call<{ html: string }>("outputs.render", {
-      output: "objection",
-      record: objection.id,
+    const { fileName, html } = site.call<{ fileName: object; html: string }>(
+      "outputs.render",
+      { output: "objection", record: objection.id }
+    );
+    expect(fileName).toEqual({
+      of: contract["name"],
+      document: "Hakedişe itiraz dilekçesi",
+      detail: "1",
     });
     expect(html).toContain("1 numaralı geçici hakediş");
     expect(html).toContain("88.000,00 TL");
@@ -1055,6 +1060,15 @@ describe("the papers", () => {
       site.engine().outputs.render({ output: "sub-payment", record: own.id })
         .title
     ).toBe("Taşeron hakediş raporu 1");
+    // The file says whose job it is; one that is not approved yet says that too.
+    const fileOf = (record: string) =>
+      site.engine().outputs.render({ output: "sub-payment", record }).fileName;
+    expect(fileOf(own.id)).toEqual({
+      of: "Duvar işleri",
+      document: "Taşeron hakediş raporu",
+      detail: "1",
+    });
+    expect(fileOf(last.id)?.detail).toBe("2 taslak");
   });
 
   it("are kept as they were when the payment was approved", () => {
@@ -1263,7 +1277,7 @@ describe("the papers", () => {
 
   it("give the works done to Excel, by quantities and by shares", () => {
     const excel = (site: Site, { id }: Row) =>
-      site.call<{ fileName: string; tables: { rows: unknown[][] }[] }>(
+      site.call<{ fileName: object; tables: { rows: unknown[][] }[] }>(
         "outputs.excel",
         { output: "work-done-list", record: id }
       );
@@ -1271,7 +1285,11 @@ describe("the papers", () => {
     measured(site, contract, line, 100);
     const payment = pay(site, contract);
     expect(excel(site, payment)).toMatchObject({
-      fileName: "SZL-000001 hakediş 1.xlsx",
+      fileName: {
+        of: contract["name"],
+        document: "Yapılan işler listesi",
+        detail: "1 taslak",
+      },
       tables: [
         {
           rows: [
@@ -1317,5 +1335,13 @@ describe("the papers", () => {
     expect(html).toContain("YBF-01");
     // 2 × 100 = 200; %25 of it 50.
     expect(html).toContain("250,00 TL");
+    expect(
+      site.engine().outputs.render({ output: "analysis", record: price.id })
+        .fileName
+    ).toEqual({
+      of: price["description"],
+      document: "Birim fiyat analiz föyü",
+      detail: "YBF-01",
+    });
   });
 });

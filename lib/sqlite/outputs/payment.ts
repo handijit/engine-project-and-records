@@ -27,7 +27,7 @@ import { openObjectionSql } from "../objection";
 import { needPayment, stopOf, termsOf } from "../payment";
 import { sheetOf } from "../payment-sheet";
 import type { ConstructionWorld } from "../world";
-import { headOf, nameOf, signsOf, upper } from "./signs";
+import { fileOf, headOf, nameOf, signsOf, upper } from "./signs";
 import {
   ANALYSIS,
   ESCALATION,
@@ -162,10 +162,23 @@ const registerPaymentOutputs = (
       reservation: reservationOf(payment),
     };
   };
-  const common = {
-    title: (code: string) => (id: string) => {
+  /** A payment's paper by its code: its title, its file's name and whether it is kept. */
+  const commonOf = (code: string) => ({
+    title: (id: string): string => {
       const { contract_role, no } = needPayment(world, id);
       return `${paymentPaperName(code, contract_role)} ${String(no)}`;
+    },
+    fileName: (
+      id: string,
+      _params: unknown,
+      printed: Readonly<Record<string, unknown>>
+    ) => {
+      const { contract_role, no, status } = needPayment(world, id);
+      return fileOf(
+        paymentPaperName(code, contract_role),
+        printed,
+        `${String(no)}${status === "approved" ? "" : " taslak"}`
+      );
     },
     // Approved again after its approval was taken back, it is another paper: the first one is kept.
     frozen: (id: string): boolean | string => {
@@ -173,7 +186,7 @@ const registerPaymentOutputs = (
       if (status !== "approved") return false;
       return reopened === 0 || String(reopened);
     },
-  };
+  });
   for (const [code, layouts] of [
     ["payment-report", { A4: PAYMENT_REPORT }],
     ["sub-payment", { A4: SUB_PAYMENT }],
@@ -182,8 +195,7 @@ const registerPaymentOutputs = (
     outputs.register({
       code,
       layouts,
-      ...common,
-      title: common.title(code),
+      ...commonOf(code),
       data: (id, company) => ({
         company,
         ...dataOf(code, id, company.name),
@@ -192,16 +204,14 @@ const registerPaymentOutputs = (
   outputs.register({
     code: "work-done-list",
     layouts: { "A4-landscape": WORK_DONE_LIST },
-    title: common.title("work-done-list"),
-    frozen: common.frozen,
+    ...commonOf("work-done-list"),
     data: (id, company) => ({
       company,
       ...dataOf("work-done-list", id, company.name),
     }),
     excel: (id) => {
-      const { lines, payment } = ready(id);
+      const { lines } = ready(id);
       return {
-        fileName: `${payment.contract_code} hakediş ${String(payment.no)}.xlsx`,
         tables: [
           {
             name: "Yapılan işler",
@@ -287,8 +297,7 @@ const registerPaymentOutputs = (
   outputs.register({
     code: "final-account",
     layouts: { "A4-landscape": FINAL_ACCOUNT },
-    title: common.title("final-account"),
-    frozen: common.frozen,
+    ...commonOf("final-account"),
     data: (id, company) => {
       const { groups, sums } = accountOf(id);
       return {
@@ -299,9 +308,8 @@ const registerPaymentOutputs = (
       };
     },
     excel: (id) => {
-      const { contract, rows } = accountOf(id);
+      const { rows } = accountOf(id);
       return {
-        fileName: `${contract["code"] as string} kesin hesap.xlsx`,
         tables: [
           {
             name: "Kesin hesap",
@@ -339,8 +347,7 @@ const registerPaymentOutputs = (
   outputs.register({
     code: "escalation",
     layouts: { A4: ESCALATION },
-    title: common.title("escalation"),
-    frozen: common.frozen,
+    ...commonOf("escalation"),
     data: (id, company) => {
       const values = dataOf("escalation", id, company.name);
       const { contract } = values;
@@ -398,6 +405,8 @@ const registerPaymentOutputs = (
     },
     title: (id) =>
       `${nameOf("objection")} ${String(needPayment(world, needObjection(id)["payment"] as string).no)}`,
+    fileName: (_id, _params, printed) =>
+      fileOf(nameOf("objection"), printed, printed["no"] as string),
     data: (id, company) => {
       const objection = needObjection(id);
       const payment = needPayment(world, objection["payment"] as string);
@@ -417,6 +426,13 @@ const registerPaymentOutputs = (
     layouts: { A4: ANALYSIS },
     title: (id) =>
       `${nameOf("analysis")} ${(record(NEW_PRICE.id).get(id) as RecordServiceRow)["code"] as string}`,
+    fileName: (_id, _params, printed) => {
+      const { code, description } = printed["price"] as {
+        readonly code: string;
+        readonly description: string;
+      };
+      return { of: description, document: nameOf("analysis"), detail: code };
+    },
     data: (id, company) => {
       const price = record(NEW_PRICE.id).get(id) as RecordServiceRow;
       const lines = (

@@ -1,6 +1,8 @@
 // What is followed over a contract's payments: its subcontracts, its schedule, its final account,
 // the day's list and the reports.
+import { BAR_LISTS } from "@handijitcom/engine-project-and-records";
 import type {
+  BarFigure,
   SubCompareRow,
   Today,
   VarianceMonth,
@@ -573,4 +575,29 @@ describe("the reports", { timeout: 60_000 }, () => {
       { code: "A.1", qty_difference: 0, amount_difference: lira(60) },
     ]);
   });
+});
+
+it("says on the bottom bar as many as the list it opens has, what is years old among them", () => {
+  const site = openSite();
+  site.call("shell.day.start");
+  const bar = () => site.call<Record<BarFigure, number>>("dashboard.bar");
+  expect(bar()).toEqual({ running: 0, waiting: 0 });
+  const old = site.contract({ name: "Eski iş", signed_on: "2023-05-02" });
+  site.contract({ name: "Yeni iş" });
+  const line = lineOf(site, old, {
+    code: "B.1",
+    contract_qty: four(10),
+    unit_price: four(100),
+  });
+  measured(site, old, line, 4, "2026-06-20");
+  const paid = pay(site, old, { period_end: "2026-06-30" });
+  expect(bar()).toEqual({ running: 2, waiting: 1 });
+  approve(site, paid);
+  expect(bar()).toEqual({ running: 2, waiting: 0 });
+  measured(site, old, line, 6, "2026-07-20");
+  pay(site, old, { period_end: "2026-07-31" });
+  for (const [figure, { filters, record }] of Object.entries(BAR_LISTS))
+    expect(bar()[figure as BarFigure]).toBe(
+      site.call<{ total: number }>(`${record.channel}:list`, { filters }).total
+    );
 });

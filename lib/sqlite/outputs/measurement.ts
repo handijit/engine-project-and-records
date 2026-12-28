@@ -10,7 +10,7 @@ import type { LedgerLine } from "@handijitcom/engine-project-and-records";
 import { needContract } from "../contract";
 import { ledgerOf } from "../ledger";
 import type { ConstructionWorld } from "../world";
-import { headOf, nameOf, signsOf } from "./signs";
+import { fileOf, headOf, nameOf, signsOf } from "./signs";
 import { GREEN_BOOK, MEASUREMENT_SHEET } from "./templates-measurement";
 
 /** A record's photo as main hands it in (`params.images`), read where the files are. */
@@ -27,6 +27,8 @@ const registerMeasurementOutput = (
     layouts: { A4: MEASUREMENT_SHEET },
     title: (id) =>
       `${nameOf("measurement-sheet")} ${need(id)["code"] as string}`,
+    fileName: (id, _params, printed) =>
+      fileOf(nameOf("measurement-sheet"), printed, need(id)["code"] as string),
     data: (id, company, { images }) => {
       const row = need(id);
       const contract = needContract(world, row["contract"] as string);
@@ -95,6 +97,13 @@ const registerLedgerOutput = (world: ConstructionWorld): void => {
     layouts: { "A4-landscape": GREEN_BOOK },
     title: (id) =>
       `${nameOf("green-book")} ${needContract(world, id)["code"] as string}`,
+    // The ledger grows: a later day's is not saved over an earlier one's.
+    fileName: (id, _params, printed) =>
+      fileOf(
+        nameOf("green-book"),
+        printed,
+        `${needContract(world, id)["code"] as string} ${printed["until"] as string}`
+      ),
     data: (id, company, { until }) => {
       const contract = needContract(world, id);
       const lines = linesOf(id, until);
@@ -119,7 +128,6 @@ const registerLedgerOutput = (world: ConstructionWorld): void => {
       };
     },
     excel: (id, { until }) => ({
-      fileName: `${needContract(world, id)["code"] as string} yeşil defter.xlsx`,
       tables: [
         {
           name: "Yeşil defter",

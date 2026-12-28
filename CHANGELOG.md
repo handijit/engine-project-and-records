@@ -8,6 +8,8 @@ All notable changes to this package are documented here. The format follows
 
 ### Added
 
+- `dashboard.bar` gives the bottom bar its figures: the jobs that run and the payments that wait, each as many as the
+  list it opens has.
 - The approval of a contract's last payment can be taken back ("Onayı geri al"): the payment is worked out again, its
   measurements can be given back, and approved anew it has papers of its own. `payment.approve.reverse`; the counter
   `construction_payment.reopened` (schema step 3).
@@ -18,6 +20,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- A saved PDF or Excel file is named after the job, the paper and its number ("duvar-isleri-hakedis-raporu-1.pdf").
 - A contract's line needs its name and unit only: the program gives the next number and the last work group. The number
   is never that of another work of the main contract or of its subcontracts.
 - The measures of a measurement and of an estimate are kept as they are typed, like the lines; "Ölçüleri kaydet" and
