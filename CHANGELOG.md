@@ -24,6 +24,7 @@ All notable changes to this package are documented here. The format follows
   "Kaydet" are gone. A row without a quantity waits, says so, and is asked about before the page is left.
 - A new contract opens on its lines; the reason of a deduction or a refund is optional.
 - "Hakediş özeti" has the approved payments only: one that waits was in the totals.
+- Requires @handijitcom/domain-party ^1.26.0.
 
 ### Fixed
 
