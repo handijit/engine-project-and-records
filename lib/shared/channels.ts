@@ -47,6 +47,7 @@ const CONSTRUCTION_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "payment.refresh": "write",
     "payment.calculate": "write",
     "payment.approve": "write",
+    "payment.approve.reverse": "write",
     // Keeps what was printed, as every print does: a read-only program prints too.
     "payment.petitionPrinted": "read",
     "payment.subCompare": "read",

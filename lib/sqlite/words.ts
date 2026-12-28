@@ -33,4 +33,32 @@ const listWord = (
       .get(kind, wordKey(word)) as { name: string } | undefined
   )?.name ?? word;
 
-export { isTaken, listWord, wordKey };
+/** The group a line goes to when none is said. */
+const NO_GROUP = "Genel";
+
+/** The work group of a new line that says none: the last line's. */
+const lastGroup = (
+  { db }: Pick<DataContext, "db">,
+  table: string,
+  parent: string,
+  id: string
+): string =>
+  (
+    db
+      .prepare(
+        `SELECT group_name FROM ${table} WHERE ${parent} = ? AND deleted_at IS NULL
+          ORDER BY sort_order DESC, id DESC LIMIT 1`
+      )
+      .get(id) as { group_name: string } | undefined
+  )?.group_name ?? NO_GROUP;
+
+/** The number after the highest plain one of these. */
+const nextNumber = (codes: readonly { readonly code: string }[]): string =>
+  String(
+    Math.max(
+      0,
+      ...codes.map(({ code }) => (/^\d{1,9}$/u.test(code) ? Number(code) : 0))
+    ) + 1
+  );
+
+export { isTaken, lastGroup, listWord, nextNumber, wordKey };

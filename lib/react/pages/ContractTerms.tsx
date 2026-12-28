@@ -52,6 +52,10 @@ type Terms = {
   readonly schedule: readonly ScheduleMonth[];
   /** The shares of a lump sum's work groups, together (Ratio6). */
   readonly weight: number;
+  /** Why the contract cannot be removed; null when it can. */
+  readonly kept: string | null;
+  /** The lines more is made of than their quantity says, by their numbers. */
+  readonly over: readonly string[];
 };
 type DeductionRow = Readonly<Record<string, unknown>> & {
   readonly id: string;

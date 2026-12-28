@@ -13,6 +13,7 @@ import {
   constructionError,
   ESTIMATE,
   ESTIMATE_LINE,
+  ITEM,
   PRICE_LIST,
 } from "@handijitcom/engine-project-and-records";
 import type {
@@ -26,7 +27,7 @@ import { needOpen } from "../contract";
 import { linesFromEstimate } from "../contract-lines";
 import { registerEstimateOutputs } from "../outputs/estimate";
 import { CONSTRUCTION_TABLE } from "../schema";
-import { isTaken, listWord } from "../words";
+import { isTaken, lastGroup, listWord, nextNumber } from "../words";
 import type { ConstructionWorld } from "../world";
 
 const LINE_OWNER = "construction.estimate_line";
@@ -34,6 +35,10 @@ const LINE_OWNER = "construction.estimate_line";
 /** How many measures a line's quantity is made of; none: it was written by hand. */
 const MEASURES = `(SELECT COUNT(*) FROM construction_quantity_line q
   WHERE q.owner_type = '${LINE_OWNER}' AND q.owner_id = t.id AND q.deleted_at IS NULL)`;
+
+/** Whether a line's work is of the firm's own lists: its words and its price are the user's. */
+const IS_OWN = `EXISTS (SELECT 1 FROM construction_price_list o
+  WHERE o.id = i.price_list_id AND o.kind = 'private')`;
 
 const sheetOf = (
   { data: { db } }: Pick<ConstructionWorld, "data">,
@@ -43,11 +48,16 @@ const sheetOf = (
     .prepare(
       `SELECT t.id AS id, t.version AS version, t.group_name AS group_name, t.item_id AS item,
         i.code AS code, i.description AS description, i.unit AS unit,
-        t.qty AS qty, t.unit_price AS unit_price, t.amount AS amount, ${MEASURES} AS measure_count
+        t.qty AS qty, t.unit_price AS unit_price, t.amount AS amount, ${MEASURES} AS measure_count,
+        ${IS_OWN} AS is_own
         FROM construction_estimate_line t JOIN construction_item i ON i.id = t.item_id
         WHERE t.estimate_id = ? AND t.deleted_at IS NULL ORDER BY t.sort_order, t.id`
     )
-    .all(estimate) as SheetLine[];
+    .all(estimate)
+    .map((row) => ({
+      ...(row as SheetLine),
+      is_own: (row as { is_own: number }).is_own === 1,
+    }));
   const groups = new Map<string, number>();
   for (const { amount, group_name } of lines)
     groups.set(group_name, (groups.get(group_name) ?? 0) + amount);
@@ -219,12 +229,69 @@ const PRICED = `SELECT i.id AS id, i.code AS code, i.unit_price AS unit_price
   FROM construction_item i LEFT JOIN construction_price_list p ON p.id = i.price_list_id
   WHERE i.deleted_at IS NULL AND p.deleted_at IS NULL`;
 
+/** The list the works of no list are kept in, written straight into an estimate. */
+const OWN_LIST = "Kendi pozlarım";
+/** A record saved for the first time. */
+const NEW = { id: null, version: null };
+
+/** Keeps a work of no list as the firm's own, under its number or the next one. */
+const ownItem = (
+  world: ConstructionWorld,
+  values: Readonly<
+    Record<"description" | "unit", string> & {
+      code: string | null;
+      unit_price: number;
+    }
+  >
+): Priced => {
+  const {
+    clock,
+    data: { db },
+    record,
+  } = world;
+  const list =
+    (
+      db
+        .prepare(
+          `SELECT id FROM construction_price_list
+            WHERE kind = 'private' AND source = ? AND deleted_at IS NULL ORDER BY year DESC LIMIT 1`
+        )
+        .get(OWN_LIST) as { id: string } | undefined
+    )?.id ??
+    record(PRICE_LIST.id).save(
+      {
+        ...NEW,
+        values: {
+          source: OWN_LIST,
+          year: Number(clock.today().slice(0, 4)),
+          kind: "private",
+        },
+      },
+      null
+    );
+  const code =
+    values.code ??
+    nextNumber(
+      db
+        .prepare("SELECT code FROM construction_item WHERE deleted_at IS NULL")
+        .all() as { code: string }[]
+    );
+  const id = record(ITEM.id).save(
+    {
+      ...NEW,
+      values: { ...values, code, price_list: list, kind: "item" },
+    },
+    null
+  );
+  return { id, code, unit_price: values.unit_price };
+};
+
 /** An item by its number: the estimate's list first, then the new prices and the firm's own lists. */
 const itemByCode = (
   { data: { db } }: ConstructionWorld,
   code: string,
   priceList: string | null
-): Priced => {
+): Priced | undefined => {
   const found = db
     .prepare(
       `${PRICED} AND i.code_key = ? AND (? IS NULL OR i.price_list_id = ?
@@ -232,26 +299,51 @@ const itemByCode = (
         ORDER BY i.price_list_id IS ? DESC, i.price_list_id IS NULL DESC, p.year DESC`
     )
     .all(uniqueKey(code), priceList, priceList, priceList) as Priced[];
-  const [first] = found;
-  if (first === undefined)
-    throw constructionError(
-      "INVALID",
-      priceList === null
-        ? "Bu poz no hiçbir listede yok."
-        : "Bu poz no keşfin fiyat listesinde yok.",
-      "code"
-    );
   if (priceList === null && found.length > 1)
     throw constructionError(
       "INVALID",
       "Bu poz no birden çok listede var; önce keşfin fiyat listesini seçin.",
       "code"
     );
-  return first;
+  return found[0];
 };
 
 const lineRecord = (world: ConstructionWorld): RecordService => {
   const { data } = world;
+  /** The line's own work, with what is written of it now when it is the firm's own. */
+  const kept = (
+    value: (field: string) => unknown,
+    previous: RecordServiceRow
+  ): Priced => {
+    const id = previous["item"] as string;
+    const unit_price = value("unit_price") as number;
+    if (
+      (["description", "unit", "unit_price"] as const).some(
+        (field) => value(field) !== previous[field]
+      )
+    ) {
+      const items = world.record(ITEM.id);
+      const row = items.get(id) as RecordServiceRow;
+      if (row["source"] !== "private")
+        throw constructionError(
+          "WRONG_STATUS",
+          "Listeden gelen pozun tanımı, birimi ve fiyatı burada değişmez; kendi işiniz için yeni satır yazın."
+        );
+      items.save(
+        {
+          id,
+          version: row.version,
+          values: {
+            description: value("description") as string,
+            unit: value("unit") as string,
+            unit_price,
+          },
+        },
+        row
+      );
+    }
+    return { id, code: previous["code"] as string, unit_price };
+  };
   const itemOf = (
     value: (field: string) => unknown,
     previous: RecordServiceRow | null,
@@ -260,14 +352,34 @@ const lineRecord = (world: ConstructionWorld): RecordService => {
     const item = value("item") as string | null;
     const code = value("code") as string | null;
     if (previous !== null && code === previous["code"]) {
-      if (item === previous["item"])
-        return {
-          id: item as string,
-          code: code as string,
-          unit_price: previous["unit_price"] as number,
-        };
-    } else if (code !== null && (previous !== null || item === null))
-      return itemByCode(world, code, priceList);
+      if (item === previous["item"]) return kept(value, previous);
+    } else if (previous !== null || item === null) {
+      const found =
+        code === null ? undefined : itemByCode(world, code, priceList);
+      if (found !== undefined) return found;
+      const description = value("description") as string | null;
+      if (previous !== null || description === null)
+        throw constructionError(
+          "INVALID",
+          code === null
+            ? "Poz no ya da tanım yazın."
+            : `${
+                priceList === null
+                  ? "Bu poz no hiçbir listede yok"
+                  : "Bu poz no keşfin fiyat listesinde yok"
+              }${previous === null ? "; kendi işinizse tanımını da yazın." : "."}`,
+          "code"
+        );
+      const unit = value("unit") as string | null;
+      if (unit === null)
+        throw constructionError("INVALID", "Birimi yazın.", "unit");
+      return ownItem(world, {
+        code,
+        description,
+        unit,
+        unit_price: (value("unit_price") as number | null) ?? 0,
+      });
+    }
     const found = data.db.prepare(`${PRICED} AND i.id = ?`).get(item) as
       Priced | undefined;
     if (found === undefined)
@@ -279,7 +391,8 @@ const lineRecord = (world: ConstructionWorld): RecordService => {
     select: `t.estimate_id AS estimate, t.group_name AS group_name, t.item_id AS item,
       i.code AS code, i.description AS description, i.unit AS unit, t.qty AS qty,
       t.unit_price AS unit_price, t.amount AS amount, ${MEASURES} AS measure_count,
-      t.sort_order AS sort_order`,
+      ${IS_OWN} AS is_own, t.sort_order AS sort_order`,
+    booleans: ["is_own"],
     joins: `JOIN construction_item i ON i.id = t.item_id
       JOIN construction_estimate e ON e.id = t.estimate_id AND e.deleted_at IS NULL`,
     search: "i.search",
@@ -302,7 +415,13 @@ const lineRecord = (world: ConstructionWorld): RecordService => {
       const group_name = listWord(
         data,
         "work_group",
-        value("group_name") as string
+        (value("group_name") as string | null) ??
+          lastGroup(
+            data,
+            "construction_estimate_line",
+            "estimate_id",
+            estimate.id
+          )
       );
       if (
         isTaken(

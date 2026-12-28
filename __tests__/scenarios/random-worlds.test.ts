@@ -268,6 +268,20 @@ const STEPS: Readonly<Record<string, Step>> = {
           isDeductionsConfirmed: true,
         });
   },
+  // Pressed by mistake: only the last one of a contract comes back.
+  unapprove: (world, draws) => {
+    const row = pick(
+      all<Row>(
+        world,
+        "SELECT id FROM construction_payment WHERE status = 'approved' AND deleted_at IS NULL"
+      ),
+      at(draws, 0)
+    );
+    if (row === undefined || at(draws, 1) < 0.5) return "none";
+    const answer = ask(world, "payment.approve.reverse", { id: row.id });
+    if (answer === "ok") world.closed.delete(row.id);
+    return answer;
+  },
   drop: (world, draws) => {
     const row = pick(openOf(world), at(draws, 0));
     return row === undefined || at(draws, 1) < 0.6
@@ -604,7 +618,7 @@ describe("S13: random worlds keep section 3.4's promises", () => {
         ],
         run: (steps) =>
           run(steps, (line) => {
-            if (/approve/.test(line)) answers.push(line);
+            if (/\bapprove\b/.test(line)) answers.push(line);
           }),
       });
     expect(answers.filter((line) => /ok/.test(line)).length).toBeGreaterThan(5);

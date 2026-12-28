@@ -4,6 +4,38 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The approval of a contract's last payment can be taken back ("Onayı geri al"): the payment is worked out again, its
+  measurements can be given back, and approved anew it has papers of its own. `payment.approve.reverse`; the counter
+  `construction_payment.reopened` (schema step 3).
+- An estimate takes a work of the user's own, written with its name, unit and price: it is kept in the private list
+  "Kendi pozlarım" for the next one.
+- A measurement takes its quantity written straight, without measures.
+- A help page says what "ataşman", "yeşil defter", "ihtirazi kayıt", "tahakkuk", "mahsup" and "İKN" are.
+
+### Changed
+
+- A contract's line needs its name and unit only: the program gives the next number and the last work group. The number
+  is never that of another work of the main contract or of its subcontracts.
+- The measures of a measurement and of an estimate are kept as they are typed, like the lines; "Ölçüleri kaydet" and
+  "Kaydet" are gone. A row without a quantity waits, says so, and is asked about before the page is left.
+- A new contract opens on its lines; the reason of a deduction or a refund is optional.
+- "Hakediş özeti" has the approved payments only: one that waits was in the totals.
+
+### Fixed
+
+- A row of a contract or an estimate that lacks something is not dropped in silence: the sheet says what it lacks, its
+  empty cells are marked and leaving the page asks.
+- "1,500" in a unit price is 1.500, as everywhere else.
+- "Yeni hakediş" proposes a day it takes, and a refused day says which ones are allowed.
+- The approval lists what the summary only warned of (more work than the contract has, a payment below zero), and work
+  taken off is told apart from deductions that are too large.
+- The lines whose work is more than the quantity written say so on the contract; a count of 0 is refused; removing a
+  contract that is in use says why before it asks.
+
 ## [1.1.8] - 2026-12-28
 
 ### Fixed

@@ -35,6 +35,12 @@ const parseScaled = (text: string, scale: number): CellParse => {
 /** A `Qty4` read back. */
 const parseCell = (text: string): CellParse => parseScaled(text, SCALE);
 
+/** A price read back: money's comma before three digits groups thousands, "1,500" is 1.500. */
+const parsePriceCell = (text: string): CellParse => {
+  const isGrouped = /^[1-9]\d{0,2}(?:,\d{3})+$/u.test(text.trim());
+  return parseCell(isGrouped ? text.replaceAll(",", "") : text);
+};
+
 /** A spreadsheet's own cell, a number or a text, as a whole number of a scale; null when it is none. */
 const fileNumber = (cell: unknown, scale: number): number | null => {
   const read = parseScaled(
@@ -82,6 +88,7 @@ export {
   cellText,
   fileNumber,
   parseCell,
+  parsePriceCell,
   parseScaled,
   parseText,
   scaledText,

@@ -1,6 +1,7 @@
 import { sayError, useEngine } from "@handijitcom/app-kit/program-react";
 import type { GridColumn } from "@handijitcom/app-kit/react";
 import {
+  LeaveQuestion,
   TableCard,
   useNavigation,
   WriteButton,
@@ -17,7 +18,7 @@ import type { ReactElement } from "react";
 
 import { moneyText, priceText, qtyText } from "../kit";
 import { groupColumn, useGroupNames } from "../parts/groups";
-import { cellText, parseCell, Sheet } from "../parts/sheet";
+import { cellText, parseCell, parsePriceCell, Sheet } from "../parts/sheet";
 import { useSheetRows } from "../parts/sheet-rows";
 import type { SheetRow } from "../parts/sheet-rows";
 import { RemoveButton } from "../parts/small-list";
@@ -34,7 +35,7 @@ const numberCell = (
   key: "contract_qty" | "unit_price" | "weight"
 ): NonNullable<GridColumn<Row>["edit"]> => ({
   text: (row) => (row[key] === 0 ? "" : cellText(row[key])),
-  parse: parseCell,
+  parse: key === "unit_price" ? parsePriceCell : parseCell,
 });
 const wordCell = (
   key: "code" | "description" | "unit",
@@ -64,7 +65,23 @@ const ContractSheet = ({
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
   const isShared = contract.kind === "lump_sum";
-  const { add, drop, isWaiting, rows, save } = useSheetRows<ContractLine>({
+  // A number may be a list's, which says the rest; the number and the group are given when empty.
+  const missing = ({
+    code,
+    description,
+    unit,
+  }: Pick<Row, "code" | "description" | "unit">) =>
+    code !== ""
+      ? []
+      : [
+          ...(description === ""
+            ? [{ column: "description", name: "tanımını" }]
+            : []),
+          ...(unit === "" && !isShared
+            ? [{ column: "unit", name: "birimini" }]
+            : []),
+        ];
+  const { add, drop, errors, lacks, rows, save } = useSheetRows<ContractLine>({
     lines,
     blank: (last) => ({
       version: 0,
@@ -92,13 +109,12 @@ const ContractSheet = ({
           version,
           ...patch,
         });
-      // A new line is kept once it has its group, its number and, unlisted, its description.
-      if (next.group_name === "" || next.code === "") return null;
+      if (missing(next).length > 0) return null;
       const word = (text: string): string | null => (text === "" ? null : text);
       return call<ContractLine>("contract.line:save", {
         contract: contract.id,
-        group_name: next.group_name,
-        code: next.code,
+        group_name: word(next.group_name),
+        code: word(next.code),
         description: word(next.description),
         unit: word(next.unit),
         contract_qty: next.contract_qty,
@@ -108,6 +124,7 @@ const ContractSheet = ({
       });
     },
     onKept: onChanged,
+    missing,
   });
   const groups = useGroupNames(rows);
   const columns: readonly GridColumn<Row>[] = [
@@ -129,7 +146,7 @@ const ContractSheet = ({
     {
       key: "unit",
       label: "Birim",
-      width: "56px",
+      width: "minmax(80px, 0.6fr)",
       render: (row) => row.unit,
       edit: wordCell("unit", "Birimi yazın."),
     },
@@ -233,11 +250,13 @@ const ContractSheet = ({
   );
   return (
     <TableCard>
+      <LeaveQuestion isDirty={lacks !== null} />
       <Sheet<Row>
         label="Sözleşme kalemleri"
         columns={columns}
         rows={rows}
         rowKey={({ key }) => key}
+        errors={errors}
         isReadOnly={isReadOnly}
         onChange={save}
         onAddRow={add}
@@ -273,15 +292,15 @@ const ContractSheet = ({
             type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
-            disabled={isWaiting}
             onClick={add}
           >
             Satır ekle
           </WriteButton>
           {importing}
           <span className="construction-note">
-            Enter alt satıra, Tab sağa geçer; Ctrl+D üstteki hücreyi kopyalar.
-            Değişiklikler hemen kaydedilir.
+            {lacks === null
+              ? "Enter alt satıra, Tab sağa geçer; Ctrl+D üstteki hücreyi kopyalar. Değişiklikler hemen kaydedilir."
+              : `Yeni satır daha kaydedilmedi; ${lacks} yazınca kaydedilir.`}
           </span>
         </span>
       )}

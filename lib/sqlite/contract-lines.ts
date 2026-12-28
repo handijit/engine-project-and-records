@@ -16,7 +16,7 @@ import type {
 import { needContract, needOpen } from "./contract";
 import type { Contract } from "./contract";
 import { CONSTRUCTION_TABLE } from "./schema";
-import { isTaken, listWord } from "./words";
+import { isTaken, lastGroup, listWord, nextNumber } from "./words";
 import type { ConstructionWorld } from "./world";
 
 type ContractLineRow = Omit<ContractLine, "is_addition"> & {
@@ -90,6 +90,24 @@ const nextOrder = (
       .get(contract) as { next: number }
   ).next;
 
+/**
+ * The number a line without one gets. A subcontract's line is its main contract's of the same
+ * number, so the number is new to both.
+ */
+const nextCode = (
+  { data: { db } }: ConstructionWorld,
+  { id, parent }: Pick<Contract, "id" | "parent">
+): string =>
+  nextNumber(
+    db
+      .prepare(
+        `SELECT l.code AS code FROM construction_contract_line l
+          JOIN construction_contract k ON k.id = l.contract_id AND k.deleted_at IS NULL
+          WHERE (k.id IN (?1, ?2) OR k.parent_contract_id = ?1) AND l.deleted_at IS NULL`
+      )
+      .all(id, parent) as { code: string }[]
+  );
+
 /** Whether an approved payment has the line: from then on its price and its share stay. */
 const isLinePaid = (
   { data: { db } }: ConstructionWorld,
@@ -138,12 +156,19 @@ const contractLineRecord = (world: ConstructionWorld): RecordService => {
           "Kalem başka bir sözleşmeye taşınamaz.",
           "contract"
         );
-      const code = value("code") as string;
+      const code =
+        (value("code") as string | null) ?? nextCode(world, contract);
       const code_key = uniqueKey(code);
       const group_name = listWord(
         data,
         "work_group",
-        value("group_name") as string
+        (value("group_name") as string | null) ??
+          lastGroup(
+            data,
+            "construction_contract_line",
+            "contract_id",
+            contract.id
+          )
       );
       const is_addition = value("is_addition") === true;
       if (

@@ -5,7 +5,7 @@ import type { PaymentSheet } from "@handijitcom/engine-project-and-records";
 
 import { four, openSite } from "../support/construction";
 import type { Row, Site, Values } from "../support/construction";
-import { click, fill, openProgram } from "../support/screen";
+import { click, fill, more, openProgram } from "../support/screen";
 
 const lira = (value: number): number => Math.round(value * 100);
 const six = (value: number): number => Math.round(value * 1_000_000);
@@ -80,7 +80,7 @@ const APPROVE = "Onayla ve yazdır";
 const approve = async (): Promise<void> => {
   await click(APPROVE);
   const asked = await inDialog();
-  asked.getByText(/onayı geri alınamaz/);
+  asked.getByText(/yanlışsa sonraki hakedişi açmadan “Onayı geri al” deyin/);
   fireEvent.click(asked.getByRole("button", { name: APPROVE }));
   await screen.findByText("Hakediş onaylandı.");
   fireEvent.click(
@@ -132,6 +132,15 @@ it("makes the month's payment: indices, the rates asked once, approval, report",
   });
   await openTab("Yapılan işler");
   await screen.findByText("Tuğla duvar");
+  // Approved by mistake: it is worked on again.
+  await more("Onayı geri al");
+  await click("Vazgeç");
+  await more("Onayı geri al");
+  const asked = await inDialog();
+  fireEvent.click(asked.getByRole("button", { name: "Onayı geri al" }));
+  await screen.findByText(/^Onay geri alındı/);
+  await screen.findByRole("button", { name: APPROVE });
+  expect(sheetOf(site).payment.status).toBe("calculated");
 });
 
 it("adds a deduction and gives one back, each kept at once", async () => {
@@ -169,14 +178,7 @@ it("adds a deduction and gives one back, each kept at once", async () => {
   await write(/Nedeni/, "Şantiye elektriği");
   await click("Ekle");
   await screen.findByText("Elektrik gideri");
-  await fill(/^Nedeni.*Şantiye elektriği/, "Nedeni", "");
-  await screen.findByText("Nedenini yazın.");
-  fireEvent.change(screen.getByRole("textbox", { name: "Nedeni" }), {
-    target: { value: "Ekim elektriği" },
-  });
-  fireEvent.keyDown(screen.getByRole("textbox", { name: "Nedeni" }), {
-    key: "Enter",
-  });
+  await fill(/^Nedeni.*Şantiye elektriği/, "Nedeni", "Ekim elektriği");
   await screen.findByRole("button", { name: /^Nedeni.*Ekim elektriği/ });
   await click("Kesileni iade et");
   const refund = await inDialog();

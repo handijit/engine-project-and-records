@@ -12,6 +12,7 @@ import {
   ENGINE,
   CONSTRUCTION_SCHEMA_V1_SQL,
   CONSTRUCTION_SCHEMA_V2_SQL,
+  CONSTRUCTION_SCHEMA_V3_SQL,
   CONSTRUCTION_TABLES,
 } from "./schema";
 
@@ -28,7 +29,11 @@ const CONSTRUCTION_MODULE: EngineModule = defineEngineModule({
   name: ENGINE.name,
   layer: "engine",
   tables: CONSTRUCTION_TABLES,
-  steps: [CONSTRUCTION_SCHEMA_V1_SQL, CONSTRUCTION_SCHEMA_V2_SQL],
+  steps: [
+    CONSTRUCTION_SCHEMA_V1_SQL,
+    CONSTRUCTION_SCHEMA_V2_SQL,
+    CONSTRUCTION_SCHEMA_V3_SQL,
+  ],
 });
 
 /** The migration chain (engine document section 3.3): it only ever grows. */

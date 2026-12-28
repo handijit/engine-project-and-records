@@ -233,6 +233,8 @@ type PaymentRow = PaymentTotals & {
   readonly period_end: string;
   readonly status: PaymentState;
   readonly approved_at: string | null;
+  /** How many times its approval was taken back. */
+  readonly reopened: number;
 };
 
 /** A line of the works done, with its quantities (`Qty4`, a lump sum's percents) and amounts. */

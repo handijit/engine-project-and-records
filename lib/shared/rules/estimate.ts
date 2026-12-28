@@ -33,6 +33,8 @@ type SheetLine = ComparedLine & {
   readonly group_name: string;
   readonly item: string;
   readonly measure_count: number;
+  /** The work is of the firm's own list, not of an official one. */
+  readonly is_own: boolean;
 };
 /** An estimate's lines in their order, and what each work group comes to. */
 type EstimateSheet = {

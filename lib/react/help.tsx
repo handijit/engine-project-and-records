@@ -5,6 +5,30 @@ import type { Route } from "./routes";
 /** The help panel's articles (TASARIM section 11): one per main task, the open screen's first. */
 const HELP: readonly HelpArticle<Route>[] = [
   {
+    id: "words",
+    title: "Hakediş sözcükleri ne demek",
+    summary: "Ataşman, yeşil defter, tahakkuk, mahsup, ihtirazi kayıt, İKN.",
+    body: (
+      <>
+        <p>
+          <strong>Ataşman:</strong> yapılan işin ölçülerinin yazıldığı kâğıt.{" "}
+          <strong>Yeşil defter:</strong> onaylı ataşmanların kalem kalem
+          toplamı. <strong>Hakediş:</strong> bir dönemde yapılan işin karşılığı.
+        </p>
+        <p>
+          <strong>Tahakkuk:</strong> hakedişin KDV’li tutarı, kesintiler
+          düşülmeden. <strong>Mahsup:</strong> önceden alınan avansın hakedişten
+          düşülmesi. <strong>İhtirazi kayıt:</strong> hakedişi itiraz hakkını
+          saklayarak imzalamak. <strong>İKN:</strong> kamu ihalesinin kayıt
+          numarası.
+        </p>
+      </>
+    ),
+    keywords: ["terim", "sözlük", "ataşman", "tahakkuk", "mahsup", "ikn"],
+    screens: ["contracts", "measurements", "payments"],
+    route: { view: "contracts" },
+  },
+  {
     id: "price-list",
     title: "Birim fiyat listesini içe almak",
     summary: "Poz ve fiyatlar > Fiyat listeleri: listeyi ekle, dosyayı seç.",
@@ -159,12 +183,13 @@ const HELP: readonly HelpArticle<Route>[] = [
   {
     id: "correction",
     title: "Hakedişe girmiş bir ölçüyü düzeltmek",
-    summary: "Yeni ataşman açın, fazlasını düşüm satırıyla yazın.",
+    summary: "Onayı geri alın ya da fazlasını yeni ataşmanda düşüm yazın.",
     body: (
       <p>
-        Hakedişe girmiş ataşman değişmez. Aynı kaleme yeni bir ataşman girin ve
-        fazla ölçülen kısmı düşüm satırı olarak yazın; sonraki hakedişte kalemin
-        toplamı düzelir.
+        Hakediş sonuncuysa onayını geri alın, ataşmanı iade edip düzeltin.
+        Sonrasında hakediş açıldıysa ataşman değişmez: aynı kaleme yeni bir
+        ataşman girin ve fazla ölçülen kısmı düşüm satırı olarak yazın; sonraki
+        hakedişte kalemin toplamı düzelir.
       </p>
     ),
     keywords: ["düzeltme", "eksi", "fazla ölçü"],
@@ -207,7 +232,8 @@ const HELP: readonly HelpArticle<Route>[] = [
         <p>
           Kontrol listesinde “Düzeltin” yazan satır varken hakediş onaylanmaz;
           “Uyarı” yazanlara bakıp devam edebilirsiniz. Onaylanan hakediş
-          değiştirilemez, onayı geri alınamaz.
+          değişmez. Yanlışsa sonraki hakedişi açmadan Diğer işlemler’den “Onayı
+          geri al” deyin, düzeltip yeniden onaylayın.
         </p>
       </>
     ),

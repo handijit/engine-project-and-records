@@ -114,7 +114,8 @@ describe("an estimate", () => {
       site.changeProblem("estimate.line", wall, { estimate: other.id })
     ).toMatchObject({ code: "INVALID" });
     expect(refused(site, other, { code: "YOK" })).toMatchObject({
-      message: "Bu poz no hiçbir listede yok.",
+      message:
+        "Bu poz no hiçbir listede yok; kendi işinizse tanımını da yazın.",
     });
     expect(line(site, other, { code: "D.1" })).toMatchObject({
       item: site.wall.id,

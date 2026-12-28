@@ -168,7 +168,12 @@ const registerPaymentOutputs = (
       const { contract_role, no } = needPayment(world, id);
       return `${paymentPaperName(code, contract_role)} ${String(no)}`;
     },
-    frozen: (id: string) => needPayment(world, id).status === "approved",
+    // Approved again after its approval was taken back, it is another paper: the first one is kept.
+    frozen: (id: string): boolean | string => {
+      const { reopened, status } = needPayment(world, id);
+      if (status !== "approved") return false;
+      return reopened === 0 || String(reopened);
+    },
   };
   for (const [code, layouts] of [
     ["payment-report", { A4: PAYMENT_REPORT }],

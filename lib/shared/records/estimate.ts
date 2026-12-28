@@ -96,8 +96,8 @@ const ESTIMATE_LINE = defineRecord({
     group_name: {
       kind: "text",
       label: "İş grubu",
-      required: true,
       maxLength: 120,
+      help: "Boşsa son pozun iş grubu yazılır.",
     },
     item: {
       kind: "ref",
@@ -107,14 +107,19 @@ const ESTIMATE_LINE = defineRecord({
       table: "construction_item",
     },
     code: { kind: "text", label: "Poz no", maxLength: 40 },
-    description: { kind: "text", label: "Tanım", readOnly: true },
-    unit: { kind: "text", label: "Birim", readOnly: true },
+    description: {
+      kind: "text",
+      label: "Tanım",
+      maxLength: 1000,
+      help: "Hiçbir listede olmayan iş, tanımıyla yazılınca kendi pozunuz olur.",
+    },
+    unit: { kind: "text", label: "Birim", maxLength: 20 },
     qty: { kind: "number", label: "Miktar", scale: "qty4", min: 0 },
     unit_price: {
       kind: "number",
       label: "Birim fiyat (KDV hariç)",
       scale: "price4",
-      readOnly: true,
+      min: 0,
     },
     amount: {
       kind: "number",
@@ -127,6 +132,7 @@ const ESTIMATE_LINE = defineRecord({
       label: "Metraj satırı",
       readOnly: true,
     },
+    is_own: { kind: "boolean", label: "Kendi pozunuz", readOnly: true },
   },
   title: "code",
   list: {

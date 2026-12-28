@@ -110,7 +110,7 @@ const PaymentPage = ({
   const [round, setRound] = useState(0);
   const isReadOnly = useReadOnly() !== null;
   const [dialog, setDialog] = useState<
-    "approve" | "edit" | "indices" | "remove" | null
+    "approve" | "edit" | "indices" | "remove" | "unapprove" | null
   >(null);
   const load = useLoad(async () => {
     const shown = await call<PaymentSheet>("payment.sheet", { id });
@@ -148,6 +148,10 @@ const PaymentPage = ({
     ({ level }) => level === "error"
   );
   const unconfirmed = sheet?.unconfirmed ?? [];
+  /** What the approval asks to look at; the rates have their own question. */
+  const warnings = (sheet?.checks ?? []).filter(
+    ({ code, level }) => level === "warning" && code !== "deductions"
+  );
   const change: ChangePayment | null = isOpen
     ? async (said) => {
         const next = await call<PaymentSheet>("payment.calculate", {
@@ -173,6 +177,13 @@ const PaymentPage = ({
       setDialog(null);
       toast.success("Hakediş onaylandı.");
       void report();
+    });
+  const takeBack = (): Promise<void> =>
+    act(async () => {
+      await call("payment.approve.reverse", { id });
+      setDialog(null);
+      toast.success("Onay geri alındı; hakedişi düzeltip yeniden onaylayın.");
+      reload();
     });
   const remove = (): Promise<void> =>
     act(async () => {
@@ -295,6 +306,18 @@ const PaymentPage = ({
                       tab: "payments",
                     }),
                 },
+                ...(payment.status === "approved" &&
+                !payment.is_opening &&
+                isContractOpen
+                  ? [
+                      {
+                        id: "unapprove",
+                        label: "Onayı geri al",
+                        isWrite: true,
+                        onSelect: () => setDialog("unapprove"),
+                      },
+                    ]
+                  : []),
                 ...(isOpen
                   ? [
                       {
@@ -433,7 +456,7 @@ const PaymentPage = ({
         <ConfirmDialog
           isOpen
           title={`${String(sheet.payment.no)}. hakediş onaylansın mı?`}
-          description={`Ödenecek ${moneyText(sheet.totals.payable)}. Onaylanan hakediş değiştirilemez, onayı geri alınamaz. ${
+          description={`Ödenecek ${moneyText(sheet.totals.payable)}. Onaylanan hakediş değişmez; yanlışsa sonraki hakedişi açmadan “Onayı geri al” deyin. ${
             payment?.is_objected === true
               ? "Rapora ihtirazi kayıt cümlesi girer."
               : "İtirazınız varsa önce İtirazlar sekmesinde yazın; ihtirazi kayıt cümlesi onaydan sonra rapora girmez."
@@ -442,6 +465,15 @@ const PaymentPage = ({
           onClose={() => setDialog(null)}
           onConfirm={approve}
         >
+          {warnings.length > 0 && (
+            <Alert tone="warning" title="Onaylamadan bakın">
+              <ul>
+                {warnings.map(({ code, text }) => (
+                  <li key={`${code}-${text}`}>{text}</li>
+                ))}
+              </ul>
+            </Alert>
+          )}
           {unconfirmed.length > 0 && (
             <Alert
               tone="warning"
@@ -453,6 +485,16 @@ const PaymentPage = ({
             </Alert>
           )}
         </ConfirmDialog>
+      )}
+      {dialog === "unapprove" && payment !== undefined && (
+        <ConfirmDialog
+          isOpen
+          title={`${String(payment.no)}. hakedişin onayı geri alınsın mı?`}
+          description="Hakediş yeniden hesaplanır ve düzeltilebilir; içindeki ataşmanlar iade edilebilir. Karşı tarafa verdiğiniz basılı rapor varsa yenisini verin."
+          confirmLabel="Onayı geri al"
+          onClose={() => setDialog(null)}
+          onConfirm={takeBack}
+        />
       )}
       {dialog === "remove" && payment !== undefined && (
         <ConfirmDialog

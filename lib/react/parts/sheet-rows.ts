@@ -9,8 +9,10 @@ type SheetRow<Line extends { readonly id: string }> = Omit<Line, "id"> & {
 
 type SheetRows<Line extends { readonly id: string }> = {
   readonly rows: readonly SheetRow<Line>[];
-  /** A new row is not kept yet; another one waits for it. */
-  readonly isWaiting: boolean;
+  /** What a new row that something is written in lacks: "birimini"; null once it is kept. */
+  readonly lacks: string | null;
+  /** The cells to fill before another row is added, once one was asked for. */
+  readonly errors: Readonly<Record<string, string>>;
   readonly add: () => void;
   /** Takes away a row that was never kept. */
   readonly drop: (row: SheetRow<Line>) => void;
@@ -25,6 +27,7 @@ const useSheetRows = <Line extends { readonly id: string }>({
   blank,
   keep,
   onKept,
+  missing,
 }: {
   readonly lines: readonly Line[];
   /** A new row, after the last one. */
@@ -36,6 +39,10 @@ const useSheetRows = <Line extends { readonly id: string }>({
   ) => Promise<Partial<Line>> | null;
   /** A row was kept: the totals beside the sheet are read again. */
   readonly onKept: () => void;
+  /** The cells a new row cannot be kept without, each with how it is named: "birimi". */
+  readonly missing: (
+    row: SheetRow<Line>
+  ) => readonly { readonly column: string; readonly name: string }[];
 }): SheetRows<Line> => {
   const [rows, setRows] = useState<readonly SheetRow<Line>[]>(() =>
     lines.map((line) => ({ ...line, key: line.id }))
@@ -43,6 +50,8 @@ const useSheetRows = <Line extends { readonly id: string }>({
   // The rows as last answered: a cell typed while the one before is being kept waits for its
   // version, and for the id of a new row.
   const latest = useRef(rows);
+  /** The new rows something was written in. */
+  const [typed, setTyped] = useState<ReadonlySet<string>>(new Set());
   const saving = useRef<Promise<void>>(Promise.resolve());
   const change = (
     next: (all: readonly SheetRow<Line>[]) => readonly SheetRow<Line>[]
@@ -54,12 +63,32 @@ const useSheetRows = <Line extends { readonly id: string }>({
     change((all) =>
       all.map((row) => (row.key === key ? { ...row, ...patch } : row))
     );
-  const isWaiting = rows.some(({ id }) => id === null);
+  const [isAsked, setAsked] = useState(false);
+  const waiting = rows.find(({ id }) => id === null);
+  const wanted = waiting === undefined ? [] : missing(waiting);
+  const isTyped = waiting !== undefined && typed.has(waiting.key);
   return {
     rows,
-    isWaiting,
+    lacks: !isTyped
+      ? null
+      : wanted.length === 0
+        ? "eksiğini"
+        : wanted.map(({ name }) => name).join(" ve "),
+    errors:
+      isAsked && waiting !== undefined
+        ? Object.fromEntries(
+            wanted.map(({ column, name }) => [
+              `${waiting.key}:${column}`,
+              `Önce bu satırın ${name} yazın.`,
+            ])
+          )
+        : {},
     add: () => {
-      if (isWaiting) return;
+      if (waiting !== undefined) {
+        setAsked(true);
+        return;
+      }
+      setAsked(false);
       change((all) => [
         ...all,
         {
@@ -83,7 +112,10 @@ const useSheetRows = <Line extends { readonly id: string }>({
         for (const [key, patch] of patches) {
           const row = latest.current.find((each) => each.key === key);
           if (row === undefined) continue;
-          if (row.id === null) put(key, patch);
+          if (row.id === null) {
+            put(key, patch);
+            setTyped((all) => new Set([...all, key]));
+          }
           const kept = keep(row, patch);
           if (kept === null) continue;
           put(key, (await kept) as Partial<SheetRow<Line>>);

@@ -52,6 +52,21 @@ const newRow = (rows: readonly TakeOffRow[]): TakeOffRow => ({
   ...EMPTY,
   key: Math.max(-1, ...rows.map(({ key }) => key)) + 1,
 });
+/** The count says how many times: none of it is no measure. */
+const parseCount = (text: string): ReturnType<typeof parseCell> => {
+  const read = parseCell(text);
+  return "value" in read && read.value === 0
+    ? { error: "Adet 0 olmaz; saymayacaksanız boş bırakın ya da satırı silin." }
+    : read;
+};
+/** What a line comes to, written straight: as many of one, in place of its measures. */
+const straight = (qty: number | null): Partial<TakeOffLine> => ({
+  count: qty,
+  length: null,
+  width: null,
+  height: null,
+  formula: "",
+});
 const isBlank = (row: TakeOffRow): boolean =>
   Object.entries(EMPTY).every(
     ([name, empty]) => row[name as keyof TakeOffLine] === empty
@@ -64,6 +79,9 @@ const qtyOf = (row: TakeOffRow): number => {
   const result = measuredQty(row);
   return "qty" in result ? result.qty : 0;
 };
+/** Whether a row says something and no quantity yet: kept so, it would count as nothing. */
+const unfinishedOf = (rows: readonly TakeOffRow[]): boolean =>
+  rows.some((row) => !isBlank(row) && qtyOf(row) === 0);
 /** What each line is wrong about, by its cell. */
 const errorsOf = (
   rows: readonly TakeOffRow[]
@@ -121,7 +139,10 @@ const TakeOffSheet = ({
       width: "minmax(72px, 0.7fr)",
       align: "end" as const,
       render: (row: TakeOffRow) => qtyText(row[key]),
-      edit: { text: (row: TakeOffRow) => cellText(row[key]), parse: parseCell },
+      edit: {
+        text: (row: TakeOffRow) => cellText(row[key]),
+        parse: key === "count" ? parseCount : parseCell,
+      },
     })),
     {
       key: "formula",
@@ -160,6 +181,10 @@ const TakeOffSheet = ({
         isBlank(row)
           ? ""
           : `${row.is_deduction ? "−" : ""}${qtyText(qtyOf(row))}`,
+      edit: {
+        text: (row) => (isBlank(row) ? "" : cellText(qtyOf(row))),
+        parse: parseCount,
+      },
       total: qtyText(totalOf(rows)),
     },
   ];
@@ -177,7 +202,9 @@ const TakeOffSheet = ({
           for (const { columnKey, row, value } of changes)
             patches.set(row.key, {
               ...patches.get(row.key),
-              [columnKey]: value,
+              ...(columnKey === "qty"
+                ? straight(value as number | null)
+                : { [columnKey]: value }),
             });
           onChange((all) =>
             all.map((row) => ({ ...row, ...patches.get(row.key) }))
@@ -215,8 +242,8 @@ const TakeOffSheet = ({
           </WriteButton>
           <span className="construction-note">
             Enter alt satıra, Tab sağa geçer; Ctrl+D üstteki hücreyi kopyalar,
-            Ctrl+Backspace satırı siler. Formülde ADET, BOY, EN, YÜKSEKLİK
-            yazabilirsiniz.
+            Ctrl+Backspace satırı siler. Ölçü yoksa miktarı doğrudan yazın;
+            formülde ADET, BOY, EN, YÜKSEKLİK yazabilirsiniz.
           </span>
         </span>
       )}
@@ -225,4 +252,12 @@ const TakeOffSheet = ({
 };
 
 export type { TakeOffLine, TakeOffRow };
-export { errorsOf, linesOf, newRow, rowsOf, TakeOffSheet, totalOf };
+export {
+  errorsOf,
+  linesOf,
+  newRow,
+  rowsOf,
+  TakeOffSheet,
+  totalOf,
+  unfinishedOf,
+};

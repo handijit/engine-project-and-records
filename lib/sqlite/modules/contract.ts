@@ -25,6 +25,7 @@ import {
   DEDUCTION_TEMPLATES,
   deductionsFor,
   fieldErrors,
+  isShared,
   monthText,
   readMonth,
   templateFor,
@@ -46,6 +47,7 @@ import {
   recountLines,
 } from "../contract-lines";
 import { readOpening, removeOpening, writeOpening } from "../opening";
+import { EVER, ledgerOf } from "../ledger";
 import { advanceTaken } from "../payment";
 import { CONSTRUCTION_TABLE } from "../schema";
 import { transferEstimate } from "./estimate";
@@ -117,6 +119,32 @@ const monthEnd = (today: string): string => {
   const next = dayAfter(today, 1);
   return next.endsWith("-01") ? today : dayAfter(`${today.slice(0, 7)}-01`, -1);
 };
+
+/** Why a contract cannot be removed; null when it can. */
+const whyKept = (
+  { data: { db } }: ConstructionWorld,
+  id: string
+): string | null =>
+  (
+    [
+      [
+        "construction_payment WHERE contract_id = ?1",
+        "Hakedişi olan sözleşme silinemez; önce hakedişlerini silin.",
+      ],
+      [
+        "construction_measurement WHERE (contract_id = ?1 OR subcontract_id = ?1)",
+        "Ataşmanı olan sözleşme silinemez.",
+      ],
+      [
+        "construction_contract WHERE parent_contract_id = ?1",
+        "Bu sözleşmeye bağlı taşeron sözleşmesi var; önce onu silin.",
+      ],
+    ] as const
+  ).find(
+    ([rows]) =>
+      db.prepare(`SELECT 1 FROM ${rows} AND deleted_at IS NULL`).get(id) !==
+      undefined
+  )?.[1] ?? null;
 
 const contractRecord = (world: ConstructionWorld): RecordService => {
   const { clock, data } = world;
@@ -305,36 +333,9 @@ const contractRecord = (world: ConstructionWorld): RecordService => {
       if (contract.kind === "lump_sum") recountLines(world, contract);
       syncOffset(world, contract);
     },
-    canRemove: ({ id, last_payment }) => {
-      if (last_payment !== null)
-        throw constructionError(
-          "CONFLICT",
-          "Hakedişi olan sözleşme silinemez."
-        );
-      if (
-        data.db
-          .prepare(
-            `SELECT 1 FROM construction_measurement
-              WHERE (contract_id = ? OR subcontract_id = ?) AND deleted_at IS NULL`
-          )
-          .get(id, id) !== undefined
-      )
-        throw constructionError(
-          "CONFLICT",
-          "Ataşmanı olan sözleşme silinemez."
-        );
-      if (
-        data.db
-          .prepare(
-            `SELECT 1 FROM construction_contract
-              WHERE parent_contract_id = ? AND deleted_at IS NULL`
-          )
-          .get(id) !== undefined
-      )
-        throw constructionError(
-          "CONFLICT",
-          "Bu sözleşmeye bağlı taşeron sözleşmesi var; önce onu silin."
-        );
+    canRemove: ({ id }) => {
+      const why = whyKept(world, id);
+      if (why !== null) throw constructionError("CONFLICT", why);
     },
     removed: ({ estimate_id }) => {
       setEstimate(estimate_id, "transferred", "draft");
@@ -581,6 +582,14 @@ const contractModule = (world: ConstructionWorld): OperationTable => {
             template: templateFor(contract as unknown as DeductionContract),
             coefficients: coefficientsOf(world, id),
             schedule: monthsOf(world, id),
+            kept: whyKept(world, id),
+            /** The lines more is made of than their quantity says. */
+            over: ledgerOf(world, id, EVER)
+              .filter(
+                (line) =>
+                  !isShared(contract, line) && line.cum > line.contract_qty
+              )
+              .map(({ code }) => code),
             weight: (
               data.db
                 .prepare(

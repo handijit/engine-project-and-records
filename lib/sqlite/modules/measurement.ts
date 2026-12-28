@@ -25,7 +25,7 @@ import { z } from "zod";
 
 import { needContract, needOpen } from "../contract";
 import type { Contract } from "../contract";
-import { ledgerOf } from "../ledger";
+import { EVER, ledgerOf } from "../ledger";
 import { doerSql, searchSql, titleSql } from "../firm";
 import { registerMeasurementOutput } from "../outputs/measurement";
 import { CONSTRUCTION_TABLE } from "../schema";
@@ -34,8 +34,6 @@ import { takeOffLines } from "./quantity";
 
 /** The whole of a lump sum's line, in percent. */
 const ALL = 1_000_000;
-/** Every day there is: the ledger as it stands. */
-const EVER = "9999-12-31";
 
 type Measurement = RecordServiceRow & {
   readonly code: string;

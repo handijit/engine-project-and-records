@@ -50,11 +50,19 @@ const monthEnd = (day: string): string => {
   const next = dayAfter(`${day.slice(0, 7)}-28`, 4);
   return dayAfter(`${next.slice(0, 7)}-01`, -1);
 };
-/** The day a payment is closed at unless another is written: the last month over, or this one. */
+/** The last day a period may end on: a month from today. */
+const latestEnd = (): string => dayAfter(todayIso(), 31);
+/**
+ * The day a payment is closed at unless another is written: the last month over, else the end of
+ * the month the period is in, as far as it may go.
+ */
 const suggestedEnd = (start: string): string => {
   const today = todayIso();
   const lastMonth = dayAfter(`${today.slice(0, 7)}-01`, -1);
-  return lastMonth >= start ? lastMonth : monthEnd(today);
+  if (lastMonth >= start) return lastMonth;
+  const end = monthEnd(start > today ? start : today);
+  const latest = latestEnd();
+  return end > latest ? latest : end;
 };
 
 /** Yeni hakediş: which contract, until which day. The amounts come out of the measurements. */
@@ -203,7 +211,7 @@ const PaymentDialog = ({
             {...(next === null
               ? {}
               : {
-                  hint: `${String(next.no)}. hakediş; dönem ${formatDay(next.period_start)} günü başlıyor.`,
+                  hint: `${String(next.no)}. hakediş; dönem ${formatDay(next.period_start)} günü başlıyor, en çok ${formatDay(latestEnd())} gününe kadar olur.`,
                 })}
           >
             {(control) => (

@@ -1,18 +1,48 @@
 import { useEngine } from "@handijitcom/app-kit/program-react";
 import type { GridColumn } from "@handijitcom/app-kit/react";
-import { TableCard, WriteButton } from "@handijitcom/app-kit/react";
+import {
+  LeaveQuestion,
+  TableCard,
+  WriteButton,
+} from "@handijitcom/app-kit/react";
 import type { SheetLine } from "@handijitcom/engine-project-and-records";
 import { Button, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 
 import { moneyText, priceText, qtyText } from "../kit";
 import { groupColumn, useGroupNames } from "../parts/groups";
-import { cellText, parseCell, Sheet } from "../parts/sheet";
+import { cellText, parseCell, parsePriceCell, Sheet } from "../parts/sheet";
 import { useSheetRows } from "../parts/sheet-rows";
 import type { SheetRow } from "../parts/sheet-rows";
 import { RemoveButton } from "../parts/small-list";
 
 type Row = SheetRow<SheetLine>;
+
+// A number may be a list's, which says the rest; without one the row is the firm's own work.
+const missing = ({
+  code,
+  description,
+  unit,
+}: Pick<Row, "code" | "description" | "unit">) =>
+  code !== ""
+    ? []
+    : [
+        ...(description === ""
+          ? [{ column: "description", name: "poz numarasını ya da tanımını" }]
+          : []),
+        ...(unit === "" ? [{ column: "unit", name: "birimini" }] : []),
+      ];
+const wordCell = (
+  key: "description" | "unit",
+  wanted: string
+): NonNullable<GridColumn<Row>["edit"]> => ({
+  text: (row) => row[key],
+  parse: (text) =>
+    text.trim() === "" ? { error: wanted } : { value: text.trim() },
+  isDisabled: isListed,
+});
+/** The words and the price of a list's work are the list's; a new row's and an own work's are typed. */
+const isListed = ({ id, is_own }: Row): boolean => id !== null && !is_own;
 
 /** An estimate's works as a spreadsheet; a change is kept at once. */
 const EstimateSheet = ({
@@ -37,7 +67,7 @@ const EstimateSheet = ({
   readonly onReplaced: () => void;
 }): ReactElement => {
   const { call } = useEngine();
-  const { add, drop, isWaiting, rows, save } = useSheetRows<SheetLine>({
+  const { add, drop, errors, lacks, rows, save } = useSheetRows<SheetLine>({
     lines,
     blank: (last) => ({
       version: 0,
@@ -50,26 +80,32 @@ const EstimateSheet = ({
       unit_price: 0,
       amount: 0,
       measure_count: 0,
+      is_own: true,
     }),
     keep: ({ id, version, ...row }, typed) => {
       const patch = {
         ...typed,
         ...("qty" in typed ? { qty: typed.qty ?? 0 } : {}),
+        ...("unit_price" in typed ? { unit_price: typed.unit_price ?? 0 } : {}),
       };
-      const { code, group_name, qty } = { ...row, ...patch };
+      const next = { ...row, ...patch };
       if (id !== null)
         return call<SheetLine>("estimate.line:save", { id, version, ...patch });
-      // A new line is kept once it has its group and its item.
-      return group_name === "" || code === ""
+      const word = (text: string): string | null => (text === "" ? null : text);
+      return missing(next).length > 0
         ? null
         : call<SheetLine>("estimate.line:save", {
             estimate,
-            group_name,
-            code,
-            qty,
+            group_name: word(next.group_name),
+            code: word(next.code),
+            description: word(next.description),
+            unit: word(next.unit),
+            qty: next.qty,
+            unit_price: next.unit_price,
           });
     },
     onKept: onChanged,
+    missing,
   });
   const groups = useGroupNames(rows);
   const columns: readonly GridColumn<Row>[] = [
@@ -92,12 +128,14 @@ const EstimateSheet = ({
       label: "Tanım",
       width: "minmax(140px, 2.4fr)",
       render: (row) => row.description,
+      edit: wordCell("description", "Tanımı yazın."),
     },
     {
       key: "unit",
       label: "Birim",
-      width: "50px",
+      width: "minmax(80px, 0.6fr)",
       render: (row) => row.unit,
+      edit: wordCell("unit", "Birimi yazın."),
     },
     {
       key: "qty",
@@ -117,7 +155,12 @@ const EstimateSheet = ({
       label: "Birim fiyat (TL)",
       width: "minmax(100px, 0.8fr)",
       align: "end",
-      render: (row) => (row.id === null ? "" : priceText(row.unit_price)),
+      render: (row) => (row.unit_price === 0 ? "" : priceText(row.unit_price)),
+      edit: {
+        text: (row) => (row.unit_price === 0 ? "" : cellText(row.unit_price)),
+        parse: parsePriceCell,
+        isDisabled: isListed,
+      },
     },
     {
       key: "amount",
@@ -159,11 +202,13 @@ const EstimateSheet = ({
   ];
   return (
     <TableCard>
+      <LeaveQuestion isDirty={lacks !== null} />
       <Sheet<Row>
         label="Keşif pozları"
         columns={columns}
         rows={rows}
         rowKey={({ key }) => key}
+        errors={errors}
         isReadOnly={isReadOnly}
         onChange={save}
         onAddRow={add}
@@ -171,7 +216,7 @@ const EstimateSheet = ({
         empty={{
           title: "Bu keşifte henüz poz yok.",
           description:
-            "Poz numarasını ızgaraya yazın, listeden arayın ya da dosyadan alın.",
+            "Poz numarasını yazın, listeden arayın ya da listede olmayan işi tanımıyla kendiniz yazın.",
           ...(isReadOnly
             ? {}
             : {
@@ -194,7 +239,6 @@ const EstimateSheet = ({
             type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
-            disabled={isWaiting}
             onClick={add}
           >
             Satır ekle
@@ -208,8 +252,9 @@ const EstimateSheet = ({
             Listeden poz ekle
           </WriteButton>
           <span className="construction-note">
-            Enter alt satıra, Tab sağa geçer; Ctrl+D üstteki hücreyi kopyalar.
-            Değişiklikler hemen kaydedilir.
+            {lacks === null
+              ? "Listede olmayan işin tanımını, birimini ve fiyatını siz yazın. Değişiklikler hemen kaydedilir."
+              : `Yeni satır daha kaydedilmedi; ${lacks} yazınca kaydedilir.`}
           </span>
         </span>
       )}

@@ -264,11 +264,14 @@ const CONTRACT_LINE = defineRecord({
       table: "construction_contract",
       required: true,
     },
-    group_name: { ...words("İş grubu", 120), required: true },
+    group_name: {
+      ...words("İş grubu", 120),
+      help: "Boşsa son kalemin iş grubu yazılır.",
+    },
     code: {
       ...words("Poz no", 40),
-      required: true,
       search: true,
+      help: "Boşsa sıradaki numara verilir.",
     },
     description: {
       ...words("Tanım", 1000),

@@ -53,21 +53,22 @@ const createConstructionDataHost = ({
   stylesheet,
   sector = {},
   now,
-}: ConstructionDataHostOptions): DataHost =>
-  createEngineDataHost({
+}: ConstructionDataHostOptions): DataHost => {
+  const reopening = new Set<string>();
+  return createEngineDataHost({
     engine: ENGINE,
     databaseFile: "data.sqlite",
     modules: CONSTRUCTION_MIGRATION_CHAIN,
     records: RECORDS,
     isModuleOn: program.isModuleOn,
     text: program.text,
-    beforeWrite: (db) => createWriteLock(db, sector.locks ?? {}),
+    beforeWrite: (db) => createWriteLock(db, sector.locks ?? {}, reopening),
     ...(now === undefined ? {} : { now }),
     ...(sector.modules === undefined
       ? {}
       : { sector: { modules: sector.modules } }),
     operations: (engine) => {
-      const world = createWorld(engine, { program, stylesheet });
+      const world = createWorld(engine, { program, stylesheet, reopening });
       const operations = {
         ...coreModule(world),
         ...shellModule(world),
@@ -89,6 +90,7 @@ const createConstructionDataHost = ({
       return operations;
     },
   });
+};
 
 export type { ConstructionDataHostOptions };
 export { createConstructionDataHost };

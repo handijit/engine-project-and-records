@@ -38,6 +38,8 @@ type WorldOptions = {
   readonly program: ConstructionProgramDefinition;
   /** The documents' stylesheet (`readDocumentCss()`). */
   readonly stylesheet: string;
+  /** What the write lock lets through (`createWriteLock`). */
+  readonly reopening: Set<string>;
 };
 
 /** One open file's services (`createWorld`). */
@@ -54,6 +56,8 @@ type ConstructionWorld = EngineWorld & {
   readonly attachments: AttachmentStore;
   /** The take-offs of the records measured line by line. */
   readonly quantities: Quantities;
+  /** Lets an approved payment be written while `work` takes its approval back. */
+  readonly reopen: <T>(payment: string, work: () => T) => T;
   /**
    * A record's channels over the service that keeps it, known from then on to the records that
    * refer to it.
@@ -72,7 +76,7 @@ type ConstructionWorld = EngineWorld & {
  */
 const createWorld = (
   engine: EngineWorld,
-  { program, stylesheet }: WorldOptions
+  { program, reopening, stylesheet }: WorldOptions
 ): ConstructionWorld => {
   const { context, undo } = engine;
   const { data, transaction } = context;
@@ -102,6 +106,14 @@ const createWorld = (
     party: createParty(data, context.events, attachments),
     attachments,
     quantities: createQuantities(data),
+    reopen: (payment, work) => {
+      reopening.add(payment);
+      try {
+        return work();
+      } finally {
+        reopening.delete(payment);
+      }
+    },
     bridge: (definition, service) => {
       records.set(definition.id, service);
       return serviceRecordOps(definition, service, {

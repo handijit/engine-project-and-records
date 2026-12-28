@@ -60,7 +60,16 @@ describe("the migration chain", () => {
         (id, version, created_at, updated_at, payment_id, work_month, index_month, work_amount, status)
         VALUES ('${"e".repeat(36)}', 1, '', '', 'p', '2026-06', '2026-06', 500, 'calculated')`
     );
+    db.exec(
+      `INSERT INTO construction_payment
+        (id, version, created_at, updated_at, contract_id, no, kind, period_end, a_amount, b_amount, c_amount, d_amount, e_amount, f_amount, g_amount, h_amount, payable_amount, status, approved_at)
+        VALUES ('${"p".repeat(36)}', 1, '', '', 'c', 1, 'interim', '2026-06-30', 0, 0, 0, 0, 0, 0, 0, 0, 0, 'approved', '2026-07-01T09:00:00.000Z')`
+    );
     migrateModules(db, CONSTRUCTION_MIGRATION_CHAIN);
+    // An approval of an older release prints the paper kept for it, not a new one.
+    expect(
+      db.prepare("SELECT status, reopened FROM construction_payment").all()
+    ).toEqual([{ status: "approved", reopened: 0 }]);
     expect(
       db
         .prepare(

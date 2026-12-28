@@ -93,9 +93,8 @@ it("measures a work with a formula and a deduction", async () => {
     await type(label, value, "Tab");
   }
   await screen.findByText(/ölçülerden biri boş/);
-  expect(
-    screen.getByRole<HTMLButtonElement>("button", { name: "Kaydet" }).disabled
-  ).toBe(true);
+  // A wrong row is not kept; the ones before it were.
+  await screen.findByText(/Eksik satır tamamlanınca kaydedilir/);
   fireEvent.click(cell("0:8"));
   fireEvent.keyDown(cell("0:8"), { key: "Delete" });
   // The second row, copied from the first and taken off: 36,40 − 5,20.
@@ -105,8 +104,8 @@ it("measures a work with a formula and a deduction", async () => {
   fireEvent.click(cell("1:5"));
   await type("Boy", "2,6", "Tab");
   fireEvent.click(within(cell("1:9")).getByRole("checkbox"));
-  await screen.findByText("Toplam 31,2 m²");
-  fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+  await screen.findByText("Toplam 31,2 m² · Değişiklikler hemen kaydedilir.");
+  fireEvent.click(screen.getByRole("button", { name: "Keşfe dön" }));
   await screen.findByRole("button", { name: "Metraj (2)" });
   expect(site.get("estimate.line", line.id)).toMatchObject({
     qty: four(31.2),

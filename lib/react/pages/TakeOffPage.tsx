@@ -1,32 +1,19 @@
-import {
-  sayError,
-  useEngine,
-  useLoad,
-} from "@handijitcom/app-kit/program-react";
+import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import {
   LeaveQuestion,
   Page as Screen,
   PatternState,
   TableCard,
-  useNavigation,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import type { SheetLine } from "@handijitcom/engine-project-and-records";
-import { Button, toast, UIVariant } from "@handijitcom/ui";
+import { UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
-import { useState } from "react";
 
 import { qtyText, useLanding } from "../kit";
-import {
-  errorsOf,
-  linesOf,
-  newRow,
-  rowsOf,
-  TakeOffSheet,
-  totalOf,
-} from "../parts/take-off";
-import type { TakeOffLine, TakeOffRow } from "../parts/take-off";
-import type { Route } from "../routes";
+import { useKeptMeasures } from "../parts/kept-measures";
+import { TakeOffSheet, totalOf } from "../parts/take-off";
+import type { TakeOffLine } from "../parts/take-off";
 
 type Line = SheetLine & { readonly estimate: string };
 type Estimate = {
@@ -40,10 +27,7 @@ type Estimate = {
 /** Metraj: the measures of one work of an estimate. */
 const TakeOffPage = ({ line }: { readonly line: string }): ReactElement => {
   const { call } = useEngine();
-  const navigation = useNavigation<Route>();
   const land = useLanding();
-  const [typed, setTyped] = useState<readonly TakeOffRow[] | null>(null);
-  const [isSaving, setSaving] = useState(false);
   const owner = { type: "construction.estimate_line", id: line };
   const load = useLoad(async () => {
     const [row, lines] = await Promise.all([
@@ -52,30 +36,21 @@ const TakeOffPage = ({ line }: { readonly line: string }): ReactElement => {
     ]);
     return {
       row,
-      rows: rowsOf(lines),
+      kept: lines,
       estimate: await call<Estimate>("estimate.estimate:get", row.estimate),
     };
   }, [line]);
-  const { row, rows: kept = [], estimate } = load.data ?? {};
+  const { row, kept = [], estimate } = load.data ?? {};
   const isDraft = estimate?.status === "draft";
-  const rows = typed ?? (kept.length === 0 && isDraft ? [newRow([])] : kept);
-  const isWrong = Object.keys(errorsOf(rows)).length > 0;
-  const back = (): void => {
-    if (estimate !== undefined)
-      navigation.navigate({ view: "estimate", id: estimate.id });
-  };
-  const save = async (): Promise<void> => {
-    setSaving(true);
-    try {
-      await call("quantity.save", { owner, lines: linesOf(rows) });
-      setTyped(null);
-      toast.success("Metraj kaydedildi.");
-      land({ view: "estimate", id: (row as Line).estimate });
-    } catch (cause) {
-      toast.error(sayError(cause));
-    } finally {
-      setSaving(false);
-    }
+  const { change, isUnkept, rows, settle } = useKeptMeasures({
+    owner,
+    kept,
+    isOpen: isDraft,
+  });
+  /** Back to the estimate, which shows what was typed last. */
+  const back = async ({ estimate: id }: Line): Promise<void> => {
+    await settle();
+    land({ view: "estimate", id });
   };
   return (
     <Screen
@@ -88,25 +63,19 @@ const TakeOffPage = ({ line }: { readonly line: string }): ReactElement => {
       layout="scroll"
       testId="take-off"
       actions={
-        <>
-          <Button type="button" variant={UIVariant.SECONDARY} onClick={back}>
+        row !== undefined && (
+          <WriteButton
+            isWrite={false}
+            type="button"
+            variant={UIVariant.PRIMARY}
+            onClick={() => back(row)}
+          >
             Keşfe dön
-          </Button>
-          {isDraft && (
-            <WriteButton
-              type="button"
-              variant={UIVariant.PRIMARY}
-              disabled={typed === null || isWrong}
-              isLoading={isSaving}
-              onClick={() => save()}
-            >
-              Kaydet
-            </WriteButton>
-          )}
-        </>
+          </WriteButton>
+        )
       }
     >
-      <LeaveQuestion isDirty={typed !== null && !isSaving} />
+      <LeaveQuestion isDirty={isUnkept} />
       <PatternState
         isLoading={load.isLoading && load.data === null}
         error={load.error}
@@ -116,13 +85,17 @@ const TakeOffPage = ({ line }: { readonly line: string }): ReactElement => {
           <TableCard
             footer={
               isDraft
-                ? `Toplam ${qtyText(totalOf(rows))} ${row.unit}`
+                ? `Toplam ${qtyText(totalOf(rows))} ${row.unit} · ${
+                    isUnkept
+                      ? "Eksik satır tamamlanınca kaydedilir."
+                      : "Değişiklikler hemen kaydedilir."
+                  }`
                 : "Bu keşif değiştirilemez; metraj yalnız okunur."
             }
           >
             <TakeOffSheet
               rows={rows}
-              onChange={(change) => setTyped((all) => change(all ?? rows))}
+              onChange={change}
               unit={row.unit}
               isReadOnly={!isDraft}
             />

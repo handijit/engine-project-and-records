@@ -105,4 +105,7 @@ const ledgerOf = (
   });
 };
 
-export { ledgerOf };
+/** Every day there is: the ledger as it stands. */
+const EVER = "9999-12-31";
+
+export { EVER, ledgerOf };

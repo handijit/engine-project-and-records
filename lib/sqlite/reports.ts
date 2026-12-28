@@ -8,7 +8,6 @@ import {
   MEASUREMENT_STATES,
   monthText,
   PAYMENT_KINDS,
-  PAYMENT_STATES,
 } from "@handijitcom/engine-project-and-records";
 import type {
   FilterValues,
@@ -102,17 +101,17 @@ const paymentSummary = (contracts: ReportFilter): ReportDefinition => ({
   group: "payment",
   title: "Hakediş özeti",
   description:
-    "Bir sözleşmenin hakedişleri dönem dönem: tutar, fiyat farkı, KDV, kesintiler ve ödenecek.",
+    "Bir sözleşmenin onaylı hakedişleri dönem dönem: tutar, fiyat farkı, KDV, kesintiler ve ödenecek.",
   keywords: "hakediş dönem ödenecek tahakkuk",
   source: `SELECT p.id AS id, p.contract_id AS contract_id, p.no AS no, ${PAYMENT_NAME} AS name,
       ${words("p.kind", PAYMENT_KINDS)} AS kind, p.period_start AS period_start,
-      p.period_end AS period_end, ${words("p.status", PAYMENT_STATES)} AS status,
+      p.period_end AS period_end,
       p.a_amount AS a, p.e_amount AS e,
       (SELECT IFNULL(SUM(x.amount), 0) FROM construction_payment_escalation x
         WHERE x.payment_id = p.id AND x.deleted_at IS NULL)
         + CASE WHEN p.is_opening = 1 THEN p.b_amount ELSE 0 END AS escalation,
       p.f_amount AS f, p.g_amount AS g, p.h_amount AS h, p.payable_amount AS payable
-    FROM construction_payment p WHERE p.status <> 'draft' AND p.deleted_at IS NULL`,
+    FROM construction_payment p WHERE p.status = 'approved' AND p.deleted_at IS NULL`,
   rowKey: "id",
   fields: ["contract_id", "no"],
   columns: [
@@ -120,7 +119,6 @@ const paymentSummary = (contracts: ReportFilter): ReportDefinition => ({
     { key: "kind", label: "Tür", kind: "text" },
     { key: "period_start", label: "Dönem başı", kind: "date" },
     { key: "period_end", label: "Dönem sonu", kind: "date", sort: true },
-    { key: "status", label: "Durum", kind: "text" },
     { key: "a", label: "Yapılan iş (toplam)", kind: "money" },
     { key: "escalation", label: "Fiyat farkı", kind: "money", total: "sum" },
     { key: "e", label: "Hakediş tutarı", kind: "money", total: "sum" },

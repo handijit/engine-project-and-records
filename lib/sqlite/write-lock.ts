@@ -10,7 +10,7 @@ import { EngineError } from "@handijitcom/engine-kit";
  */
 type RowLocks = Readonly<Record<string, (row: Row) => string | null>>;
 
-const FINAL = "Onaylı hakediş değiştirilemez, onayı geri alınamaz.";
+const FINAL = "Onaylı hakediş değiştirilemez; yanlışsa önce onayını geri alın.";
 /** An approved payment's refusal, as the store gives it for a final document. */
 const paymentFinal = (): DataError => new DataError(FINAL, "DOCUMENT_FINAL");
 
@@ -40,12 +40,14 @@ const PARTS: ReadonlySet<string> = new Set([
 /**
  * Runs before every write of the open file, the undo's and the import's among them: a locked row
  * is not changed, removed or brought back, whoever writes. The engine's own are an approved
- * payment with all under it, and a petition once it is printed or its report speaks of it; what was
- * paid before the program is one too once a payment follows.
+ * payment with all under it, until its approval is taken back, and a petition once it is printed or
+ * its report speaks of it; what was paid before the program is one too once a payment follows.
  */
 const createWriteLock = (
   db: Pick<Database, "prepare">,
-  locks: RowLocks
+  locks: RowLocks,
+  /** The payment whose approval is being taken back just now. */
+  reopening: ReadonlySet<string>
 ): ((event: WriteEvent) => void) => {
   const isFinal = db.prepare(
     `SELECT 1 FROM construction_payment p WHERE p.id = ? AND p.status = 'approved'
@@ -68,7 +70,11 @@ const createWriteLock = (
         : PARTS.has(table.name)
           ? previous["payment_id"]
           : null;
-    if (payment !== null && isFinal.get(payment as string) !== undefined)
+    if (
+      payment !== null &&
+      !reopening.has(payment as string) &&
+      isFinal.get(payment as string) !== undefined
+    )
       throw paymentFinal();
     const why = locks[table.name]?.(previous) ?? null;
     if (why !== null) throw new EngineError(why, "PERIOD_LOCKED");

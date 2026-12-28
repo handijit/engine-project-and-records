@@ -436,11 +436,10 @@ const checksOf = (
     "nothing",
     () => "Bu dönemde hakedişe girecek iş yok."
   );
-  say(
-    totals.payable < 0,
-    "warning",
-    "payable",
-    () => "Kesintiler tahakkuktan fazla; ödenecek tutar eksi."
+  say(totals.payable < 0, "warning", "payable", () =>
+    totals.e < 0
+      ? "Bu dönem yapılan iş eksi: düşülen, yapılandan fazla. Ödenecek tutar eksi."
+      : "Kesintiler tahakkuktan fazla; ödenecek tutar eksi."
   );
   const waiting = unconfirmedIn(deductions);
   say(

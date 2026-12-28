@@ -57,7 +57,7 @@ import { checkCell, moneyCell, textCell } from "@handijitcom/ui/table-cells";
 import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
 
-import { act, moneyText, priceText, qtyText, ratioText } from "../kit";
+import { act, labelIn, moneyText, priceText, qtyText, ratioText } from "../kit";
 import type { Page } from "../kit";
 import { editIn } from "../parts/cells";
 import { extrasIn, ownMonths } from "../parts/payment-given";
@@ -575,7 +575,7 @@ const EscalationCard = ({
 const KIND_CHOICES = DEDUCTION_KINDS.filter(
   ({ value }) =>
     value !== "refund" && (EXTRA_KINDS as readonly string[]).includes(value)
-);
+).toSorted((a, b) => Number(b.value === "other") - Number(a.value === "other"));
 
 /** Kesinti ekle, Kesileni iade et: a deduction of this payment alone, with its reason. */
 const ExtraDialog = ({
@@ -593,14 +593,20 @@ const ExtraDialog = ({
   readonly onClose: () => void;
   readonly onAdd: (extra: Extra) => Promise<void>;
 }): ReactElement => {
-  const [kind, setKind] = useState<string>(isRefund ? "refund" : "penalty");
+  const [kind, setKind] = useState<string>(isRefund ? "refund" : "other");
   const [of, setOf] = useState(isRefund ? (withheld[0]?.label ?? "") : "");
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const save = useFormSave(["label", "amount", "note"]);
   const kept = withheld.find((one) => one.label === of)?.amount ?? 0;
-  const name = isRefund ? `${of} iadesi` : label.trim();
+  const typedName = label.trim();
+  // A kind of its own names the deduction; "Diğer" says nothing alone.
+  const name = isRefund
+    ? `${of} iadesi`
+    : typedName === "" && kind !== "other"
+      ? labelIn(DEDUCTION_KINDS, kind)
+      : typedName;
   return (
     <WriteFormDialog
       isOpen
@@ -647,9 +653,6 @@ const ExtraDialog = ({
                     },
                   ]
                 : []),
-            ...(note.trim() === ""
-              ? [{ field: "note", message: "Nedenini yazın." }]
-              : []),
           ]
         );
         if (isDone) onClose();
@@ -690,8 +693,8 @@ const ExtraDialog = ({
           </Field>
           <Field
             label="Kesintinin adı"
-            isRequired
-            hint="Hakediş raporunda böyle yazar."
+            isRequired={kind === "other"}
+            hint="Hakediş raporunda böyle yazar: yemek, malzeme, avans."
             error={save.fieldError("label")}
           >
             {(control) => (
@@ -717,7 +720,11 @@ const ExtraDialog = ({
           />
         )}
       </Field>
-      <Field label="Nedeni" isRequired error={save.fieldError("note")}>
+      <Field
+        label="Nedeni"
+        hint="İsterseniz yazın."
+        error={save.fieldError("note")}
+      >
         {(control) => (
           <Input
             {...control}
@@ -876,10 +883,7 @@ const PaymentDeductions = ({
               maxLength: 500,
               canEdit: (row) => isOpen && isExtra(row),
               value: (row) => row.note,
-              onSave: (row, note) =>
-                note === ""
-                  ? Promise.resolve("Nedenini yazın.")
-                  : writeExtra(row, { note }),
+              onSave: (row, note) => writeExtra(row, { note }),
             }),
           },
           {

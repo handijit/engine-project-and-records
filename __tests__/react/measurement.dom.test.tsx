@@ -46,7 +46,30 @@ it("measures a work and approves it with the measures typed", async () => {
   await waitFor(() => {
     expect(rowsOf(site)).toMatchObject([{ qty: four(60), status: "approved" }]);
   });
-  await screen.findByText("Onaylı ataşman değiştirilemez.");
+  await screen.findByText(/^Onaylı ataşman değiştirilemez; yanlışsa/);
+});
+
+it("takes the quantity itself where there is no measure", async () => {
+  const { site, contract, line } = withWall();
+  site.add("measurement.measurement", {
+    contract,
+    line,
+    measured_on: "2026-05-20",
+  });
+  await openProgram("Ataşmanlar", { site });
+  fireEvent.click(await screen.findByRole("tab", { name: /Tümü/ }));
+  fireEvent.click(await screen.findByText("ATŞ-000001"));
+  await screen.findByRole("grid", { name: "Metraj" });
+  await type("0:4", "Adet", "0");
+  await screen.findByText(/Adet 0 olmaz/);
+  fireEvent.keyDown(await screen.findByRole("textbox", { name: "Adet" }), {
+    key: "Escape",
+  });
+  await type("0:10", "Miktar (m²)", "12,5");
+  await screen.findByText(/Toplam 12,5 m² · Değişiklikler hemen/);
+  await waitFor(() => {
+    expect(rowsOf(site)).toMatchObject([{ qty: four(12.5) }]);
+  });
 });
 
 it("gives a measurement back with its reason", async () => {

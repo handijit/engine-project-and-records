@@ -453,15 +453,11 @@ describe("the reports", { timeout: 60_000 }, () => {
     expect(main).toBe(contract?.id);
     const of = { contract: main };
     const payments = report(site, "payment-summary", of);
-    expect(payments.map(({ name, status }) => [name, status])).toEqual([
-      ["1", "Onaylı"],
-      ["2", "Onaylı"],
-      ["3", "Onaylı"],
-      ["4", "Onay bekliyor"],
-    ]);
+    // The fourth one waits for its approval: it is not in the report yet.
+    expect(payments.map(({ name }) => name)).toEqual(["1", "2", "3"]);
     const sum = (rows: readonly Values[], key: string): number =>
       rows.reduce((total, row) => total + (row[key] as number), 0);
-    const approved = payments.slice(0, 3);
+    const approved = payments;
     const [totals] = report(site, "contract-totals", {
       role: "Ana sözleşme",
     });
@@ -479,14 +475,17 @@ describe("the reports", { timeout: 60_000 }, () => {
       report(site, "deductions", of, { grouping: "label" }).length
     ).toBeLessThan(report(site, "deductions", of).length);
     // Everything approved until today is in the lines, paid or not.
+    const [last] = site.list("payment.payment", {
+      filters: { contract: [main] },
+    }).rows;
     expect(sum(report(site, "line-progress", of), "done_amount")).toBe(
-      payments.at(-1)?.["a"]
+      last?.["a"]
     );
     expect(
       report(site, "schedule-variance", of).findLast(
         (row) => row["actual_total"] !== null
       )?.["actual_total"]
-    ).toBe(payments.at(-1)?.["a"]);
+    ).toBe(last?.["a"]);
     expect(report(site, "sub-comparison", of).map(({ over }) => over)).toEqual([
       0, 0, 0,
     ]);

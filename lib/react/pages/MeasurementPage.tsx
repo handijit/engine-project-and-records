@@ -10,7 +10,6 @@ import {
   RecordPage,
   TableCard,
   useNavigation,
-  WriteButton,
 } from "@handijitcom/app-kit/react";
 import { AttachmentPanel } from "@handijitcom/domain-attachment/react";
 import {
@@ -18,14 +17,7 @@ import {
   MEASUREMENT_STATES,
   MEASUREMENT_TARGET,
 } from "@handijitcom/engine-project-and-records";
-import {
-  Alert,
-  ConfirmDialog,
-  Panel,
-  toast,
-  UISize,
-  UIVariant,
-} from "@handijitcom/ui";
+import { Alert, ConfirmDialog, Panel, toast } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -36,15 +28,9 @@ import type {
   Measurement,
   MeasurementContext,
 } from "../parts/measurement-dialog";
-import {
-  errorsOf,
-  linesOf,
-  newRow,
-  rowsOf,
-  TakeOffSheet,
-  totalOf,
-} from "../parts/take-off";
-import type { TakeOffLine, TakeOffRow } from "../parts/take-off";
+import { useKeptMeasures } from "../parts/kept-measures";
+import { errorsOf, linesOf, TakeOffSheet, totalOf } from "../parts/take-off";
+import type { TakeOffLine } from "../parts/take-off";
 import type { MeasurementTab, Route } from "../routes";
 
 /** What of the line is made, with this measurement when it is not counted yet. */
@@ -89,7 +75,7 @@ const LineFacts = ({
       </Panel>
       {!row.is_shared && planned > 0 && next > planned && (
         <Alert tone="warning" title="Sözleşmedeki miktar aşılıyor">
-          {`Bu ataşmanla toplam ${measuredText(next, row)} oluyor, sözleşmede ${measuredText(planned, row)} var. Fazlası iş artışıdır; onayını almadan hakedişe koymayın.`}
+          {`Bu ataşmanla toplam ${measuredText(next, row)} oluyor, sözleşmede ${measuredText(planned, row)} var. Fazlası iş artışıdır; hakedişte onaylarken yeniden sorulur.`}
         </Alert>
       )}
     </>
@@ -109,7 +95,6 @@ const MeasurementPage = ({
   const navigation = useNavigation<Route>();
   const land = useLanding();
   const [round, setRound] = useState(0);
-  const [typed, setTyped] = useState<readonly TakeOffRow[] | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<"edit" | "remove" | "return" | null>(
     null
@@ -125,7 +110,7 @@ const MeasurementPage = ({
     });
     return {
       row,
-      kept: rowsOf(lines),
+      kept: lines,
       line: context.lines.find((line) => line.id === row.line),
     };
   }, [id, round]);
@@ -133,16 +118,18 @@ const MeasurementPage = ({
   const { kept = [], line, row } = load.data ?? {};
   const isOpen = row !== undefined && row.status !== "approved";
   const isSheet = row?.is_shared === false;
-  const rows = typed ?? (kept.length === 0 && isOpen ? [newRow([])] : kept);
+  const { change, forget, isUnkept, rows, settle } = useKeptMeasures({
+    owner,
+    kept,
+    isOpen,
+    onKept: reload,
+  });
   const isWrong = Object.keys(errorsOf(rows)).length > 0;
-  const isDirty = typed !== null;
   const qty =
-    typed !== null && linesOf(rows).length > 0
-      ? totalOf(rows)
-      : (row?.qty ?? 0);
+    isOpen && linesOf(rows).length > 0 ? totalOf(rows) : (row?.qty ?? 0);
 
   /** The typed measures, for the step that writes them with itself. */
-  const measures = isDirty ? { lines: linesOf(rows) } : {};
+  const measures = isUnkept ? { lines: linesOf(rows) } : {};
   /** Does a step, which writes the typed measures too, and reads the page again. */
   const run = async (
     step: () => Promise<unknown>,
@@ -150,8 +137,9 @@ const MeasurementPage = ({
   ): Promise<void> => {
     setBusy(true);
     try {
+      await settle();
       await step();
-      setTyped(null);
+      forget();
       toast.success(said);
     } catch (cause) {
       toast.error(sayError(cause));
@@ -160,11 +148,6 @@ const MeasurementPage = ({
       reload();
     }
   };
-  const save = (): Promise<void> =>
-    run(
-      () => call("quantity.save", { owner, lines: linesOf(rows) }),
-      "Ölçüler kaydedildi."
-    );
   const submit = (): Promise<void> =>
     run(
       () => call("measurement.submit", { id, ...measures }),
@@ -199,10 +182,9 @@ const MeasurementPage = ({
             }),
         },
       });
-      setTyped(null);
+      forget();
       land({ view: "measurements" });
     });
-  const isBlocked = isBusy || isWrong;
   const step = {
     isWrite: true,
     ...(isWrong
@@ -220,7 +202,7 @@ const MeasurementPage = ({
   };
   return (
     <>
-      <LeaveQuestion isDirty={isDirty && !isBusy} />
+      <LeaveQuestion isDirty={isUnkept && !isBusy} />
       <RecordPage
         title={
           row === undefined
@@ -327,32 +309,21 @@ const MeasurementPage = ({
                     title="Ölçüler"
                     footer={
                       !isOpen
-                        ? "Onaylı ataşman değiştirilemez."
+                        ? row.is_in_payment
+                          ? "Bu ataşman bir hakedişte. Yanlışsa hakedişin onayını geri alın ya da aynı kaleme yeni ataşman açıp fazlasını “Düşüm” satırıyla yazın."
+                          : "Onaylı ataşman değiştirilemez; yanlışsa Diğer işlemler’den “İade et” deyin."
                         : row.measure_count === 0 && row.qty !== 0
                           ? `Miktar elle yazıldı (${measuredText(row.qty, row)}); ölçü yazarsanız onların toplamı geçer.`
-                          : `Toplam ${qtyText(totalOf(rows))} ${row.unit}`
+                          : `Toplam ${qtyText(totalOf(rows))} ${row.unit}${
+                              isUnkept
+                                ? " · Eksik satır tamamlanınca kaydedilir."
+                                : " · Değişiklikler hemen kaydedilir."
+                            }`
                     }
-                    {...(isOpen
-                      ? {
-                          toolbar: (
-                            <WriteButton
-                              type="button"
-                              variant={UIVariant.SECONDARY}
-                              size={UISize.SMALL}
-                              disabled={!isDirty || isBlocked}
-                              onClick={() => save()}
-                            >
-                              Ölçüleri kaydet
-                            </WriteButton>
-                          ),
-                        }
-                      : {})}
                   >
                     <TakeOffSheet
                       rows={rows}
-                      onChange={(change) =>
-                        setTyped((all) => change(all ?? rows))
-                      }
+                      onChange={change}
                       unit={row.unit}
                       isReadOnly={!isOpen}
                     />
@@ -404,7 +375,7 @@ const MeasurementPage = ({
               note,
             });
             setDialog(null);
-            setTyped(null);
+            forget();
             toast.success("Ataşman iade edildi.");
             reload();
           }}

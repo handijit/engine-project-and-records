@@ -99,6 +99,9 @@ it("opens a contract on one screen out of an estimate", async () => {
   expect(site.get("estimate.estimate", estimate.id)).toMatchObject({
     status: "transferred",
   });
+  // It opens on its lines, what a contract is written for.
+  await screen.findByRole("grid", { name: "Sözleşme kalemleri" });
+  fireEvent.click(await screen.findByRole("tab", { name: "Özet" }));
   // The template's rates are proposals until the first payment's approval.
   expect((await screen.findAllByText("Öneri")).length).toBeGreaterThan(1);
 });
@@ -122,6 +125,30 @@ it("writes a contract's lines and says what does not add up", async () => {
     ]);
   });
   await screen.findByText("Kalemlerin toplamı sözleşme bedelinden farklı");
+});
+
+it("says what a row still lacks, and does not leave it behind unasked", async () => {
+  const { site } = await openContract("Kalemler");
+  await click("İlk kalemi yaz");
+  await screen.findByRole("grid", { name: "Sözleşme kalemleri" });
+  await type("0:4", "Miktar", "10");
+  await screen.findByText(
+    /daha kaydedilmedi; tanımını ve birimini yazınca kaydedilir/
+  );
+  // Another row waits for this one: its empty cells say so.
+  await click("Satır ekle");
+  expect(cell("1:0")).toBeNull();
+  expect(cell("0:2").getAttribute("aria-invalid")).toBe("true");
+  fireEvent.click(await screen.findByRole("tab", { name: "Özet" }));
+  const asked = await screen.findByRole("dialog");
+  expect(site.list("contract.line").total).toBe(0);
+  fireEvent.click(within(asked).getByRole("button", { name: "Vazgeç" }));
+  await type("0:2", "Tanım", "Tuğla duvar");
+  await type("0:3", "Birim", "m²");
+  await screen.findByText(/Değişiklikler hemen kaydedilir/);
+  expect(site.list("contract.line").rows).toMatchObject([
+    { group_name: "Genel", code: "1", contract_qty: four(10) },
+  ]);
 });
 
 it("fills the schedule by the contract's months and keeps it", async () => {

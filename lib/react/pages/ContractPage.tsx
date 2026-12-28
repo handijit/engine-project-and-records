@@ -525,7 +525,11 @@ const ContractPage = ({
             label: "Sil",
             isWrite: true,
             isDanger: true,
-            onSelect: () => setDialog("remove"),
+            onSelect: () => {
+              const kept = data?.terms.kept ?? null;
+              if (kept === null) setDialog("remove");
+              else toast.error(kept);
+            },
           },
         ]}
         isLoading={load.isLoading && data === null}
@@ -574,6 +578,14 @@ const ContractPage = ({
                   contract={data.contract}
                   weight={data.terms.weight}
                 />
+                {data.terms.over.length > 0 && (
+                  <Alert
+                    tone="warning"
+                    title="Sözleşmedeki miktarı aşan kalemler"
+                  >
+                    {`${data.terms.over.join(", ")}: yapılan iş, yazılı miktardan fazla. Miktarı yanlış yazdıysanız düzeltin; değilse fazlası iş artışıdır.`}
+                  </Alert>
+                )}
                 <ContractSheet
                   key={`${id}-${String(data.drawn)}`}
                   contract={data.contract}

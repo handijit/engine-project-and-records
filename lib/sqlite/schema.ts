@@ -417,11 +417,19 @@ const { sql: CONSTRUCTION_SCHEMA_V1_SQL } = defineSchema(ENGINE.prefix, TABLES);
 const measured_amount = optionalSigned("kurus");
 const CONSTRUCTION_SCHEMA_V2_SQL = `ALTER TABLE ${ENGINE.prefix}payment_escalation ADD COLUMN measured_amount ${measured_amount.sql};`;
 
+/** How many times a payment's approval was taken back: each approval has papers of its own. */
+const reopened = whole("$ >= 0", 0);
+const CONSTRUCTION_SCHEMA_V3_SQL = `ALTER TABLE ${ENGINE.prefix}payment ADD COLUMN reopened ${reopened.sql.replaceAll("$", "reopened")};`;
+
 /** The tables (engine document section 3.1) as every step has left them. */
 const { table: CONSTRUCTION_TABLE, tables: CONSTRUCTION_TABLES } = defineSchema(
   ENGINE.prefix,
   {
     ...TABLES,
+    payment: {
+      ...TABLES.payment,
+      columns: { ...TABLES.payment.columns, reopened },
+    },
     payment_escalation: {
       ...TABLES.payment_escalation,
       columns: { ...TABLES.payment_escalation.columns, measured_amount },
@@ -434,6 +442,7 @@ const SETTING_TABLE = CONSTRUCTION_TABLE.setting;
 export {
   CONSTRUCTION_SCHEMA_V1_SQL,
   CONSTRUCTION_SCHEMA_V2_SQL,
+  CONSTRUCTION_SCHEMA_V3_SQL,
   CONSTRUCTION_TABLE,
   CONSTRUCTION_TABLES,
   ENGINE,

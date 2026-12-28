@@ -1,3 +1,4 @@
+import { formatDay } from "@handijitcom/app-kit";
 import { createStore } from "@handijitcom/data/sqlite";
 import { sum } from "@handijitcom/decimal";
 import type { RecordService } from "@handijitcom/engine-kit";
@@ -54,6 +55,21 @@ const openPayment = (
       .get(contract) as { id: string } | undefined
   )?.id ?? null;
 
+/** The number of the payment that follows one, approved or not; null: it is the last. */
+const laterThan = (
+  { data: { db } }: ConstructionWorld,
+  payment: string
+): number | null =>
+  (
+    db
+      .prepare(
+        `SELECT MIN(q.no) AS no FROM construction_payment p JOIN construction_payment q
+          ON q.contract_id = p.contract_id AND q.no > p.no AND q.deleted_at IS NULL
+          WHERE p.id = ?`
+      )
+      .get(payment) as { no: number | null }
+  ).no;
+
 /** The columns of a payment nothing is worked out of yet. */
 const EMPTY = Object.fromEntries(
   Object.entries(NOTHING).map(([name, amount]) => [`${name}_amount`, amount])
@@ -81,7 +97,7 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
       t.period_start AS period_start, t.period_end AS period_end, t.a_amount AS a,
       t.b_amount AS b, t.c_amount AS c, t.d_amount AS d, t.e_amount AS e, t.f_amount AS f,
       t.g_amount AS g, t.h_amount AS h, t.payable_amount AS payable, t.status AS status,
-      t.approved_at AS approved_at, ${titleSql("k")} AS contract_name, k.code AS contract_code,
+      t.approved_at AS approved_at, t.reopened AS reopened, ${titleSql("k")} AS contract_name, k.code AS contract_code,
       k.role AS contract_role,
       EXISTS (SELECT 1 FROM construction_objection o WHERE o.payment_id = t.id
         AND ${openObjectionSql("o")}) AS is_objected`,
@@ -115,13 +131,13 @@ const paymentRecord = (world: ConstructionWorld): RecordService => {
           );
       }
       const period_end = value("period_end") as string;
-      if (
-        period_end < next.period_start ||
-        period_end > dayAfter(clock.today(), 31)
-      )
+      const latest = dayAfter(clock.today(), 31);
+      if (period_end < next.period_start || period_end > latest)
         throw constructionError(
           "INVALID",
-          "Dönem sonu, dönemin başından önce ya da bir aydan ileri olamaz.",
+          latest < next.period_start
+            ? `Yeni dönem ${formatDay(next.period_start)} günü başlıyor; hakedişi en erken bir ay kala açılır.`
+            : `Dönem sonu ${formatDay(next.period_start)} ile ${formatDay(latest)} arasında olmalı.`,
           "period_end"
         );
       const kind = value("kind") as string;
@@ -289,7 +305,7 @@ const change = z.object({
         kind: z.enum(EXTRA_KINDS),
         label: z.string().trim().min(1, "Kesintinin adını yazın.").max(120),
         amount: z.number().int().min(1, "Tutarı yazın."),
-        note: z.string().trim().min(1, "Nedenini yazın.").max(500),
+        note: z.string().trim().max(500).default(""),
         refund_of: z.string().default(""),
       })
     )
@@ -444,6 +460,57 @@ const paymentModule = (world: ConstructionWorld): OperationTable => {
           );
           keepPayment(world, payment, worked);
           return sheetOf(world, id);
+        },
+      }),
+      /**
+       * Takes back the approval of a contract's last payment: it is worked on again, its
+       * measurements can be given back and no later paper counts it. What was printed stays.
+       */
+      "payment.approve.reverse": operation({
+        input: one,
+        write: true,
+        run: ({ id }) => {
+          const { contract, is_opening, reopened, status, version } =
+            needPayment(world, id);
+          needOpen(world, contract);
+          if (status !== "approved" || is_opening)
+            throw constructionError(
+              "WRONG_STATUS",
+              "Yalnız onaylı hakedişin onayı geri alınır."
+            );
+          if (laterThan(world, id) !== null)
+            throw constructionError(
+              "CONFLICT",
+              `Bu hakedişten sonra ${String(laterThan(world, id))}. hakediş açılmış; önce onu silin ya da onayını geri alın.`
+            );
+          world.reopen(id, () => {
+            payments.update(id, version, {
+              status: "calculated",
+              approved_at: null,
+              reopened: reopened + 1,
+            });
+          });
+          for (const column of ["payment_id", "sub_payment_id"] as const)
+            for (const row of measurements.list({
+              where: `${column} = ?`,
+              params: [id],
+            }))
+              measurements.update(
+                row["id"] as string,
+                row["version"] as number,
+                {
+                  [column]: null,
+                }
+              );
+          for (const row of objections.list({
+            where: "payment_id = ? AND is_in_report = 1",
+            params: [id],
+          }))
+            objections.update(row["id"] as string, row["version"] as number, {
+              is_in_report: 0,
+            });
+          refreshPayment(world, id);
+          return {};
         },
       }),
       /**
