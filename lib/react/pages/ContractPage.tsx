@@ -435,8 +435,6 @@ const ContractPage = ({
   const navigation = useNavigation<Route>();
   const land = useLanding();
   const [round, setRound] = useState(0);
-  // The sheet is drawn anew only when its rows changed outside it: its cursor stays otherwise.
-  const [drawn, setDrawn] = useState(0);
   const [dialog, setDialog] = useState<Part | "remove" | "status" | null>(null);
   const load = useLoad(async () => {
     const name = async (
@@ -467,14 +465,9 @@ const ContractPage = ({
       opening,
       subs,
       names: { employer, contractor, parent },
-      drawn,
     };
   }, [id, round]);
-  const recount = (): void => setRound((value) => value + 1);
-  const reload = (): void => {
-    setDrawn((value) => value + 1);
-    recount();
-  };
+  const reload = (): void => setRound((value) => value + 1);
   const close = (): void => setDialog(null);
   const saved = (): void => {
     close();
@@ -512,7 +505,7 @@ const ContractPage = ({
             }),
         },
       });
-      land({ view: "contracts" });
+      land({ view: "contracts" }, "replace");
     });
   return (
     <>
@@ -586,7 +579,7 @@ const ContractPage = ({
                     contract={id}
                     coefficients={data.terms.coefficients}
                     isReadOnly={!isOpen}
-                    onSaved={recount}
+                    onSaved={reload}
                   />
                 )}
                 {panel("signers")}
@@ -612,12 +605,11 @@ const ContractPage = ({
                   </Alert>
                 )}
                 <ContractSheet
-                  key={`${id}-${String(data.drawn)}`}
+                  key={id}
                   contract={data.contract}
                   lines={data.lines}
                   isReadOnly={!isOpen}
-                  onChanged={recount}
-                  onReplaced={reload}
+                  onChanged={reload}
                 />
               </>
             ),
@@ -659,7 +651,7 @@ const ContractPage = ({
                   contract={data.contract}
                   schedule={data.terms.schedule}
                   isReadOnly={!isOpen}
-                  onSaved={recount}
+                  onSaved={reload}
                 />
                 <VarianceCard contract={data.contract} />
               </>

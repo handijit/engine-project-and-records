@@ -111,7 +111,8 @@ const ContractForm = ({
     land(
       source === "file"
         ? { view: "contract-import", id: made.id }
-        : { view: "contract", id: made.id, tab: "lines" }
+        : { view: "contract", id: made.id, tab: "lines" },
+      "replace"
     );
   };
 

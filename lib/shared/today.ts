@@ -17,6 +17,8 @@ type TodayItem = {
   readonly title: string;
   readonly text: string;
   readonly tone: "danger" | "warning" | "info";
+  /** The money it is about, kuruş. */
+  readonly amount?: number;
 };
 
 /** `dashboard.today`: the counts of the boxes, and what waits, the most pressing first. */

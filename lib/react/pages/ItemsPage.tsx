@@ -2,6 +2,7 @@ import { formatDay, todayIso } from "@handijitcom/app-kit";
 import {
   ListPage,
   useNavigation,
+  useTabState,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import {
@@ -28,6 +29,7 @@ import {
   ratioText,
   SOURCE_EDITOR,
   UNIT_EDITOR,
+  useLanding,
 } from "../kit";
 import type { Named } from "../kit";
 import { useRecordColumns, useUnitCell } from "../parts/cells";
@@ -307,8 +309,9 @@ const ItemsPage = ({
 }): ReactElement => {
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
-  const [search, setSearch] = useState("");
-  const [priceList, setPriceList] = useState(list);
+  const land = useLanding();
+  const [search, setSearch] = useTabState("search", "");
+  const [priceList, setPriceList] = useTabState("list", list);
   const [dialog, setDialog] = useState<{ readonly row: Item | null } | null>(
     null
   );
@@ -340,12 +343,14 @@ const ItemsPage = ({
       (row) => {
         setPriceList("");
         setSearch(row.code);
+        // Looked at once: coming back to the tab leaves what is typed there since.
+        land({ view: "items", tab: "items" }, "replace");
       },
       (cause: unknown) => {
         toast.error(sayError(cause));
       }
     );
-  }, [call, item]);
+  }, [call, item, land, setPriceList, setSearch]);
   const isOwn = ({ source }: Item): boolean => source === "private";
   const unit = useUnitCell<Item>("pricebook.item", {
     canEdit: isOwn,

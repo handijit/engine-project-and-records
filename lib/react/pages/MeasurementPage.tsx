@@ -183,7 +183,7 @@ const MeasurementPage = ({
         },
       });
       forget();
-      land({ view: "measurements" });
+      land({ view: "measurements" }, "replace");
     });
   const step = {
     isWrite: true,

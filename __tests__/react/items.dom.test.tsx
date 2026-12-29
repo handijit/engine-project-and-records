@@ -77,7 +77,7 @@ it("brings an institution's file into the list it was opened for", async () => {
   // The list is the page's: the file is not asked for it.
   expect(screen.queryByText(/Fiyat listesi sütunu/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "İleri" }));
-  fireEvent.click(await screen.findByRole("button", { name: /aktar/i }));
+  fireEvent.click(await screen.findByRole("button", { name: "İçe aktar" }));
   await waitFor(() => {
     expect(
       site.list("pricebook.item", { filters: { "price-list": [list.id] } }).rows

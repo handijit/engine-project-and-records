@@ -15,9 +15,10 @@ import {
   ATTACHMENTS_CHANNEL,
 } from "@handijitcom/engine-project-and-records";
 import type { ConstructionProgramDefinition } from "@handijitcom/engine-project-and-records";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { FC, ReactNode } from "react";
 
+import { BAR } from "./bar";
 import { HELP } from "./help";
 import { AttachmentsContext } from "./kit";
 import { MENU, SETTINGS_ITEM } from "./menu";
@@ -39,8 +40,11 @@ import { ReportDetailScreen, ReportsScreen } from "./pages/ReportsScreen";
 import { SettingsScreen } from "./pages/SettingsScreen";
 import { TakeOffPage } from "./pages/TakeOffPage";
 import { TodayPage } from "./pages/TodayPage";
+import { identityOf, isWriteRoute } from "./routes";
 import type { Route } from "./routes";
 import { toursOf } from "./tours";
+
+const TABS = { identity: identityOf };
 
 type ConstructionProgramProps = {
   readonly program: ConstructionProgramDefinition;
@@ -54,9 +58,6 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
   bridge,
 }) => {
   const glyph = program.glyph as ProgramFrameProps<Route>["glyph"];
-  // An import may be taken back from its message while another screen is open: that screen is
-  // then drawn again and reads what is left.
-  const [imports, setImports] = useState(0);
   const items = useMemo(
     () => program.menu.map((id) => ({ id, ...MENU[id] })),
     [program]
@@ -79,59 +80,46 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
   const screenOf = (route: Route): ReactNode => {
     switch (route.view) {
       case "today":
-        return <TodayPage key={imports} />;
+        return <TodayPage />;
       case "items":
         return (
           <ItemsPage
-            key={imports}
             {...(route.tab === undefined ? {} : { tab: route.tab })}
             {...(route.item === undefined ? {} : { item: route.item })}
             {...(route.list === undefined ? {} : { list: route.list })}
           />
         );
       case "price-import":
-        return (
-          <PriceImportPage
-            list={route.list}
-            onDone={() => setImports((count) => count + 1)}
-          />
-        );
+        return <PriceImportPage list={route.list} />;
       case "estimates":
         return (
           <EstimatesPage
-            key={imports}
             {...(route.tab === undefined ? {} : { tab: route.tab })}
           />
         );
       case "estimate":
         return (
           <EstimatePage
-            key={`${route.id}-${String(imports)}`}
+            key={route.id}
             id={route.id}
             {...(route.tab === undefined ? {} : { tab: route.tab })}
             {...(route.missing === undefined ? {} : { missing: route.missing })}
           />
         );
       case "estimate-import":
-        return (
-          <EstimateImportPage
-            id={route.id}
-            onDone={() => setImports((count) => count + 1)}
-          />
-        );
+        return <EstimateImportPage id={route.id} />;
       case "take-off":
         return <TakeOffPage key={route.line} line={route.line} />;
       case "contracts":
         return (
           <ContractsPage
-            key={imports}
             {...(route.tab === undefined ? {} : { tab: route.tab })}
           />
         );
       case "contract":
         return (
           <ContractPage
-            key={`${route.id}-${String(imports)}`}
+            key={route.id}
             id={route.id}
             {...(route.tab === undefined ? {} : { tab: route.tab })}
           />
@@ -147,12 +135,7 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
           />
         );
       case "contract-import":
-        return (
-          <ContractImportPage
-            id={route.id}
-            onDone={() => setImports((count) => count + 1)}
-          />
-        );
+        return <ContractImportPage id={route.id} />;
       case "contract-opening":
         return <OpeningPage key={route.id} id={route.id} />;
       case "measurements":
@@ -188,7 +171,7 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
       case "report":
         return <ReportDetailScreen key={route.id} id={route.id} />;
       case "import":
-        return <ImportPage onDone={() => setImports((count) => count + 1)} />;
+        return <ImportPage />;
       case "settings":
         // Not keyed by the section: a screen drawn anew would lose its unsaved fields.
         return (
@@ -207,6 +190,9 @@ const ConstructionProgram: FC<ConstructionProgramProps> = ({
       initial={{ view: "today" }}
       items={items}
       settings={SETTINGS_ITEM}
+      tabs={TABS}
+      bar={BAR}
+      isWriteRoute={isWriteRoute}
       search={
         <ProgramSearch<Route>
           placeholder="Sözleşme, ataşman, keşif ya da poz ara"

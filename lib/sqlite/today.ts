@@ -1,4 +1,3 @@
-import { formatMoney } from "@handijitcom/app-kit";
 import type { RecordServiceRow } from "@handijitcom/engine-kit";
 import { CONTRACT } from "@handijitcom/engine-project-and-records";
 import type { Today, TodayItem } from "@handijitcom/engine-project-and-records";
@@ -89,7 +88,8 @@ const todayOf = ({ clock, data: { db }, record }: ConstructionWorld): Today => {
     group: is_owed === 1 ? "unpaid" : "unreceived",
     id,
     title: name,
-    text: `${String(no)}. hakedişten ${formatMoney(left as never)} ${is_owed === 1 ? "ödenmedi" : "gelmedi"}`,
+    text: `${String(no)}. hakedişin ${is_owed === 1 ? "kalanı ödenmedi" : "parası gelmedi"}`,
+    amount: left,
     tone: "info",
   }));
   const measurements = (

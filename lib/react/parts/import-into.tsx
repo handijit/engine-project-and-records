@@ -1,4 +1,8 @@
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  useEngine,
+  useLoad,
+  useTakenBack,
+} from "@handijitcom/app-kit/program-react";
 import type { ImportOutcome } from "@handijitcom/app-kit/program-react";
 import { ContentCard, Page, PatternState } from "@handijitcom/app-kit/react";
 import {
@@ -40,7 +44,6 @@ const ImportInto = ({
   owner: { channel, id, field, display },
   omitted = [],
   introOf,
-  onDone,
   onWritten,
   onCancel,
   testId,
@@ -58,13 +61,12 @@ const ImportInto = ({
   /** The other fields a file is not asked for. */
   readonly omitted?: readonly string[];
   readonly introOf: (name: string) => string;
-  /** The rows were written or taken back: every screen reads again. */
-  readonly onDone: () => void;
   readonly onWritten: () => void;
   readonly onCancel: () => void;
   readonly testId: string;
 }): ReactElement => {
   const { call, client, terms } = useEngine();
+  const takenBack = useTakenBack();
   const load = useLoad(
     () => call<Readonly<Record<string, unknown>>>(`${channel}:get`, id),
     [channel, id]
@@ -88,8 +90,9 @@ const ImportInto = ({
   };
   const rows = createRecordClient(record, client.answer);
   const end = (outcome: ImportOutcome): void => {
-    onDone();
-    if (outcome !== "undone") onWritten();
+    // Taken back from its message, whatever is open then is read again.
+    if (outcome === "undone") takenBack();
+    else onWritten();
   };
   return (
     <ImportWizard

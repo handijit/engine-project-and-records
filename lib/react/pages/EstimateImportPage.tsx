@@ -6,13 +6,7 @@ import { ImportInto } from "../parts/import-into";
 import type { Route } from "../routes";
 
 /** "Dosyadan al": an estimate's items and quantities out of a spreadsheet. */
-const EstimateImportPage = ({
-  id,
-  onDone,
-}: {
-  readonly id: string;
-  readonly onDone: () => void;
-}): ReactElement => {
+const EstimateImportPage = ({ id }: { readonly id: string }): ReactElement => {
   const navigation = useNavigation<Route>();
   const back = (): void => navigation.replace({ view: "estimate", id });
   return (
@@ -29,7 +23,6 @@ const EstimateImportPage = ({
       introOf={(name) =>
         `Pozlar ${name} keşfine yazılır. Dosyada iş grubu, poz no ve miktar sütunları olmalı; fiyat keşfin listesinden gelir.`
       }
-      onDone={onDone}
       onWritten={back}
       onCancel={back}
       testId="estimate-import"

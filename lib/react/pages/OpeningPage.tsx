@@ -96,7 +96,7 @@ const OpeningForm = ({
       (field !== "b" || contract.price_escalation)
   );
   const back = (): void =>
-    navigation.navigate({ view: "contract", id: contract.id, tab: "payments" });
+    navigation.replace({ view: "contract", id: contract.id, tab: "payments" });
   const read = async (): Promise<void> => {
     try {
       const cells = await pickColumns(client.transfer, {
@@ -156,7 +156,7 @@ const OpeningForm = ({
           .map((row) => ({ line: row.id, done: row.done })),
       });
       toast.success("Önceki hakedişler kaydedildi.");
-      land({ view: "contract", id: contract.id, tab: "payments" });
+      land({ view: "contract", id: contract.id, tab: "payments" }, "replace");
     } catch (cause) {
       toast.error(sayError(cause));
       const refused = refusedFields(cause);

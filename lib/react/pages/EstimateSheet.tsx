@@ -52,7 +52,6 @@ const EstimateSheet = ({
   onMeasure,
   onPick,
   onChanged,
-  onReplaced,
 }: {
   readonly estimate: string;
   readonly lines: readonly SheetLine[];
@@ -61,10 +60,8 @@ const EstimateSheet = ({
   readonly onMeasure: (line: string) => void;
   /** Opens the search of an item to add. */
   readonly onPick: () => void;
-  /** A row was kept: the totals beside the sheet are read again. */
+  /** A row was kept, went or came back: the record is read again. */
   readonly onChanged: () => void;
-  /** Rows went or came back: the sheet itself is read again. */
-  readonly onReplaced: () => void;
 }): ReactElement => {
   const { call } = useEngine();
   const { add, drop, errors, lacks, rows, save } = useSheetRows<SheetLine>({
@@ -193,7 +190,7 @@ const EstimateSheet = ({
                 channel="estimate.line"
                 row={{ id, version }}
                 name={code}
-                onRemoved={onReplaced}
+                onRemoved={onChanged}
               />
             )}
           </span>

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import { four, openSite } from "../support/construction";
-import { openProgram } from "../support/screen";
+import { cell, openProgram, pane } from "../support/screen";
 
 /** A file with a list of two items, and the program open on its estimate. */
 const openEstimate = async (sheet: readonly (readonly string[])[] = []) => {
@@ -21,14 +21,12 @@ const openEstimate = async (sheet: readonly (readonly string[])[] = []) => {
 };
 /** Types into the grid's cell the cursor is on and leaves it by a key. */
 const type = async (label: string, value: string, key: string) => {
-  const active = document.querySelector("[data-cell][data-active]");
+  const active = pane().querySelector("[data-cell][data-active]");
   fireEvent.keyDown(active as Element, { key: "Enter" });
   const editor = await screen.findByRole("textbox", { name: label });
   fireEvent.change(editor, { target: { value } });
   fireEvent.keyDown(editor, { key });
 };
-const cell = (at: string): HTMLElement =>
-  document.querySelector(`[data-cell="${at}"]`) as HTMLElement;
 
 it("is written like a spreadsheet: group, item, quantity, the next row", async () => {
   const { site, estimate } = await openEstimate();
@@ -165,7 +163,7 @@ it("takes its items out of a spreadsheet", async () => {
   fireEvent.click(screen.getByRole("button", { name: "İleri" }));
   await screen.findByText(/Benzer başlıklar/);
   fireEvent.click(screen.getByRole("button", { name: "İleri" }));
-  fireEvent.click(await screen.findByRole("button", { name: /aktar/i }));
+  fireEvent.click(await screen.findByRole("button", { name: "İçe aktar" }));
   await waitFor(() => {
     expect(site.list("estimate.line").rows).toMatchObject([
       { code: "D.1", amount: 125_000 },

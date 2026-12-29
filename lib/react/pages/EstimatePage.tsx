@@ -428,8 +428,6 @@ const EstimatePage = ({
   const navigation = useNavigation<Route>();
   const land = useLanding();
   const [round, setRound] = useState(0);
-  // The sheet is drawn anew only when its rows changed outside it: its cursor stays otherwise.
-  const [drawn, setDrawn] = useState(0);
   const [dialog, setDialog] = useState<
     "edit" | "pick" | "remove" | "reprice" | null
   >(null);
@@ -446,13 +444,9 @@ const EstimatePage = ({
             "pricebook.price-list:get",
             estimate.price_list
           );
-    return { estimate, sheet, revisions, list, drawn };
+    return { estimate, sheet, revisions, list };
   }, [id, round]);
-  const recount = (): void => setRound((value) => value + 1);
-  const reload = (): void => {
-    setDrawn((value) => value + 1);
-    recount();
-  };
+  const reload = (): void => setRound((value) => value + 1);
   const close = (): void => setDialog(null);
   const data = load.data?.estimate.id === id ? load.data : null;
   const estimate = data?.estimate;
@@ -486,7 +480,7 @@ const EstimatePage = ({
             }),
         },
       });
-      land({ view: "estimates" });
+      land({ view: "estimates" }, "replace");
     });
   return (
     <>
@@ -590,7 +584,7 @@ const EstimatePage = ({
             frame: "cards",
             content: data !== null && (
               <EstimateSheet
-                key={`${id}-${String(data.drawn)}`}
+                key={id}
                 estimate={id}
                 lines={data.sheet.lines}
                 isReadOnly={!isDraft}
@@ -598,8 +592,7 @@ const EstimatePage = ({
                   navigation.navigate({ view: "take-off", line })
                 }
                 onPick={() => setDialog("pick")}
-                onChanged={recount}
-                onReplaced={reload}
+                onChanged={reload}
               />
             ),
           },

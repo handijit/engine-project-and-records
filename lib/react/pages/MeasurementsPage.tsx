@@ -177,7 +177,10 @@ const MeasurementsPage = ({
       {isAdding && (
         <MeasurementDialog
           onClose={() => setAdding(false)}
-          onSaved={({ id }) => navigation.navigate({ view: "measurement", id })}
+          onSaved={({ id }) => {
+            setAdding(false);
+            navigation.navigate({ view: "measurement", id });
+          }}
         />
       )}
     </>

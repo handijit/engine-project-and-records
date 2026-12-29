@@ -209,7 +209,10 @@ const PaymentsTab = ({
         <PaymentDialog
           contract={contract.id}
           onClose={() => setAdding(false)}
-          onSaved={(id) => navigation.navigate({ view: "payment", id })}
+          onSaved={(id) => {
+            setAdding(false);
+            navigation.navigate({ view: "payment", id });
+          }}
         />
       )}
     </PatternState>

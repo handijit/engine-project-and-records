@@ -386,8 +386,9 @@ describe("Bugün", () => {
     expect(today(site).figures.approval).toBe(1);
     approve(site, payment);
     expect(waiting(site)).toEqual([
-      ["unreceived", "1. hakedişten 600,00 TL gelmedi", "info"],
+      ["unreceived", "1. hakedişin parası gelmedi", "info"],
     ]);
+    expect(today(site).items).toMatchObject([{ amount: lira(600) }]);
     site.add("payment.receipt", { payment: payment.id, amount: lira(600) });
     expect(waiting(site)).toEqual([]);
     const objection = site.add("payment.objection", {

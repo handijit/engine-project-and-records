@@ -20,6 +20,7 @@ import type {
 import type { ReactElement } from "react";
 import { useState } from "react";
 
+import { moneyText } from "../kit";
 import type { Page } from "../kit";
 import { MeasurementDialog } from "../parts/measurement-dialog";
 import type { Route } from "../routes";
@@ -184,10 +185,11 @@ const TodayPage = (): ReactElement => {
             tab: "receivable",
           }),
         ]}
-        nextUp={items.map(({ group, id, text, title, tone }) => ({
+        nextUp={items.map(({ amount, group, id, text, title, tone }) => ({
           id: `${group}-${id}`,
           title,
           meta: text,
+          ...(amount === undefined ? {} : { amount: moneyText(amount) }),
           status: { label: GROUPS[group].label, tone },
           onOpen: () => navigation.navigate(GROUPS[group].routeOf(id)),
         }))}
@@ -214,7 +216,10 @@ const TodayPage = (): ReactElement => {
       {isAdding && (
         <MeasurementDialog
           onClose={() => setAdding(false)}
-          onSaved={({ id }) => navigation.navigate({ view: "measurement", id })}
+          onSaved={({ id }) => {
+            setAdding(false);
+            navigation.navigate({ view: "measurement", id });
+          }}
         />
       )}
     </>

@@ -6,13 +6,7 @@ import { ImportInto } from "../parts/import-into";
 import type { Route } from "../routes";
 
 /** "Listeyi içe al": a price list's items out of the institution's file, into that list. */
-const PriceImportPage = ({
-  list,
-  onDone,
-}: {
-  readonly list: string;
-  readonly onDone: () => void;
-}): ReactElement => {
+const PriceImportPage = ({ list }: { readonly list: string }): ReactElement => {
   const navigation = useNavigation<Route>();
   return (
     <ImportInto
@@ -25,7 +19,6 @@ const PriceImportPage = ({
         display: "title",
       }}
       introOf={(name) => `Pozlar “${name}” listesine yazılır.`}
-      onDone={onDone}
       onWritten={() =>
         navigation.replace({ view: "items", tab: "items", list })
       }

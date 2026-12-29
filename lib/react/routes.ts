@@ -110,6 +110,23 @@ type Route =
   | { readonly view: "import" }
   | { readonly view: "settings"; readonly section?: SettingsSectionId };
 
+const WRITE_VIEWS: ReadonlySet<Route["view"]> = new Set([
+  "contract-import",
+  "contract-new",
+  "contract-opening",
+  "estimate-import",
+  "import",
+  "price-import",
+]);
+/** The pages that are a form from the start: a read-only program opens none of them. */
+const isWriteRoute = ({ view }: Route): boolean => WRITE_VIEWS.has(view);
+
+/** What makes two routes one tab: a record's own page, and the measures of one line. */
+const identityOf = (route: Route): string => {
+  if (route.view === "take-off") return `${route.view}:${route.line}`;
+  return "id" in route ? `${route.view}:${route.id}` : route.view;
+};
+
 export type {
   ContractsTab,
   ContractTab,
@@ -122,3 +139,4 @@ export type {
   PaymentTab,
   Route,
 };
+export { identityOf, isWriteRoute };

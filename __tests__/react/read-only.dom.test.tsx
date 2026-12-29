@@ -107,9 +107,9 @@ it("reads an estimate's file and writes none of its items", async () => {
   await next();
   await screen.findByText(/Benzer başlıklar/);
   await next();
-  await screen.findByRole("button", { name: /aktar/i });
+  await screen.findByRole("button", { name: "İçe aktar" });
   revokeLicence();
-  await refuses(/aktar/i);
+  await refuses("İçe aktar");
   expect(site.list("estimate.line").total).toBe(0);
 });
 

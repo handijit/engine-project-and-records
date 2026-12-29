@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import { four, openSite } from "../support/construction";
-import { click, openProgram } from "../support/screen";
+import { click, openProgram, pane } from "../support/screen";
 
 // Two hundred rows are drawn three times, in two seconds; a computer that is ten times as busy
 // needs more than the usual half minute.
@@ -49,7 +49,8 @@ it("reads a contract's measurements to the last and approves every one that wait
   ).toBeNull();
 
   fireEvent.click(screen.getByRole("link", { name: "Sözleşmeler" }));
-  fireEvent.click(await screen.findByText("Okul binası"));
+  await screen.findByRole("heading", { name: "Sözleşmeler" });
+  fireEvent.click(await within(pane()).findByText("Okul binası"));
   fireEvent.click(await screen.findByRole("tab", { name: "Ataşmanlar" }));
   await readToTheEnd();
   await screen.findByText("ATŞ-000001");

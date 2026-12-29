@@ -52,15 +52,12 @@ const ContractSheet = ({
   lines,
   isReadOnly,
   onChanged,
-  onReplaced,
 }: {
   readonly contract: Contract;
   readonly lines: readonly ContractLine[];
   readonly isReadOnly: boolean;
-  /** A row was kept: the totals beside the sheet are read again. */
+  /** A row was kept, went or came back: the record is read again. */
   readonly onChanged: () => void;
-  /** Rows went or came back: the sheet itself is read again. */
-  readonly onReplaced: () => void;
 }): ReactElement => {
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
@@ -231,7 +228,7 @@ const ContractSheet = ({
             channel="contract.line"
             row={{ id, version }}
             name={code}
-            onRemoved={onReplaced}
+            onRemoved={onChanged}
           />
         ),
     },

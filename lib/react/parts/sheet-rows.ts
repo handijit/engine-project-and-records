@@ -1,13 +1,14 @@
 import type { GridChange } from "@handijitcom/app-kit/react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 /** A row of a sheet kept cell by cell; one not kept yet has no id. */
-type SheetRow<Line extends { readonly id: string }> = Omit<Line, "id"> & {
+type Kept = { readonly id: string; readonly version: number };
+type SheetRow<Line extends Kept> = Omit<Line, "id"> & {
   readonly id: string | null;
   readonly key: string;
 };
 
-type SheetRows<Line extends { readonly id: string }> = {
+type SheetRows<Line extends Kept> = {
   readonly rows: readonly SheetRow<Line>[];
   /** What a new row that something is written in lacks: "birimini"; null once it is kept. */
   readonly lacks: string | null;
@@ -21,8 +22,31 @@ type SheetRows<Line extends { readonly id: string }> = {
   ) => Promise<void>;
 };
 
+/**
+ * The sheet's rows after its record is read again: a row changed elsewhere (its take-off in another
+ * tab, a file taken in) is shown as it is now, one kept here since that reading stays as it was
+ * answered, and a row not kept yet stays with what is written in it.
+ */
+const readAgain = <Line extends Kept>(
+  rows: readonly SheetRow<Line>[],
+  lines: readonly Line[],
+  isNew: (id: string) => boolean
+): readonly SheetRow<Line>[] => {
+  const held = new Map(rows.map((row) => [row.id, row]));
+  const read = new Set(lines.map(({ id }) => id));
+  return [
+    ...lines.map((line) => {
+      const row = held.get(line.id);
+      return row !== undefined && row.version > line.version
+        ? row
+        : { ...line, key: row?.key ?? line.id };
+    }),
+    ...rows.filter(({ id }) => id === null || (isNew(id) && !read.has(id))),
+  ];
+};
+
 /** The rows of a sheet whose every change is kept at once. */
-const useSheetRows = <Line extends { readonly id: string }>({
+const useSheetRows = <Line extends Kept>({
   lines,
   blank,
   keep,
@@ -63,6 +87,15 @@ const useSheetRows = <Line extends { readonly id: string }>({
     change((all) =>
       all.map((row) => (row.key === key ? { ...row, ...patch } : row))
     );
+  /** The rows kept here that no reading has shown yet. */
+  const added = useRef(new Set<string>());
+  useLayoutEffect(() => {
+    latest.current = readAgain(latest.current, lines, (id) =>
+      added.current.has(id)
+    );
+    for (const { id } of lines) added.current.delete(id);
+    setRows(latest.current);
+  }, [lines]);
   const [isAsked, setAsked] = useState(false);
   const waiting = rows.find(({ id }) => id === null);
   const wanted = waiting === undefined ? [] : missing(waiting);
@@ -118,7 +151,10 @@ const useSheetRows = <Line extends { readonly id: string }>({
           }
           const kept = keep(row, patch);
           if (kept === null) continue;
-          put(key, (await kept) as Partial<SheetRow<Line>>);
+          const answer = await kept;
+          if (row.id === null && answer.id !== undefined)
+            added.current.add(answer.id);
+          put(key, answer as Partial<SheetRow<Line>>);
           onKept();
         }
       });

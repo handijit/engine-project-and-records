@@ -3,6 +3,7 @@ import {
   RecordPage,
   useNavigation,
   useReadOnly,
+  useTabTitle,
 } from "@handijitcom/app-kit/react";
 import {
   paymentPaperName,
@@ -142,6 +143,11 @@ const PaymentPage = ({
       ? answer.sheet
       : load.data?.sheet;
   const payment = sheet?.payment;
+  useTabTitle(
+    payment === undefined
+      ? null
+      : `${payment.contract_name} · ${String(payment.no)}. hakediş`
+  );
   const isContractOpen = contract !== undefined && isRunning(contract);
   const isOpen =
     payment !== undefined && payment.status !== "approved" && isContractOpen;
@@ -205,7 +211,7 @@ const PaymentPage = ({
             }),
         },
       });
-      land({ view: "payments" });
+      land({ view: "payments" }, "replace");
     });
   const openTab = (next: PaymentTab): void =>
     navigation.replace({ view: "payment", id, tab: next });

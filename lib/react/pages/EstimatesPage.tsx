@@ -143,9 +143,10 @@ const EstimatesPage = ({
           title="Yeni keşif"
           submitLabel="Keşfi aç"
           onClose={() => setAdding(false)}
-          onSaved={(row) =>
-            navigation.navigate({ view: "estimate", id: String(row["id"]) })
-          }
+          onSaved={(row) => {
+            setAdding(false);
+            navigation.navigate({ view: "estimate", id: String(row["id"]) });
+          }}
         />
       )}
     </>

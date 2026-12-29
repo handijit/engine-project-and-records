@@ -1,5 +1,5 @@
 import { formatMoney, ProgramRefusalError } from "@handijitcom/app-kit";
-import { useNavigation, useOnScreen } from "@handijitcom/app-kit/react";
+import { useLanding as useLandingRoute } from "@handijitcom/app-kit/react";
 import type { FieldRenderer } from "@handijitcom/app-kit/records";
 import {
   readAll,
@@ -87,13 +87,8 @@ const refusedFields = (cause: unknown): Readonly<Record<string, string>> =>
     : {};
 
 /** Where a screen goes once a save is answered: whoever opened another page meanwhile stays there. */
-const useLanding = (): ((route: Route) => void) => {
-  const navigation = useNavigation<Route>();
-  const isHere = useOnScreen();
-  return (route) => {
-    if (isHere()) navigation.navigate(route);
-  };
-};
+const useLanding = (): ReturnType<typeof useLandingRoute<Route>> =>
+  useLandingRoute<Route>();
 
 /** A choice out of a small list; a word the list no longer has stays the record's. */
 const NameSelect = ({

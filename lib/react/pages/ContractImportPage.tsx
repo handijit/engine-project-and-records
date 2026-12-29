@@ -6,13 +6,7 @@ import { ImportInto } from "../parts/import-into";
 import type { Route } from "../routes";
 
 /** The bid schedule's file read into a contract's lines. */
-const ContractImportPage = ({
-  id,
-  onDone,
-}: {
-  readonly id: string;
-  readonly onDone: () => void;
-}): ReactElement => {
+const ContractImportPage = ({ id }: { readonly id: string }): ReactElement => {
   const navigation = useNavigation<Route>();
   const back = (): void =>
     navigation.replace({ view: "contract", id, tab: "lines" });
@@ -27,7 +21,6 @@ const ContractImportPage = ({
         display: "code",
       }}
       introOf={(code) => `Kalemler ${code} sözleşmesine yazılır.`}
-      onDone={onDone}
       onWritten={back}
       onCancel={back}
       testId="contract-import"

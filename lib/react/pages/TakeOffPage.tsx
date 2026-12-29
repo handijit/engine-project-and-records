@@ -50,7 +50,7 @@ const TakeOffPage = ({ line }: { readonly line: string }): ReactElement => {
   /** Back to the estimate, which shows what was typed last. */
   const back = async ({ estimate: id }: Line): Promise<void> => {
     await settle();
-    land({ view: "estimate", id });
+    land({ view: "estimate", id }, "replace");
   };
   return (
     <Screen

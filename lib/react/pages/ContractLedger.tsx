@@ -127,7 +127,10 @@ const MeasurementsTab = ({
         <MeasurementDialog
           contract={contract.id}
           onClose={() => setDialog(null)}
-          onSaved={({ id }) => navigation.navigate({ view: "measurement", id })}
+          onSaved={({ id }) => {
+            setDialog(null);
+            navigation.navigate({ view: "measurement", id });
+          }}
         />
       )}
       {dialog === "approve" && (

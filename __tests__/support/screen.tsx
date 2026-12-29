@@ -163,9 +163,14 @@ const more = async (name: string | RegExp): Promise<void> => {
   await click("Diğer işlemler");
   fireEvent.click(await screen.findByRole("menuitem", { name }));
 };
+/** The screen of the tab on view; the others stay in the document as they were left. */
+const pane = (): HTMLElement =>
+  [...document.querySelectorAll<HTMLElement>(".hd-app-shell__content")].find(
+    ({ style }) => style.display !== "none"
+  ) as HTMLElement;
 /** The cell of a grid at a place, `row:column`. */
 const cell = (at: string): HTMLElement =>
-  document.querySelector(`[data-cell="${at}"]`) as HTMLElement;
+  pane().querySelector(`[data-cell="${at}"]`) as HTMLElement;
 /** Types into the cell at a place and leaves it by a key. */
 const type = async (at: string, label: string, value: string) => {
   fireEvent.click(cell(at));
@@ -186,4 +191,4 @@ const fill = async (
   fireEvent.keyDown(field, { key: "Enter" });
 };
 
-export { cell, click, fill, openProgram, revokeLicence, type, more };
+export { cell, click, fill, more, openProgram, pane, revokeLicence, type };

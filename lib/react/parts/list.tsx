@@ -1,4 +1,4 @@
-import { ListPage } from "@handijitcom/app-kit/react";
+import { ListPage, useTabState } from "@handijitcom/app-kit/react";
 import type { ListPageProps } from "@handijitcom/app-kit/react";
 import {
   ListCount,
@@ -11,7 +11,6 @@ import { LIST_COUNT_LIMIT } from "@handijitcom/engine-kit";
 import { DataTable } from "@handijitcom/ui";
 import type { DataTableColumn } from "@handijitcom/ui";
 import type { ReactElement, ReactNode } from "react";
-import { useState } from "react";
 
 import type { Page } from "../kit";
 import { useRecordColumns } from "./cells";
@@ -70,7 +69,7 @@ const TabbedList = <Row extends CellRow>({
   }[];
 } & Pick<ListPageProps, "primaryAction">): ReactElement => {
   const { call } = useEngine();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useTabState("search", "");
   const panel = panels.find(({ id }) => id === tab);
   const current = tabs.find(({ id }) => id === tab) ?? (tabs[0] as ListTab);
   const counts = useLoad(
