@@ -154,7 +154,7 @@ const measurementRecord = (world: ConstructionWorld): RecordService => {
     read: ({ is_shared, qty, unit_price }) => ({
       // A lump sum's measurement says all that is made until its day: it has no amount of its own.
       amount:
-        is_shared === 1
+        is_shared === true
           ? null
           : lineAmount(asQty4(qty as number), asPrice4(unit_price as number)),
     }),

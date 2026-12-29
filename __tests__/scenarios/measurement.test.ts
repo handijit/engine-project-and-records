@@ -543,6 +543,8 @@ describe("the papers", () => {
       weight: 1_000_000,
     });
     const percent = measure(site, lump, all, { qty: four(50) });
+    // It says all that is made until its day: the list has no amount for it.
+    expect(site.get(RECORD, percent.id)["amount"]).toBeNull();
     const share = site.engine().outputs.render({
       output: "measurement-sheet",
       record: percent.id,
