@@ -87,7 +87,9 @@ test("a payment of two thousand lines", async () => {
   });
   await took("written and drawn", 15_000, async () => {
     await button(page, "İçe aktar").click();
-    await expect(page.getByText("P.1", { exact: true }).first()).toBeVisible({
+    await expect(
+      page.getByText("P.1", { exact: true }).filter({ visible: true }).first()
+    ).toBeVisible({
       timeout: 60_000,
     });
   });

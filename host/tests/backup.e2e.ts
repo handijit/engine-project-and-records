@@ -50,6 +50,7 @@ const payable = async (page: Page): Promise<string> => {
   await openPayment(page);
   return page
     .getByText(/ödenecek [\d.]+,\d\d TL/)
+    .filter({ visible: true })
     .first()
     .innerText();
 };

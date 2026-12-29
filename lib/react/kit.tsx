@@ -43,7 +43,7 @@ const ratioText = (ratio6: number): string =>
 
 /** An amount in kuruş. */
 const moneyText = (kurus: number): string => formatMoney(kurus as never);
-/** What is still to come of an amount, which stands out of its row; nothing where none is. */
+/** What is still to come of an amount, which stands out of its row; empty where there is no amount. */
 const LeftText = ({
   kurus,
 }: {
@@ -52,7 +52,7 @@ const LeftText = ({
   kurus === null ? null : kurus > 0 ? (
     <strong>{moneyText(kurus)}</strong>
   ) : (
-    <>{kurus === 0 ? "Kalmadı" : `${moneyText(-kurus)} fazla`}</>
+    <>{kurus === 0 ? moneyText(0) : `Fazla ${moneyText(-kurus)}`}</>
   );
 /** A quantity with as many decimals as it has. */
 const qtyText = (qty4: number | null): string =>

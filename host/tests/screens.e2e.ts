@@ -15,6 +15,7 @@ import {
   openMeasurement,
   openPayment,
   openUnpaid,
+  openRow,
 } from "./drive";
 import type { Kept } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
@@ -31,7 +32,7 @@ test("the screens open over the sample", async () => {
   });
   await passFirstStart(page, { company: "Demir Yapı", isSample: true });
   const seen = async (name: string, target: ReturnType<Page["locator"]>) => {
-    await expect(target.first()).toBeVisible();
+    await expect(target.filter({ visible: true }).first()).toBeVisible();
     // What it is still fading or reading is over before the picture.
     await page.waitForTimeout(400);
     await page.screenshot({ path: join(OUT, `${name}.png`) });
@@ -52,7 +53,11 @@ test("the screens open over the sample", async () => {
     ["report-materials", "Malzeme ihtiyacı"],
   ] as const) {
     await menu(page, "Raporlar");
-    await page.getByText(name, { exact: true }).first().click();
+    await page
+      .getByText(name, { exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
     await seen(file, page.getByRole("grid").getByRole("gridcell"));
   }
   await menu(page, "Keşifler");
@@ -110,7 +115,11 @@ test("the screens open over the sample", async () => {
       page.getByRole("table", { name: tab }).getByRole("row").nth(1)
     );
   }
-  await page.getByText("Makine ile sert toprak kazılması").first().click();
+  await page
+    .getByText("Makine ile sert toprak kazılması")
+    .filter({ visible: true })
+    .first()
+    .click();
   await seen(
     "ledger-entries",
     page.getByRole("table", { name: "Kalemin ataşmanları" })
@@ -153,7 +162,10 @@ test("the screens open over the sample", async () => {
     save: join(OUT, "yok.pdf"),
   });
   await page.getByRole("button", { name: "Dosya ekle" }).first().click();
-  await seen("measurement-files", page.getByText("contract").first());
+  await seen(
+    "measurement-files",
+    page.getByText("contract").filter({ visible: true }).first()
+  );
   await page.getByRole("button", { name: "Föyü yazdır" }).click();
   await page.waitForTimeout(1_500);
   await seen("measurement-sheet", page.getByRole("dialog"));
@@ -187,7 +199,7 @@ test("the screens open over the sample", async () => {
   await page
     .getByRole("button", { name: "Onayla ve yazdır", exact: true })
     .click();
-  await seen("payment-approve", page.getByText(/onayı geri alınamaz/));
+  await seen("payment-approve", page.getByText(/Onaylanan hakediş değişmez/));
   await page
     .getByRole("button", { name: "Onayla ve yazdır", exact: true })
     .last()
@@ -240,7 +252,7 @@ test("the screens open over the sample", async () => {
   });
   await menu(page, "Hakedişler");
   await page.getByRole("tab", { name: /Onay bekleyen/ }).click();
-  await page.getByText("24 derslikli okul binası").first().click();
+  await openRow(page, "24 derslikli okul binası");
   await page.getByRole("tab", { name: "Belgeler" }).click();
   await page
     .getByRole("button", { name: "Kesin hesap cetveli: yazdır" })
@@ -249,8 +261,11 @@ test("the screens open over the sample", async () => {
   await seen("paper-final-account", page.getByRole("dialog"));
   await page.keyboard.press("Escape");
   await menu(page, "Hakedişler");
-  await page.getByRole("tab", { name: /Onaylı/ }).click();
-  await page.getByText("24 derslikli okul binası").first().click();
+  await page
+    .getByRole("tab", { name: /Onaylı/ })
+    .first()
+    .click();
+  await openRow(page, "24 derslikli okul binası");
   await page.getByRole("tab", { name: "İtirazlar" }).click();
   await page.getByRole("button", { name: "Dilekçeyi yazdır" }).first().click();
   await page.waitForTimeout(1_500);

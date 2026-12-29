@@ -108,7 +108,11 @@ const ROUTES = [
   },
   {
     name: "Yeni sözleşme",
-    open: through(list("Sözleşmeler"), "Yeni sözleşme"),
+    // The page comes back on the tab it was left on; the button is the contracts'.
+    open: async (page: QaPage) => {
+      await on(list("Sözleşmeler"), "Devam eden")(page);
+      await click(asPage(page), "Yeni sözleşme");
+    },
     dialogs: [dialog("Yeni firma")],
   },
   {
@@ -283,8 +287,15 @@ const allow = [
   "Fiyat farkı hesap cetveli",
 ];
 
+/** Where a figure of the bar lands: on its list, whatever it reads that day. */
+const FIGURES: readonly (readonly [RegExp, string])[] = [
+  [/^Süren iş [\d−-]/u, "Sözleşmeler"],
+  [/^Onay bekleyen [\d−-]/u, "Hakedişler"],
+  [/^Alacak [\d−-]/u, "Hakedişler"],
+  [/^Borç [\d−-]/u, "Hakedişler"],
+];
 /** Where a tile of Bugün lands: the list its number counts, whatever the number is that day. */
-const TARGETS = Object.fromEntries(
+const NAMED = Object.fromEntries(
   Object.entries({
     "Hakediş dönemi gelen sözleşme": "Sözleşmeler",
     "Onay bekleyen ataşman": "Ataşmanlar",
@@ -297,6 +308,11 @@ const TARGETS = Object.fromEntries(
     ])
   )
 );
+const TARGETS = new Proxy<Record<string, string>>(NAMED, {
+  get: (named, label) =>
+    named[String(label)] ??
+    FIGURES.find(([begins]) => begins.test(String(label)))?.[1],
+});
 
 /** The gates of these screens: those that show the regulation's terms apart from the others. */
 const passGates = async (
@@ -453,7 +469,11 @@ test("QA guided tours", async () => {
     // Every tour Yardım lists, run to its end: a step whose target is not found is a finding.
     tours: {
       open: (each) =>
-        asPage(each).getByText("Yardım", { exact: true }).first().click(),
+        asPage(each)
+          .getByText("Yardım", { exact: true })
+          .filter({ visible: true })
+          .first()
+          .click(),
     },
   });
   const report = await runQa(page, qa, {

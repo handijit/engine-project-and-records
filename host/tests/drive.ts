@@ -36,18 +36,23 @@ export const settings = async (page: Page, section: string): Promise<void> => {
     .click();
 };
 
+// A record comes back on the tab it was left on: every opener goes to its first.
 /** Opens the sample's main contract. */
 export const openContract = async (page: Page): Promise<void> => {
   await leaveTo(page, "Sözleşmeler");
-  await page.getByText("24 derslikli okul binası").first().click();
+  await page.getByRole("tab", { name: /^Devam eden/ }).click();
+  await openRow(page, "24 derslikli okul binası");
   await page.getByRole("tab", { name: "İş programı" }).waitFor();
+  await tab(page, /^Özet/);
 };
 
 /** Opens the sample's estimate being worked on. */
 export const openEstimate = async (page: Page): Promise<void> => {
   await leaveTo(page, "Keşifler");
-  await page.getByText("KŞF-000001").first().click();
+  await page.getByRole("tab", { name: /^Taslak/ }).click();
+  await openRow(page, "KŞF-000001");
   await page.getByRole("tab", { name: /Revizyonlar/ }).waitFor();
+  await tab(page, /^Pozlar/);
 };
 
 /** The work whose measurement is opened. */
@@ -76,25 +81,24 @@ export const openMeasurement = async (page: Page): Promise<void> => {
   await awaitCheck(page);
   await leaveTo(page, "Ataşmanlar");
   await page.getByRole("tab", { name: /Onay bekleyen/ }).click();
-  await page.getByText(MEASURED).first().click();
-  await page.getByRole("tab", { name: "Ölçüler" }).waitFor();
+  await openRow(page, MEASURED);
+  await tab(page, /^Ölçüler/);
 };
 
 /** Opens the sample's payment that waits for its approval. */
 export const openPayment = async (page: Page): Promise<void> => {
   await leaveTo(page, "Hakedişler");
   await page.getByRole("tab", { name: /Onay bekleyen/ }).click();
-  await page.getByText("24 derslikli okul binası").first().click();
+  await openRow(page, "24 derslikli okul binası");
   await page.getByRole("tab", { name: "Yapılan işler" }).waitFor();
+  await tab(page, /^Özet/);
 };
 
 /** Opens the sample's electric subcontract, which has no payment yet. */
 export const openUnpaid = async (page: Page): Promise<void> => {
   await leaveTo(page, "Sözleşmeler");
-  await page
-    .getByText(/elektrik/i)
-    .first()
-    .click();
+  await page.getByRole("tab", { name: /^Devam eden/ }).click();
+  await openRow(page, /elektrik/i);
   await page.getByRole("tab", { name: "Hakedişler" }).click();
   await page.getByRole("button", { name: "Önceki hakedişleri gir" }).waitFor();
 };
@@ -117,7 +121,7 @@ export const openRow = (page: Page, text: string | RegExp): Promise<void> =>
     .first()
     .click();
 export const said = (page: Page, text: string | RegExp) =>
-  expect(page.getByText(text).first()).toBeVisible();
+  expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
 export const closed = (page: Page) =>
   expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -129,6 +133,7 @@ export const field = (scope: Page | Locator, name: string) =>
         `^${name.replace(/[()?.%/]/g, "\\$&")}\\s*\\*?\\s*(\\(zorunlu\\))?$`
       )
     )
+    .filter({ visible: true })
     .first();
 
 /** Takes an option of a searched choice from the keyboard. */
@@ -150,7 +155,14 @@ export const choose = async (
   await expect(page.getByRole("option").first()).toContainText(text);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox")).toHaveCount(0);
-  await expect(choice).toContainText(text);
+  // The box that is typed in holds its value, a button shows it.
+  await expect
+    .poll(() =>
+      choice.evaluate((node) =>
+        node instanceof HTMLInputElement ? node.value : node.textContent
+      )
+    )
+    .toContain(text);
 };
 
 type Answer = {
