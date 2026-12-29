@@ -37,6 +37,9 @@ All notable changes to this package are documented here. The format follows
   the row being written.
 - A window that saves and opens a page closes first; a deleted record's tab goes back to its list.
 - "Bugün" gives the money of a payment that is waited for in a column of its own.
+- The money stands whole in the lists of contracts, measurements and payments in a small window: it comes before the
+  other side and the kind of the contract, and "Sözleşme" no longer says the firm again. A tab says first what it is:
+  "3. hakediş · …", "Keşif · …".
 - A button of a notice ("Geri al", "Kaydı aç") opens its page also when the tab it came from is closed.
 - Needs app-kit 8.35 and React 19.2.
 - The contracts' and the payments' lists say the other side and their phone, and have their columns in the order they are

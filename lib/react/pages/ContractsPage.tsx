@@ -255,13 +255,6 @@ const ContractsPage = ({
           render: (row) => row.name,
         },
         {
-          key: "parties",
-          readOnly: "page",
-          label: "Sözleşme",
-          render: (row) =>
-            `${row.doer === null ? labelIn(CONTRACT_ROLES, row.role) : `Taşeron: ${row.doer}`}, ${labelIn(CONTRACT_KINDS, row.kind).toLocaleLowerCase("tr")}`,
-        },
-        {
           key: "party",
           label: "Karşı taraf",
           readOnly: "page",
@@ -288,6 +281,13 @@ const ContractsPage = ({
           isMoney: true,
           isAlwaysVisible: true,
           render: (row) => <LeftText kurus={row.left} />,
+        },
+        {
+          key: "parties",
+          readOnly: "page",
+          label: "Sözleşme",
+          render: (row) =>
+            `${row.doer === null ? labelIn(CONTRACT_ROLES, row.role) : "Taşeron"}, ${labelIn(CONTRACT_KINDS, row.kind).toLocaleLowerCase("tr")}`,
         },
         {
           key: "status",

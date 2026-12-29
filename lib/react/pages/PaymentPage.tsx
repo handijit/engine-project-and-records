@@ -148,7 +148,7 @@ const PaymentPage = ({
   useTabTitle(
     payment === undefined
       ? null
-      : `${payment.contract_name} · ${String(payment.no)}. hakediş`
+      : `${String(payment.no)}. hakediş · ${payment.contract_name}`
   );
   const isContractOpen = contract !== undefined && isRunning(contract);
   const isOpen =

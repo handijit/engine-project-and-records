@@ -113,7 +113,9 @@ it("goes back to the list from a record that is deleted", async () => {
     })
   );
   await screen.findByRole("heading", { name: "Keşifler" });
-  expect(within(strip()).queryByRole("button", { name: "Depo" })).toBeNull();
+  expect(
+    within(strip()).queryByRole("button", { name: "Keşif · Depo" })
+  ).toBeNull();
   // Its tab is closed: "Geri al" opens the page again, from whatever screen is on view.
   fireEvent.click(screen.getByRole("link", { name: "Raporlar" }));
   await screen.findByRole("heading", { name: "Raporlar" });

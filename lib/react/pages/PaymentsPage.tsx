@@ -69,7 +69,7 @@ const PAYMENT_COLUMNS: readonly DataTableColumn<PaymentRow>[] = [
   {
     key: "no",
     readOnly: "page",
-    label: "Hakediş no",
+    label: "No",
     isAlwaysVisible: true,
     render: paymentName,
   },
@@ -272,13 +272,13 @@ const PaymentsPage = ({
             isAlwaysVisible: true,
             render: (row) => row.contract_name,
           },
+          ...PAYMENT_COLUMNS,
           {
             key: "party",
             label: "Karşı taraf",
             readOnly: "page",
             render: (row) => row.party ?? "",
           },
-          ...PAYMENT_COLUMNS,
           {
             key: "phone",
             label: "Telefon",

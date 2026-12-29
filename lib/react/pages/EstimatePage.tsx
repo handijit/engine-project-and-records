@@ -11,6 +11,7 @@ import {
   TableCard,
   useNavigation,
   useShellNavigate,
+  useTabTitle,
   WriteFormDialog,
 } from "@handijitcom/app-kit/react";
 import {
@@ -452,6 +453,8 @@ const EstimatePage = ({
   const close = (): void => setDialog(null);
   const data = load.data?.estimate.id === id ? load.data : null;
   const estimate = data?.estimate;
+  // Its contract bears the same name: what it is stands first, where the tab is not cut.
+  useTabTitle(estimate === undefined ? null : `Keşif · ${estimate.name}`);
   const isDraft = estimate?.status === "draft";
   const isLast = data?.revisions[0]?.id === id;
   const revise = (): Promise<void> =>

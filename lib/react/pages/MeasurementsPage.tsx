@@ -37,12 +37,6 @@ const MEASUREMENT_COLUMNS: readonly DataTableColumn<Measurement>[] = [
     render: (row) => `${row.line_code} ${row.line_description}`,
   },
   {
-    key: "taker",
-    readOnly: "page",
-    label: "İşi yapan",
-    render: (row) => row.subcontract_name ?? "",
-  },
-  {
     key: "qty",
     label: "Miktar",
     isNumeric: true,
@@ -55,6 +49,12 @@ const MEASUREMENT_COLUMNS: readonly DataTableColumn<Measurement>[] = [
     label: "Tutar",
     isMoney: true,
     render: (row) => (row.amount === null ? "" : moneyText(row.amount)),
+  },
+  {
+    key: "taker",
+    readOnly: "page",
+    label: "İşi yapan",
+    render: (row) => row.subcontract_name ?? "",
   },
   {
     key: "status",
@@ -163,14 +163,14 @@ const MeasurementsPage = ({
         placeholder="Ataşman no, poz, sözleşme ya da firma"
         onOpen={({ id }) => navigation.navigate({ view: "measurement", id })}
         columns={[
-          ...MEASUREMENT_COLUMNS.slice(0, 2),
+          ...MEASUREMENT_COLUMNS.slice(0, 5),
           {
             key: "job",
             readOnly: "page",
             label: "Sözleşme",
             render: (row) => row.contract_name,
           },
-          ...MEASUREMENT_COLUMNS.slice(2),
+          ...MEASUREMENT_COLUMNS.slice(5),
         ]}
         testId="measurements"
       />
