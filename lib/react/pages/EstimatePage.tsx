@@ -10,6 +10,7 @@ import {
   RecordPage,
   TableCard,
   useNavigation,
+  useShellNavigate,
   WriteFormDialog,
 } from "@handijitcom/app-kit/react";
 import {
@@ -426,6 +427,7 @@ const EstimatePage = ({
 }): ReactElement => {
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
+  const openFromNotice = useShellNavigate<Route>();
   const land = useLanding();
   const [round, setRound] = useState(0);
   const [dialog, setDialog] = useState<
@@ -476,7 +478,7 @@ const EstimatePage = ({
                 id: gone.id,
                 version: gone.version,
               });
-              navigation.navigate({ view: "estimate", id });
+              openFromNotice({ view: "estimate", id });
             }),
         },
       });

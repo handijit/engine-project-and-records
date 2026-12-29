@@ -3,6 +3,7 @@ import {
   RecordPage,
   useNavigation,
   useReadOnly,
+  useShellNavigate,
   useTabTitle,
 } from "@handijitcom/app-kit/react";
 import {
@@ -108,6 +109,7 @@ const PaymentPage = ({
 }): ReactElement => {
   const { call, print } = useEngine();
   const navigation = useNavigation<Route>();
+  const openFromNotice = useShellNavigate<Route>();
   const land = useLanding();
   const [round, setRound] = useState(0);
   const isReadOnly = useReadOnly() !== null;
@@ -207,7 +209,7 @@ const PaymentPage = ({
                 id: gone.id,
                 version: gone.version,
               });
-              navigation.navigate({ view: "payment", id });
+              openFromNotice({ view: "payment", id });
             }),
         },
       });

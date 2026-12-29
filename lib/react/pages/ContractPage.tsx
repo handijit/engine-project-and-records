@@ -10,6 +10,7 @@ import {
   RecordPage,
   TableCard,
   useNavigation,
+  useShellNavigate,
   WriteButton,
   WriteFormDialog,
 } from "@handijitcom/app-kit/react";
@@ -433,6 +434,7 @@ const ContractPage = ({
 }): ReactElement => {
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
+  const openFromNotice = useShellNavigate<Route>();
   const land = useLanding();
   const [round, setRound] = useState(0);
   const [dialog, setDialog] = useState<Part | "remove" | "status" | null>(null);
@@ -501,7 +503,7 @@ const ContractPage = ({
                 id: gone.id,
                 version: gone.version,
               });
-              navigation.navigate({ view: "contract", id });
+              openFromNotice({ view: "contract", id });
             }),
         },
       });

@@ -10,6 +10,7 @@ import {
   RecordPage,
   TableCard,
   useNavigation,
+  useShellNavigate,
 } from "@handijitcom/app-kit/react";
 import { AttachmentPanel } from "@handijitcom/domain-attachment/react";
 import {
@@ -93,6 +94,7 @@ const MeasurementPage = ({
   const { call, print } = useEngine();
   const files = useAttachmentApi();
   const navigation = useNavigation<Route>();
+  const openFromNotice = useShellNavigate<Route>();
   const land = useLanding();
   const [round, setRound] = useState(0);
   const [isBusy, setBusy] = useState(false);
@@ -178,7 +180,7 @@ const MeasurementPage = ({
                 id: gone.id,
                 version: gone.version,
               });
-              navigation.navigate({ view: "measurement", id });
+              openFromNotice({ view: "measurement", id });
             }),
         },
       });

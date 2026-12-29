@@ -37,7 +37,8 @@ All notable changes to this package are documented here. The format follows
   the row being written.
 - A window that saves and opens a page closes first; a deleted record's tab goes back to its list.
 - "Bugün" gives the money of a payment that is waited for in a column of its own.
-- Needs app-kit 8.34 and React 19.2.
+- A button of a notice ("Geri al", "Kaydı aç") opens its page also when the tab it came from is closed.
+- Needs app-kit 8.35 and React 19.2.
 - The contracts' and the payments' lists say the other side and their phone, and have their columns in the order they are
   asked for: which job, whose, how much, what came, what is left, the state. A measurement says its amount and the
   payment it is in, an estimate its price list, a subcontract what was paid and what is left.

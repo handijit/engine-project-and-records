@@ -114,6 +114,11 @@ it("goes back to the list from a record that is deleted", async () => {
   );
   await screen.findByRole("heading", { name: "Keşifler" });
   expect(within(strip()).queryByRole("button", { name: "Depo" })).toBeNull();
+  // Its tab is closed: "Geri al" opens the page again, from whatever screen is on view.
+  fireEvent.click(screen.getByRole("link", { name: "Raporlar" }));
+  await screen.findByRole("heading", { name: "Raporlar" });
+  fireEvent.click(await screen.findByRole("button", { name: "Geri al" }));
+  await screen.findByRole("heading", { name: "Depo" });
 });
 
 it("looks at a found item once: what is typed there since stays", async () => {
