@@ -58,6 +58,7 @@ All notable changes to this package are documented here. The format follows
 ### Fixed
 
 - A lump sum's measurement has no amount in the list; it read 0,00 TL.
+- The work of a payment shows both of its amounts whole at 1280×720; the quantity before stands after them.
 - A lump sum's works print their percent as "%62,5" on every paper, and on the green ledger and its Excel no longer as a
   quantity of the work's own unit.
 - A row of a contract or an estimate that lacks something is not dropped in silence: the sheet says what it lacks, its

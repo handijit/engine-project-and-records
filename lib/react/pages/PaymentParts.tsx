@@ -182,13 +182,6 @@ const LinesCard = ({
             render: (row) => row.description,
           },
           {
-            key: "prev",
-            readOnly: "computed",
-            label: "Önceki",
-            isNumeric: true,
-            render: (row) => qty(row, row.prev),
-          },
-          {
             key: "period",
             readOnly: "computed",
             label: "Bu dönem",
@@ -212,7 +205,7 @@ const LinesCard = ({
           {
             key: "amount",
             readOnly: "computed",
-            label: "Bu dönemin tutarı",
+            label: "Dönem tutarı",
             isMoney: true,
             isAlwaysVisible: true,
             render: (row) => moneyText(row.cum_amount - row.prev_amount),
@@ -223,6 +216,14 @@ const LinesCard = ({
             label: "Toplam tutar",
             isMoney: true,
             render: (row) => moneyText(row.cum_amount),
+          },
+          // It scrolls on a small window; the amounts do not.
+          {
+            key: "prev",
+            readOnly: "computed",
+            label: "Önceki miktar",
+            isNumeric: true,
+            render: (row) => qty(row, row.prev),
           },
         ]}
       />
