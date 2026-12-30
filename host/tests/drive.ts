@@ -19,13 +19,24 @@ export const menu = (page: Page, name: string) =>
 
 /** Goes to a menu item from any screen: one left half filled asks first, and is left. */
 export const leaveTo = async (page: Page, name: string): Promise<void> => {
-  await menu(page, name);
+  const link = page.getByRole("link", { name, exact: true }).first();
   const leave = page.getByRole("button", { name: "Kaydetmeden devam et" });
-  // Nothing on the screen says that no question will come.
-  await leave.waitFor({ timeout: 1_500 }).then(
-    () => leave.click(),
-    () => undefined
-  );
+  // A screen under the same item leaves its mark on the menu: only the question can tell then.
+  const isUnder = (await link.getAttribute("aria-current")) === "page";
+  await link.click();
+  if (isUnder)
+    await leave.waitFor({ timeout: 300 }).catch(() => {
+      // No question came: nothing was half filled.
+    });
+  else
+    await expect
+      .poll(
+        async () =>
+          (await leave.isVisible()) ||
+          (await link.getAttribute("aria-current")) === "page"
+      )
+      .toBe(true);
+  if (await leave.isVisible()) await leave.click();
 };
 
 export const settings = async (page: Page, section: string): Promise<void> => {

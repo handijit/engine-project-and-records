@@ -40,7 +40,7 @@ const measure = (
   });
 
 test("every column of money is on the screen at 1280×720", async () => {
-  test.setTimeout(15 * 60_000);
+  test.setTimeout(45 * 60_000);
   const { app, page } = await launchHost();
   await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
   await app.evaluate(({ BrowserWindow }) => {
@@ -50,6 +50,7 @@ test("every column of money is on the screen at 1280×720", async () => {
   const pane = page.locator(".hd-app-shell__content:visible");
   const found: string[] = [];
   let columns = 0;
+  let records = 0;
   const look = async (where: string): Promise<void> => {
     // The rows are read after the page is drawn.
     await page.waitForTimeout(400);
@@ -103,26 +104,38 @@ test("every column of money is on the screen at 1280×720", async () => {
       }
       continue;
     }
-    // Each tab's first record, with the tabs of its own page.
+    // Each tab's every record, once, with the tabs of its own page: an account's statement is as
+    // wide as what is written in it. Windows are one form: the first is enough.
+    const opened = new Set<string>();
     await tabs(name, async (where, at) => {
-      const link = pane.locator("tbody tr [data-ui-record-link]").first();
-      if ((await link.count()) === 0) return;
-      await link.click();
-      await page.waitForTimeout(300);
-      if (await page.getByRole("dialog").isVisible()) {
-        await look(`${where} › pencere`);
-        await page.keyboard.press("Escape");
-        await expect(page.getByRole("dialog")).toHaveCount(0);
-        return;
+      const links = pane.locator("tbody tr [data-ui-record-link]");
+      const titles = await links.allInnerTexts();
+      for (const [index, title] of titles.entries()) {
+        if (opened.has(title)) continue;
+        opened.add(title);
+        await links.nth(index).click();
+        await page.waitForTimeout(300);
+        if (await page.getByRole("dialog").isVisible()) {
+          await look(`${where} › pencere`);
+          await page.keyboard.press("Escape");
+          await expect(page.getByRole("dialog")).toHaveCount(0);
+          return;
+        }
+        await tabs(`${where} › ${title}`);
+        await menu(name);
+        if ((await pane.getByRole("tab").count()) > at)
+          await pane.getByRole("tab").nth(at).click();
+        await expect
+          .poll(() => links.allInnerTexts(), {
+            message: `${where}: the list after "${title}"`,
+          })
+          .toEqual(titles);
       }
-      await tabs(`${where} › kayıt`);
-      await menu(name);
-      if ((await pane.getByRole("tab").count()) > at)
-        await pane.getByRole("tab").nth(at).click();
     });
+    records += opened.size;
   }
   await app.close();
-  console.log(`${String(columns)} money columns`);
+  console.log(`${String(columns)} money columns, ${String(records)} records`);
   expect(found).toEqual([]);
   expect(columns).toBeGreaterThan(10);
 });

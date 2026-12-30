@@ -89,12 +89,26 @@ const REPORTS = [
   "Malzeme ihtiyacı",
 ];
 
-/** Every screen of the engine, with its tabs and dialogs. */
+/** The sections of Ayarlar with the ids of their cards: all of them stand on one page. */
+const SECTIONS = {
+  Firma: "company",
+  "Belge seçenekleri": "documents",
+  "İçe ve dışa aktarma": "transfer",
+  Yedekleme: "backup",
+  "Örnek veri": "sample",
+  Lisans: "license",
+  Görünüm: "display",
+} as const;
+
+/**
+ * Every screen of the engine, with its tabs and dialogs. A menu item comes back on the tab it was
+ * left on: a page with tabs is opened on its first by name.
+ */
 const ROUTES = [
   { name: "Bugün", open: { menu: "Bugün" }, dialogs: [dialog("Ataşman gir")] },
   {
     name: "Sözleşmeler",
-    open: { menu: "Sözleşmeler" },
+    open: on(list("Sözleşmeler"), "Devam eden"),
     tabs: ["Devam eden", "Geçici kabul", "Kesin kabul", "Tümü"],
   },
   {
@@ -108,7 +122,7 @@ const ROUTES = [
   },
   {
     name: "Yeni sözleşme",
-    // The page comes back on the tab it was left on; the button is the contracts'.
+    // The button is the contracts' tab's.
     open: async (page: QaPage) => {
       await on(list("Sözleşmeler"), "Devam eden")(page);
       await click(asPage(page), "Yeni sözleşme");
@@ -164,7 +178,7 @@ const ROUTES = [
   },
   {
     name: "Ataşmanlar",
-    open: { menu: "Ataşmanlar" },
+    open: on(list("Ataşmanlar"), "Onay bekleyen"),
     tabs: ["Onay bekleyen", "İade edildi", "Onaylı", "Tümü"],
     dialogs: [dialog("Ataşman gir")],
   },
@@ -176,7 +190,7 @@ const ROUTES = [
   },
   {
     name: "Hakedişler",
-    open: { menu: "Hakedişler" },
+    open: on(list("Hakedişler"), "Onay bekleyen"),
     tabs: ["Onay bekleyen", "Onaylı", "Tümü", "Kurallar"],
     dialogs: [dialog("Yeni hakediş")],
   },
@@ -205,7 +219,7 @@ const ROUTES = [
   },
   {
     name: "Keşifler",
-    open: { menu: "Keşifler" },
+    open: on(list("Keşifler"), "Taslak"),
     tabs: ["Taslak", "Sözleşmeye aktarıldı", "Önceki revizyonlar", "Tümü"],
     dialogs: [dialog("Yeni keşif")],
   },
@@ -231,7 +245,7 @@ const ROUTES = [
   },
   {
     name: "Poz ve fiyatlar",
-    open: { menu: "Poz ve fiyatlar" },
+    open: on(list("Poz ve fiyatlar"), "Pozlar"),
     tabs: [
       "Pozlar",
       "Fiyat listeleri",
@@ -250,15 +264,7 @@ const ROUTES = [
       await click(asPage(page), new RegExp(`^${name}`));
     },
   })),
-  ...[
-    "Firma",
-    "Belge seçenekleri",
-    "İçe ve dışa aktarma",
-    "Yedekleme",
-    "Örnek veri",
-    "Lisans",
-    "Görünüm",
-  ].map((name) => ({ ...section(name), dialogs: [] })),
+  ...Object.keys(SECTIONS).map((name) => ({ ...section(name), dialogs: [] })),
 ];
 
 /** Opened by a button that writes, which the read-only program greys: the shell test's. */
@@ -289,10 +295,10 @@ const allow = [
 
 /** Where a figure of the bar lands: on its list, whatever it reads that day. */
 const FIGURES: readonly (readonly [RegExp, string])[] = [
-  [/^Süren iş [\d−-]/u, "Sözleşmeler"],
-  [/^Onay bekleyen [\d−-]/u, "Hakedişler"],
-  [/^Alacak [\d−-]/u, "Hakedişler"],
-  [/^Borç [\d−-]/u, "Hakedişler"],
+  [/^Süren iş [\d•−-]/u, "Sözleşmeler"],
+  [/^Onay bekleyen [\d•−-]/u, "Hakedişler"],
+  [/^Alacak [\d•−-]/u, "Hakedişler"],
+  [/^Borç [\d•−-]/u, "Hakedişler"],
 ];
 /** Where a tile of Bugün lands: the list its number counts, whatever the number is that day. */
 const NAMED = Object.fromEntries(
@@ -363,33 +369,87 @@ test("QA gates", async () => {
   await passGates(host, ROUTES, "gates", true);
 });
 
+/** The run of the buttons on `routes`; what a button does depends on neither theme nor size. */
+const pressAll = async (
+  { app, page }: Pick<Awaited<ReturnType<typeof launchHost>>, "app" | "page">,
+  routes: typeof ROUTES,
+  folder: string,
+  selector?: string
+): Promise<QaReport> => {
+  const qa = defineQa({
+    app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+    engine: ENGINE,
+    // A press goes from any screen to one with the terms: which has them, the gates above say.
+    allow,
+    routes,
+    targets: TARGETS,
+    viewports: [{ width: 1280, height: 800 }],
+    themes: ["light"],
+    ...(selector === undefined ? {} : { buttons: { selector } }),
+  });
+  return runQa(page, qa, {
+    out: join(REPORTS_FOLDER, folder),
+    checks: ["buttons"],
+  });
+};
+
 // Every button of every screen, a few screens at a time: pressing them changes the data, so each
-// group starts on a sample of its own. What a button does depends on neither theme nor size.
+// group starts on a sample of its own.
 const GROUP = 5;
-for (let from = 0; from < ROUTES.length; from += GROUP) {
-  const group = ROUTES.slice(from, from + GROUP);
+const isSection = ({ name }: { readonly name: string }): boolean =>
+  name.startsWith("Ayarlar: ");
+const PRESSED = ROUTES.filter((route) => !isSection(route));
+for (let from = 0; from < PRESSED.length; from += GROUP) {
+  const group = PRESSED.slice(from, from + GROUP);
   test(`QA buttons: ${group.map(({ name }) => name).join(", ")}`, async () => {
-    test.setTimeout(30 * 60_000);
-    const { app, page } = await launchHost();
-    await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
-    const qa = defineQa({
-      app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
-      engine: ENGINE,
-      // A press goes from any screen to one with the terms: which has them, the gates above say.
-      allow,
-      routes: group,
-      targets: TARGETS,
-      viewports: [{ width: 1280, height: 800 }],
-      themes: ["light"],
+    test.setTimeout(60 * 60_000);
+    const host = await launchHost();
+    await passFirstStart(host.page, {
+      company: "Demir Ticaret",
+      isSample: true,
     });
-    const report = await runQa(page, qa, {
-      out: join(REPORTS_FOLDER, `buttons-${from / GROUP}`),
-      checks: ["buttons"],
-    });
-    await app.close();
+    const report = await pressAll(
+      host,
+      group,
+      `buttons-${String(from / GROUP)}`
+    );
+    await host.app.close();
     assertQaPassed(report);
   });
 }
+
+// The sections of Ayarlar are one page: each is pressed on its own card, once.
+test("QA buttons: Ayarlar", async () => {
+  test.setTimeout(30 * 60_000);
+  const host = await launchHost();
+  await passFirstStart(host.page, { company: "Demir Ticaret", isSample: true });
+  const controls = [
+    "button",
+    "a[href]",
+    '[role="switch"]',
+    '[role="radio"]',
+    'input[type="checkbox"]',
+    'input[type="radio"]',
+    "summary",
+  ].join(", ");
+  const reports: QaReport[] = [];
+  for (const route of ROUTES.filter(isSection)) {
+    const name = route.name.replace("Ayarlar: ", "") as keyof typeof SECTIONS;
+    const id = SECTIONS[name];
+    const card = `#hd-settings-${id} :is(${controls})`;
+    // The last press of the section before may have left a window open.
+    await host.page.reload();
+    await settings(host.page, name);
+    await host.page.locator(card).first().waitFor();
+    console.log(
+      `${route.name}: ${String(await host.page.locator(card).filter({ visible: true }).count())} buttons`
+    );
+    reports.push(await pressAll(host, [route], `buttons-${id}`, card));
+  }
+  await host.app.close();
+  // All are read before any fails.
+  for (const report of reports) assertQaPassed(report);
+});
 
 // Every field of every screen typed in, a few screens at a time.
 for (let from = 0; from < ROUTES.length; from += GROUP) {
