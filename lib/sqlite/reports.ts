@@ -102,7 +102,7 @@ const paymentSummary = (contracts: ReportFilter): ReportDefinition => ({
   group: "payment",
   title: "Hakediş özeti",
   description:
-    "Bir sözleşmenin onaylı hakedişleri dönem dönem: tutar, fiyat farkı, KDV, kesintiler ve ödenecek.",
+    "Bir sözleşmenin onaylı hakedişleri dönem dönem: tutar, fiyat farkı, KDV, kesintiler ve ödenecek. Onay bekleyen hakediş girmez, onaylanınca eklenir.",
   keywords: "hakediş dönem ödenecek tahakkuk",
   source: `SELECT p.id AS id, p.contract_id AS contract_id, p.no AS no, ${PAYMENT_NAME} AS name,
       ${words("p.kind", PAYMENT_KINDS)} AS kind, p.period_start AS period_start,
