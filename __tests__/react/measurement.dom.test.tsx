@@ -134,6 +134,21 @@ it("approves what waits in a contract and shows it in the green ledger", async (
   });
   expect(within(entries).getAllByText("Bu dönem")).toHaveLength(2);
   await screen.findByText(/toplam 20 m²/);
+  // One of them is opened: the ledger, kept in its tab, is not come back to with the window over it.
+  fireEvent.click(
+    within(entries).getAllByRole("row")[1]?.querySelector("td") as HTMLElement
+  );
+  await screen.findByRole("heading", { name: /Tuğla duvar|^AT/ });
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: "Açık sekmeler" })).getByRole(
+      "button",
+      { name: "Okul binası" }
+    )
+  );
+  await screen.findByRole("table", { name: "Yeşil defter" });
+  expect(
+    screen.queryByRole("table", { name: "Kalemin ataşmanları" })
+  ).toBeNull();
 });
 
 it("asks a lump sum's percent, not its measures", async () => {

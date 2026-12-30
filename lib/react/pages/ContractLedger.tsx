@@ -183,9 +183,11 @@ const EntriesDialog = ({
         label="Kalemin ataşmanları"
         rows={[...line.measurements]}
         getRowKey={(row) => row.id}
-        onRowActivate={({ id }) =>
-          navigation.navigate({ view: "measurement", id })
-        }
+        onRowActivate={({ id }) => {
+          // The ledger stays in its tab: come back to, it does not have the window over it.
+          onClose();
+          navigation.navigate({ view: "measurement", id });
+        }}
         emptyMessage="Bu kalemin onaylı ataşmanı yok."
         columns={[
           {
