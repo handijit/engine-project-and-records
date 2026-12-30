@@ -57,6 +57,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- The tour "Taşeronu izleyin" points at a contract of the list on view, not of one left open in a tab behind it.
 - The measurements of a line of the green ledger no longer wait over it after one of them was opened.
 - A lump sum's measurement has no amount in the list; it read 0,00 TL.
 - The work of a payment shows both of its amounts whole at 1280×720; the quantity before stands after them.

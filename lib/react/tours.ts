@@ -7,9 +7,12 @@ import type { Route } from "./routes";
 
 const { action, button, listRow, menu, nextStep, tab } = tourTargets;
 
-/** The first main contract of the list: a subcontract has no subcontracts of its own. */
+/**
+ * The first main contract of the list on view, never of one left in a tab behind it: a subcontract
+ * has no subcontracts of its own.
+ */
 const mainContract = (): Element | null =>
-  [...document.querySelectorAll("tbody tr")].find((row) =>
+  [...(listRow()?.closest("tbody")?.rows ?? [])].find((row) =>
     row.textContent.includes("Ana sözleşme")
   ) ?? null;
 
