@@ -399,8 +399,16 @@ const GROUP = 5;
 const isSection = ({ name }: { readonly name: string }): boolean =>
   name.startsWith("Ayarlar: ");
 const PRESSED = ROUTES.filter((route) => !isSection(route));
-for (let from = 0; from < PRESSED.length; from += GROUP) {
-  const group = PRESSED.slice(from, from + GROUP);
+/** Their last press deletes the record the screens after them open: those start on a new sample. */
+const DELETING = new Set(["Sözleşme", "Hakediş", "Keşif"]);
+const GROUPS = PRESSED.reduce<(typeof ROUTES)[]>((groups, route, at) => {
+  const before = PRESSED[at - 1];
+  if (at % GROUP === 0 || (before !== undefined && DELETING.has(before.name)))
+    groups.push([]);
+  groups.at(-1)?.push(route);
+  return groups;
+}, []);
+for (const group of GROUPS) {
   test(`QA buttons: ${group.map(({ name }) => name).join(", ")}`, async () => {
     test.setTimeout(60 * 60_000);
     const host = await launchHost();
@@ -411,7 +419,7 @@ for (let from = 0; from < PRESSED.length; from += GROUP) {
     const report = await pressAll(
       host,
       group,
-      `buttons-${String(from / GROUP)}`
+      `buttons-from-${String(PRESSED.indexOf(group[0] as (typeof PRESSED)[number]))}`
     );
     await host.app.close();
     assertQaPassed(report);

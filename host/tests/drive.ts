@@ -48,13 +48,44 @@ export const settings = async (page: Page, section: string): Promise<void> => {
 };
 
 // A record comes back on the tab it was left on: every opener goes to its first.
+/** Goes to a record's first tab; what an earlier press left half written on another is dropped. */
+const firstTab = async (page: Page, name: RegExp): Promise<void> => {
+  const first = page.getByRole("tab", { name }).first();
+  const leave = page.getByRole("button", { name: "Sil ve çık" });
+  await first.click();
+  await expect
+    .poll(
+      async () =>
+        (await leave.isVisible()) ||
+        (await first.getAttribute("aria-selected")) === "true"
+    )
+    .toBe(true);
+  if (await leave.isVisible()) await leave.click();
+};
+
+/** The sample's main contract. */
+const MAIN = "24 derslikli okul binası";
+/** The main contract is running when an earlier press gave it another state. */
+const awaitContract = async (page: Page): Promise<void> => {
+  const main = (await listed(page, "contract.contract")).find(
+    ({ role }) => role === "main"
+  );
+  if (main === undefined || main["status"] === "active") return;
+  await leaveTo(page, "Bugün");
+  await ask(page, "contract.status", {
+    contract: main.id,
+    status: "active",
+    on: new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }),
+  });
+};
 /** Opens the sample's main contract. */
 export const openContract = async (page: Page): Promise<void> => {
+  await awaitContract(page);
   await leaveTo(page, "Sözleşmeler");
   await page.getByRole("tab", { name: /^Devam eden/ }).click();
-  await openRow(page, "24 derslikli okul binası");
+  await openRow(page, MAIN);
   await page.getByRole("tab", { name: "İş programı" }).waitFor();
-  await tab(page, /^Özet/);
+  await firstTab(page, /^Özet/);
 };
 
 /** Opens the sample's estimate being worked on. */
@@ -63,7 +94,7 @@ export const openEstimate = async (page: Page): Promise<void> => {
   await page.getByRole("tab", { name: /^Taslak/ }).click();
   await openRow(page, "KŞF-000001");
   await page.getByRole("tab", { name: /Revizyonlar/ }).waitFor();
-  await tab(page, /^Pozlar/);
+  await firstTab(page, /^Pozlar/);
 };
 
 /** The work whose measurement is opened. */
@@ -93,16 +124,32 @@ export const openMeasurement = async (page: Page): Promise<void> => {
   await leaveTo(page, "Ataşmanlar");
   await page.getByRole("tab", { name: /Onay bekleyen/ }).click();
   await openRow(page, MEASURED);
-  await tab(page, /^Ölçüler/);
+  await firstTab(page, /^Ölçüler/);
+};
+
+/** Takes the last approval back when an earlier press approved the payment that waited. */
+const awaitPayment = async (page: Page): Promise<void> => {
+  const rows = await listed(page, "payment.payment");
+  if (rows.some(({ status }) => status !== "approved")) return;
+  const main = (await listed(page, "contract.contract")).find(
+    ({ role }) => role === "main"
+  );
+  const last = rows
+    .filter(({ contract }) => contract === main?.id)
+    .sort((a, b) => Number(b["no"]) - Number(a["no"]))[0];
+  if (last === undefined) throw new Error(`no payment of ${MAIN}`);
+  await leaveTo(page, "Bugün");
+  await ask(page, "payment.approve.reverse", { id: last.id });
 };
 
 /** Opens the sample's payment that waits for its approval. */
 export const openPayment = async (page: Page): Promise<void> => {
+  await awaitPayment(page);
   await leaveTo(page, "Hakedişler");
   await page.getByRole("tab", { name: /Onay bekleyen/ }).click();
-  await openRow(page, "24 derslikli okul binası");
+  await openRow(page, MAIN);
   await page.getByRole("tab", { name: "Yapılan işler" }).waitFor();
-  await tab(page, /^Özet/);
+  await firstTab(page, /^Özet/);
 };
 
 /** Opens the sample's electric subcontract, which has no payment yet. */
