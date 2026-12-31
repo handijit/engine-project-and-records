@@ -20,7 +20,7 @@ export const menu = (page: Page, name: string) =>
 /** Goes to a menu item from any screen: one left half filled asks first, and is left. */
 export const leaveTo = async (page: Page, name: string): Promise<void> => {
   const link = page.getByRole("link", { name, exact: true }).first();
-  const leave = page.getByRole("button", { name: "Kaydetmeden devam et" });
+  const leave = page.getByRole("button", { name: "Sil ve çık" });
   // A screen under the same item leaves its mark on the menu: only the question can tell then.
   const isUnder = (await link.getAttribute("aria-current")) === "page";
   await link.click();
