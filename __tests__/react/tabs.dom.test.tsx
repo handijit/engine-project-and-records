@@ -11,7 +11,7 @@ const openTab = (name: string | RegExp): void => {
   fireEvent.click(within(strip()).getByRole("button", { name }));
 };
 const bar = (): HTMLElement =>
-  screen.getByRole("contentinfo", { name: "Durum çubuğu" });
+  screen.getByRole("region", { name: "Durum çubuğu" });
 
 /** A contract with an approved payment, and one more that waits. */
 const paidSite = () => {

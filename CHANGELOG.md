@@ -8,6 +8,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Added
 
+- "Hakediş özeti" and "Kesinti dökümü" say under the table how many payments wait and are not in the totals.
 - "Para geldi" on an approved payment, "Ödedim" on a subcontractor's: an amount, a day when it is known and a note, as
   many times as it came in, corrected in its cell, removed and brought back. The payment, its contract and both lists say
   what came and what is left; "Bugün" and two tabs of "Hakedişler" say whose money is waited for; "Hakediş özeti" has both
@@ -51,9 +52,10 @@ All notable changes to this package are documented here. The format follows
 - The measures of a measurement and of an estimate are kept as they are typed, like the lines; "Ölçüleri kaydet" and
   "Kaydet" are gone. A row without a quantity waits, says so, and is asked about before the page is left.
 - A new contract opens on its lines; the reason of a deduction or a refund is optional.
-- "Hakediş özeti" has the approved payments only: one that waits was in the totals. Its description says so.
-- Requires @handijitcom/domain-party ^1.26.0, @handijitcom/engine-kit ^2.33.0, @handijitcom/app-kit ^8.31.1 and
-  @handijitcom/ui ^4.31.0.
+- "Hakediş özeti" has the approved payments only: one that waits was in the totals.
+- Requires @handijitcom/electron ^2.10.0, @handijitcom/report ^1.10.0.
+- Requires @handijitcom/domain-party ^1.28.2, @handijitcom/engine-kit ^2.33.0, @handijitcom/app-kit ^8.39.0 and
+  @handijitcom/ui ^4.35.1.
 
 ### Fixed
 

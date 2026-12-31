@@ -15,6 +15,7 @@ import type {
   ReportDefinition,
   ReportFilter,
   ReportGroup,
+  ReportNoteRead,
 } from "@handijitcom/report";
 
 import { needContract } from "./contract";
@@ -97,12 +98,31 @@ const asked = (values: FilterValues, key: string): string =>
 
 const PAYMENT_NAME = `p.no || CASE WHEN p.is_opening = 1 THEN ' (programdan önce)' ELSE '' END`;
 
+/** What the report's contract and period have and its totals leave out. */
+const waitingNote = (
+  values: FilterValues,
+  read: ReportNoteRead
+): string | null => {
+  const { from, to } = (values["period"] ?? {}) as Partial<
+    Readonly<Record<"from" | "to", string | null>>
+  >;
+  const count = read(
+    `SELECT COUNT(*) AS count FROM construction_payment p
+      WHERE p.contract_id = ? AND p.status <> 'approved' AND p.deleted_at IS NULL
+        AND p.period_end >= ? AND p.period_end <= ?`,
+    [asked(values, "contract"), from ?? "", to ?? "9999-12-31"]
+  )?.["count"];
+  return count === 0
+    ? null
+    : `Onay bekleyen ${String(count)} hakediş toplama girmedi.`;
+};
+
 const paymentSummary = (contracts: ReportFilter): ReportDefinition => ({
   id: "payment-summary",
   group: "payment",
   title: "Hakediş özeti",
   description:
-    "Bir sözleşmenin onaylı hakedişleri dönem dönem: tutar, fiyat farkı, KDV, kesintiler ve ödenecek. Onay bekleyen hakediş girmez, onaylanınca eklenir.",
+    "Bir sözleşmenin onaylı hakedişleri dönem dönem: tutar, fiyat farkı, KDV, kesintiler ve ödenecek.",
   keywords: "hakediş dönem ödenecek tahakkuk",
   source: `SELECT p.id AS id, p.contract_id AS contract_id, p.no AS no, ${PAYMENT_NAME} AS name,
       ${words("p.kind", PAYMENT_KINDS)} AS kind, p.period_start AS period_start,
@@ -146,6 +166,7 @@ const paymentSummary = (contracts: ReportFilter): ReportDefinition => ({
     },
   ],
   sort: { key: "name", direction: "asc" },
+  note: waitingNote,
 });
 
 const lineProgress = (
@@ -282,6 +303,7 @@ const deductions = (contracts: ReportFilter): ReportDefinition => ({
     { key: "payment", label: "Hakedişe göre", columns: ["name"] },
   ],
   sort: { key: "name", direction: "asc" },
+  note: waitingNote,
 });
 
 const LAST = `SELECT id FROM construction_payment q WHERE q.contract_id = t.id
