@@ -494,7 +494,8 @@ test("QA imports", async () => {
       },
       values: {
         "pricebook.item": { price_list: `Örnek Kurum ${String(thisYear())}` },
-        "pricebook.index-value": { month: "03.2027" },
+        // A month the sample's indices do not reach, whatever the day.
+        "pricebook.index-value": { month: `03.${String(thisYear() + 1)}` },
         "estimate.line": { estimate: "KŞF-000001", code: "ÖR.02.005" },
         // A work of the price list: its words come from there.
         "contract.line": { contract: "SZL-000001", code: "ÖR.02.005" },
